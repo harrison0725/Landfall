@@ -343,6 +343,8 @@ details.more summary { font-size: 0.74rem; color: var(--muted); cursor: pointer;
 @media (max-width: 860px) {
   body.sq-open #legend, body.sq-open .around-note, body.sq-open .leaflet-control-scale { display: none; }
   body.sq-open .groups { max-height: calc(100% - 230px); }
+  /* the legend's corner is free while the panel is open; on the right the button covered the panel */
+  body.sq-open .mapsize { right: auto; left: 8px; bottom: 8px; }
 }
 /* what if they were built differently */
 .whatif{border:1px solid var(--line, #2c3440);border-radius:10px;padding:10px 12px;margin:8px 0 10px}

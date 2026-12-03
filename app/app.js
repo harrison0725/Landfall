@@ -529,6 +529,7 @@ function showSquare(ev) {
   if (ev.scenarios) sqMenu = ev.scenarios;
   if (ev.scenario) sqScenario = ev.scenario;
   if (SQ[ev.square]) squaresLayer.removeLayer(SQ[ev.square].layer);
+  sqTab = "now";  // a new estimate always opens on what it would do, not the tab left open before
   const layer = L.layerGroup();
   layer.addLayer(L.polygon(ll, { color: "#ff9f1c", weight: 3, fill: false, interactive: false }));
   const cells = [];
@@ -833,7 +834,7 @@ function sqPanel() {
     const wet = ss && curT === "hurricane" ? sq.ev.points.map((p) => (p.surge ? p.surge[ci] : 0)).filter((x) => x).sort((a, b) => a - b) : [];
     const facts = ss && curT === "hurricane"
       ? `<div class="facts">
-          <span title="Distance to the nearest Gulf or Atlantic coast">${ss.coast_miles} mi from the coast</span>
+          <span title="Distance to the nearest Gulf or Atlantic coast">${ss.coast_miles < 0.1 ? "On the coast" : `${ss.coast_miles} mi from the coast`}</span>
           <span title="${ss.gusts_slow && ss.gusts_slow[curC] !== ss.gusts_fast[curC] ? `${ss.gusts_slow[curC]} to ${ss.gusts_fast[curC]} mph, depending on how fast the storm moves` : "3-second gusts here"}">${ss.gusts[curC]} mph gusts</span>
           <span>${!ss.surge_checked ? "Too far inland for surge" : wet.length ? `Surge at ${wet.length.toLocaleString()} buildings, ~${wet[wet.length >> 1]} ft` : "No surge here"}</span>
         </div>`
@@ -853,7 +854,9 @@ function sqPanel() {
     const a = w.totals["0"][sqScenario], b = w.totals[String(wiMask)][sqScenario];
     const N = st.buildings;
     const now = (v, i) => Math.max(0, v + (b[i] - a[i]));  // the tiles above plus the change
-    const fewer = (i) => { const d = b[i] - a[i]; return Math.abs(d) < 1 ? "about the same" : d < 0 ? `${n0(-d)} fewer` : `${n0(d)} more`; };
+    // under one building of change can still move the big number (1.4 to 0.6 shows "1" then "Under 1")
+    const base = [st.damaged, st.bad, st.dollars, st.wet];
+    const fewer = (i) => { const d = b[i] - a[i]; return Math.abs(d) >= 1 ? (d < 0 ? `${n0(-d)} fewer` : `${n0(d)} more`) : ofN(now(base[i], i)) === ofN(base[i]) ? "about the same" : d < 0 ? "slightly fewer" : "slightly more"; };
     const dollarsLess = st.dollars == null ? "" : Math.abs(b[2] - a[2]) < 500 ? "no change" : b[2] < a[2] ? `${money(a[2] - b[2])} less` : `${money(b[2] - a[2])} more`;
     return `<div class="subsec wi"><h5>If they were built that way</h5><div class="tiles">
         ${tile(ofN(now(st.damaged, 0)), "likely damaged", fewer(0), now(st.damaged, 0) / N, "dmg")}
@@ -938,7 +941,7 @@ function sqPanel() {
     if (!w) return `<p class="gnote">No sea temperature record near here.</p>`;
     const f1 = (v) => v.toFixed(1);
     const feeds = w.last10_f >= w.hurricane_water_f
-      ? "Hurricanes need water of about 80°F or warmer, and warmer water lets them grow stronger. That's why Climate of 2050 makes hurricane winds a few percent stronger."
+      ? "Hurricanes need water of about 80°F or warmer, and warmer water lets them grow stronger. That's why the 2050 climate makes hurricane winds a few percent stronger."
       : "The sea here is usually cooler than the 80°F hurricanes need, so storms that reach here are usually weakening.";
     return `<div class="sqcard sstchart">${head("Hurricane-season sea temperature", `within ${w.miles} miles`)}
       ${waterChart(w)}
@@ -1025,7 +1028,7 @@ function sqPanel() {
   panel.querySelectorAll("button[data-wi]").forEach((bt) => bt.addEventListener("click", () => { const id = bt.dataset.wi; if (sqWhatIf.has(id)) sqWhatIf.delete(id); else sqWhatIf.add(id); sqPanel(); }));
   panel.querySelectorAll("button[data-years]").forEach((bt) => bt.addEventListener("click", () => { outlookYears = Number(bt.dataset.years); sqPanel(); }));
   panel.querySelectorAll("button[data-climate]").forEach((bt) => bt.addEventListener("click", () => { outlookClimate = bt.dataset.climate; sqPanel(); }));
-  $("sq-clear").addEventListener("click", () => { for (const k of Object.keys(SQ)) delete SQ[k]; squaresLayer.clearLayers(); groupPoints.clearLayers(); $("groups").hidden = true; document.body.classList.remove("sq-open"); });
+  $("sq-clear").addEventListener("click", () => { for (const k of Object.keys(SQ)) delete SQ[k]; squaresLayer.clearLayers(); groupPoints.clearLayers(); $("groups").hidden = true; document.body.classList.remove("sq-open"); sqWhatIf.clear(); sqTab = "now"; });
   const zoomTo = (k) => { sqShown = k; sqPanel(); map.fitBounds(SQ[k].bounds, { padding: [30, 30], maxZoom: 17 }); };
   panel.querySelectorAll(".sqcard[data-sq]").forEach((el) => {
     el.addEventListener("click", () => zoomTo(el.dataset.sq));
@@ -1044,6 +1047,7 @@ function showGroups(ev) {
   }
   const panel = $("groups");
   panel.hidden = false;
+  document.body.classList.remove("sq-open");  // the groups panel isn't the square panel: keep the phone legend
   const opts = (ev.points ? ev.by : ["all", ...ev.by]).map((b) => `<option value="${b}">${FACTOR_NAME[b] || b}</option>`).join("");
   panel.innerHTML = `<div class="ghead"><b>Groups in ${esc(ev.square)}</b><button type="button" class="linkish" id="groups-close">Back to damage colors</button></div>
     <label>Color by <select id="groups-by">${opts}</select></label><div id="groups-list"></div>`;
@@ -1508,6 +1512,7 @@ async function send(e) {
   if (!text || state.busy) return;
   if (state.box && !state.upload && (!$("storm").value || $("storm").value === EVENT)) {
     add(div("msg error", "Which disaster is this? Search for it or pick it from the Disaster menu, then press Send again."));
+    if (state.cell) { state.cell.pending = false; state.cell.estimate = false; }  // or the next Send would carry the square too
     return;
   }
   const msg = div("msg user");

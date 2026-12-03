@@ -565,7 +565,9 @@ def wind(gust: float, b: dict, state: str | None) -> tuple[float, float, float]:
         fade = min(1.0, (gust - CAL_ZERO_MPH) / (CAL_FROM_MPH - CAL_ZERO_MPH))
         d, s = d + fade * (cd - d), s + fade * (cs - s)
     d0 = d
-    d = _roof_shape_adjust(_roof_cover_adjust(d, b), b, state)
+    if WIND_MATERIAL.get(b.get("material") or "", "wood") in ("wood", "masonry"):
+        # the roof shape and cover surveys (WiSPD) were of houses: no basis for concrete, steel or mobile homes
+        d = _roof_shape_adjust(_roof_cover_adjust(d, b), b, state)
     s = min(s, d)
     if cal and gust > CAL_ZERO_MPH or d != d0:
         loss = _matching_loss(xs, rows, d, loss)
