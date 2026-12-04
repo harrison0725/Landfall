@@ -118,9 +118,26 @@ def rentals() -> dict[str, dict[str, int]]:
         return _rentals(int(time.time() // 86400))
 
 
+def display_address(addr: str | None, city: str | None, building: bool = False) -> str | None:
+    """'211 Second St, Cedar Key' from the tax roll's PHY_ADDR1 and PHY_CITY. For a
+    condo building (many units on one footprint) the unit number is left off."""
+    words = (addr or "").split()
+    if not words or not words[0][:1].isdigit():
+        return None
+    if building:
+        for i, w in enumerate(words[1:], 1):
+            if w.upper() in _TYPES:
+                words = words[: i + 1]
+                break
+    dirs = {"N", "S", "E", "W", "NE", "NW", "SE", "SW"}
+    street = " ".join(w.upper() if w.upper() in dirs else w if any(c.isdigit() for c in w) and not re.fullmatch(r"\d+(ST|ND|RD|TH)", w.upper()) else w.capitalize() for w in words)
+    street = re.sub(r"\b(\d+)(St|Nd|Rd|Th)\b", lambda m: m.group(1) + m.group(2).lower(), street)
+    return f"{street}, {city.strip().title()}" if city and city.strip() else street
+
+
 def mark(rows: list[dict]) -> None:
     """Set r["vacation_rental"] from the tax-roll address each building got
-    (r["_addr"], r["_city"]), then drop those (addresses aren't shown)."""
+    (r["_addr"], r["_city"]), and the address to show on the building's card."""
     try:
         lic = rentals() if any(r.get("_addr") for r in rows) else {}
     except Exception:  # noqa: BLE001
@@ -130,6 +147,9 @@ def mark(rows: list[dict]) -> None:
     for r in rows:
         addr, city = r.pop("_addr", None), (r.pop("_city", None) or "").strip().upper()
         n_units, hmst_units = r.pop("_units", 1), r.pop("_hmst_units", None)
+        shown = display_address(addr, city, building=r.get("land_use") == "004" and n_units > 1)
+        if shown:
+            r["address"] = shown
         if addr is None or not lic:
             continue
         licensed = lic.get(city, {}).get(norm(addr), 0)

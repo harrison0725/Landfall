@@ -780,6 +780,7 @@ function buildingCard(p) {
   const fact = (k, v, src, why) => (v ? `<div class="tfact"><span>${k}</span><b>${esc(String(v))}${src ? ` <em>· ${esc(src)}</em>` : ""}${why ? `<small>${esc(why)}</small>` : ""}</b></div>` : "");
   return `<div class="tcard">
     <div class="ttitle">${esc(title)}${stories ? ` · ${stories}` : ""}</div>
+    ${p.address ? `<div class="taddr">${esc(p.address)}</div>` : ""}
     <div class="tsub">If ${cat ? `a ${esc(cat.label)} ${esc(type.name.toLowerCase().replace(/ \(.*\)/, ""))}` : "this disaster"} hits</div>
     ${odds}
     <div class="tsub">About this building</div>
