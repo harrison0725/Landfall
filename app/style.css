@@ -395,6 +395,8 @@ details.more summary { font-size: 0.74rem; color: var(--muted); cursor: pointer;
 .simsum { margin: 0; font-size: 0.84rem; line-height: 1.45; }
 .simsqs { display: grid; gap: 3px; }
 .simsq { display: grid; font-size: 0.74rem; }
+.simsq[data-sq] { cursor: pointer; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
+.simsq[data-sq]:hover, .simsq[data-sq]:focus-visible { background: rgba(127,127,127,0.14); }
 .simsq span { color: var(--muted); }
 .simplay { justify-self: start; }
 .simkey { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.7rem; color: var(--muted); }
