@@ -1,0 +1,115 @@
+import math
+
+import pytest
+from fastapi.testclient import TestClient
+
+from landfall import hazards, simulate
+from landfall.app import app
+
+RING = [[-83.04, 29.13], [-83.03, 29.13], [-83.03, 29.14], [-83.04, 29.14], [-83.04, 29.13]]
+
+
+def _house(lon, lat, **kw):
+    b = {"lon": lon, "lat": lat, "year_built": 1985, "material": "wood frame", "foundation": "slab", "stories": 1, "flood_zone": "AE",
+         "value": 200000, "v_ult": 150.0, "seismic": None, "green": "lawn or grass", "surge": [2, 4, 7, 10, 13], "code_era": "x"}
+    b.update(kw)
+    return b
+
+
+@pytest.fixture
+def town(monkeypatch):
+    """A row of houses running east from the square's corner, a quarter mile apart, instead of the national inventory."""
+    rows = [_house(-83.04 + k * 0.004, 29.135) for k in range(3)]
+    monkeypatch.setattr(simulate.odds, "buildings_in", lambda ring, kind="hurricane": {"state": "FL", "buildings": [dict(r) for r in rows],
+                                                                                      "site": {"surge_checked": True}})
+    simulate._CACHE.clear()
+    return rows
+
+
+def _sq(**kw):
+    return [{"label": "Sec 1", "polygon": RING, **kw}]
+
+
+def test_stronger_hurricane_does_more_damage(town):
+    path = lambda mph: [{"lon": -83.3, "lat": 28.7, "mph": mph}, {"lon": -83.035, "lat": 29.135, "mph": mph}, {"lon": -82.9, "lat": 29.5, "mph": mph}]
+    weak = simulate.run({"kind": "hurricane", "path": path(80), "squares": _sq()})
+    strong = simulate.run({"kind": "hurricane", "path": path(180), "squares": _sq()})
+    assert strong["expected_damaged"] > weak["expected_damaged"]
+    assert strong["strongest"]["gust_mph"] > weak["strongest"]["gust_mph"]
+    assert weak["buildings"] == 3 and len(weak["points"]) == 3
+
+
+def test_hurricane_weakening_on_the_way_in_matters(town):
+    # same track; the one that drops from 190 to 90 mph before it reaches the houses does less
+    track = lambda a, b: [{"lon": -83.4, "lat": 28.6, "mph": a}, {"lon": -83.035, "lat": 29.135, "mph": b}]
+    held = simulate.run({"kind": "hurricane", "path": track(190, 190), "squares": _sq()})
+    faded = simulate.run({"kind": "hurricane", "path": track(190, 90), "squares": _sq()})
+    assert faded["strongest"]["gust_mph"] < held["strongest"]["gust_mph"]
+
+
+def test_tornado_only_hits_inside_its_path(town):
+    # a narrow north-south path through the first house only
+    r = simulate.run({"kind": "tornado", "path": [{"lon": -83.04, "lat": 29.12, "mph": 190, "width_yd": 200},
+                                                  {"lon": -83.04, "lat": 29.15, "mph": 190, "width_yd": 200}], "squares": _sq()})
+    hit = [p for p in r["points"] if not p["hit"].get("outside")]
+    assert len(hit) == 1 and hit[0]["chance_damaged"] > 0.5
+    assert all(p["chance_damaged"] == 0 for p in r["points"] if p["hit"].get("outside"))
+
+
+def test_tornado_wind_falls_from_center_to_edge():
+    g = [simulate.tornado_gust(190, u) for u in (0, 0.1, 0.4, 0.9, 1.0)]
+    assert g[0] == 190 and g == sorted(g, reverse=True) and g[-1] < 65
+    assert simulate.tornado_gust(190, 1.2) == 0
+
+
+def test_earthquake_shaking_fades_with_distance(town):
+    near = simulate.run({"kind": "earthquake", "path": [{"lon": -83.04, "lat": 29.135}], "magnitude": 7.0, "squares": _sq()})
+    pga = [p["hit"]["pga_g"] for p in near["points"]]
+    assert pga == sorted(pga, reverse=True)
+    bigger = simulate.run({"kind": "earthquake", "path": [{"lon": -83.04, "lat": 29.135}], "magnitude": 7.8, "squares": _sq()})
+    assert bigger["expected_damaged"] > near["expected_damaged"]
+
+
+def test_bssa14_pga_is_sensible():
+    # M7 at 10 km on firm soil: a few tenths of a g; rock shakes less than soft soil
+    import numpy as np
+
+    p = float(simulate.bssa14_pga(7.0, np.array([10.0]), 400)[0])
+    assert 0.2 < p < 0.45
+    assert simulate.bssa14_pga(7.0, np.array([10.0]), 760)[0] < simulate.bssa14_pga(7.0, np.array([10.0]), 250)[0]
+    assert math.isclose(simulate.mmi_of(hazards._pga_for_mmi(8)), 8, abs_tol=0.1)
+
+
+def test_flood_fills_low_ground_only(town, monkeypatch):
+    # water 4 ft deep at a spot 5 ft up: the house at 3 ft gets 6 ft, the one at 12 ft stays dry
+    heights = {(-83.04, 29.135): 3.0, (-83.036, 29.135): 7.0, (-83.032, 29.135): 12.0, (-83.035, 29.134): 5.0}
+    monkeypatch.setattr(simulate, "ground_ft", lambda pts: [heights[(round(x, 3), round(y, 3))] for x, y in pts])
+    r = simulate.run({"kind": "flood", "path": [{"lon": -83.035, "lat": 29.134, "depth_ft": 4}], "reach_mi": 2, "squares": _sq()})
+    water = [p["hit"]["water_ft"] for p in r["points"]]
+    assert water == [6.0, 2.0, 0.0]
+    assert r["points"][2]["chance_damaged"] == 0 and r["points"][0]["chance_damaged"] > 0
+
+
+def test_buildings_left_out_are_not_tested(town):
+    r = simulate.run({"kind": "earthquake", "path": [{"lon": -83.04, "lat": 29.135}], "squares": _sq(skip=[[-83.04, 29.135]])})
+    assert r["buildings"] == 2
+
+
+def test_bad_requests_say_what_is_missing():
+    with pytest.raises(ValueError, match="two spots"):
+        simulate.clean({"kind": "hurricane", "path": [{"lon": -83, "lat": 29}], "squares": _sq()})
+    with pytest.raises(ValueError, match="square"):
+        simulate.clean({"kind": "earthquake", "path": [{"lon": -83, "lat": 29}], "squares": []})
+    with pytest.raises(ValueError):
+        simulate.clean({"kind": "wildfire", "path": [], "squares": _sq()})
+
+
+def test_api_runs_and_reports_errors_plainly(town):
+    c = TestClient(app)
+    r = c.post("/api/sim/run", json={"kind": "tornado", "path": [{"lon": -83.04, "lat": 29.12}], "squares": _sq()})
+    assert r.status_code == 400 and "two spots" in r.json()["detail"]
+    r = c.post("/api/sim/buildings", json={"label": "Sec 1", "polygons": [RING]})
+    assert r.status_code == 200 and r.json()["buildings"] == 3
+    r = c.post("/api/sim/run", json={"kind": "earthquake", "path": [{"lon": -83.04, "lat": 29.135}], "squares": _sq()})
+    assert r.status_code == 200 and "buildings you picked" in r.json()["summary"]
+    assert not any(k.startswith("_") for p in r.json()["points"] for k in p)

@@ -1,0 +1,610 @@
+"""A disaster the user makes up: they pick the kind, draw where it goes and
+how strong it is along the way, and pick the grid squares whose buildings to
+test. Every building gets the wind, shaking or water that reaches it, and
+then the same damage curves as the square estimates (landfall/hazards.py).
+
+- Hurricane: the user's track, with the storm's top wind (1-minute, as the
+  National Hurricane Center gives it) at each point, changing smoothly in
+  between, a forward speed and a size. Wind at each building from the same
+  modified Rankine vortex as "Over the years" (landfall/climate.py:
+  Willoughby and Rahn 2004 radius of maximum wind, half the forward speed
+  added on the right of the track, scaled by 0.81 to NIST/ARA measured
+  gusts over land). Storm surge only while the eye is near the coast, as a
+  share of the National Hurricane Center's Category 1 worst case in the
+  square, by the storm's strongest wind near the buildings (the same fit to
+  the Cedar Key tide gauge as "Over the years").
+- Tornado: the user's path, with its top wind (3-second gust, as in the
+  Enhanced Fujita scale) and width at each point. Across the path the wind
+  drops from the top wind at the center line to EF0 at the edge, in the
+  shares NWS damage surveys of 876 tornadoes show (landfall/tornadoes.py).
+- Earthquake: where the fault breaks (one point, or a line for a long
+  break) and the magnitude. Shaking at each building from the NGA-West2
+  ground motion model of Boore, Stewart, Seyhan and Atkinson (2014), for
+  peak ground acceleration, style of faulting unspecified, on the ground the
+  user picks (Vs30).
+- Flood: where the water is and how deep it is there (one point, or a line
+  such as a river, with its own depth at each point). The water surface is
+  the ground there plus that depth; every building within reach whose
+  ground (USGS 3DEP lidar) is lower gets water as deep as the difference.
+  A "bathtub" fill: it doesn't know about levees, pumps or how long the
+  water stays.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import threading
+from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+
+from . import climate, hazards, odds, tornadoes
+
+log = logging.getLogger(__name__)
+
+KINDS = ("hurricane", "tornado", "earthquake", "flood")
+MAX_SQUARES = 6
+MAX_POINTS = 40
+MI_PER_DEG = 69.17
+KM_PER_MI = 1.609344
+MPH_PER_KT = hazards.MPH_PER_KT
+SIZE = {"small": 0.6, "average": 1.0, "large": 1.6}  # times the usual radius of strongest wind for its strength
+GROUND_VS30 = {"rock": 760.0, "firm": 400.0, "soft": 250.0}  # m/s in the top 30 m
+COAST_SURGE_MI = 40  # the eye farther inland than this pushes no surge
+TORNADO_MPH = 30.0  # how fast a tornado moves along its path, for the replay only
+QUAKE_KM_S = 3.5  # shear waves, for the replay only
+
+# ------------------------------------------------------------------ buildings in the picked squares
+
+_CACHE: OrderedDict[tuple, dict] = OrderedDict()
+_LOCK = threading.Lock()
+_PENDING: dict[tuple, threading.Event] = {}
+
+
+def _ring_key(ring: list[list[float]]) -> tuple:
+    return tuple((round(x, 5), round(y, 5)) for x, y in ring)
+
+
+def square_buildings(ring: list[list[float]]) -> dict:
+    """odds.buildings_in, kept for a while so drawing a new path over the
+    same squares runs in a moment. Two requests for one square share a fetch."""
+    key = _ring_key(ring)
+    while True:
+        with _LOCK:
+            if key in _CACHE:
+                _CACHE.move_to_end(key)
+                return _CACHE[key]
+            ev = _PENDING.get(key)
+            if ev is None:
+                ev = _PENDING[key] = threading.Event()
+                mine = True
+            else:
+                mine = False
+        if not mine:
+            ev.wait(240)
+            with _LOCK:
+                if key in _CACHE or key in _PENDING:
+                    continue
+            raise RuntimeError("couldn't get this square's buildings")
+        try:
+            got = odds.buildings_in(ring)
+            with _LOCK:
+                _CACHE[key] = got
+                while len(_CACHE) > 48:
+                    _CACHE.popitem(last=False)
+            return got
+        finally:
+            with _LOCK:
+                _PENDING.pop(key, None)
+            ev.set()
+
+
+# ------------------------------------------------------------------ geometry
+
+
+def _xy(lon, lat, lat0: float):
+    """Miles east and north of (0, lat0)."""
+    k = math.cos(math.radians(lat0))
+    return np.asarray(lon, float) * k * MI_PER_DEG, np.asarray(lat, float) * MI_PER_DEG
+
+
+def _nearest_on_path(px: np.ndarray, py: np.ndarray, sx: np.ndarray, sy: np.ndarray):
+    """For points (px, py) and a path of vertices (sx, sy) in miles: distance
+    to the path, which segment, how far along it (0-1), and the distance
+    along the whole path to that spot."""
+    n = len(sx)
+    if n == 1:
+        d = np.hypot(px - sx[0], py - sy[0])
+        z = np.zeros(len(px))
+        return d, z.astype(int), z, z
+    ax, ay, bx, by = sx[:-1], sy[:-1], sx[1:], sy[1:]
+    vx, vy = bx - ax, by - ay
+    L2 = np.maximum(vx * vx + vy * vy, 1e-12)
+    t = np.clip(((px[:, None] - ax) * vx + (py[:, None] - ay) * vy) / L2, 0, 1)
+    cx, cy = ax + t * vx, ay + t * vy
+    d = np.hypot(px[:, None] - cx, py[:, None] - cy)
+    seg = d.argmin(1)
+    rows = np.arange(len(px))
+    cum = np.concatenate([[0], np.cumsum(np.sqrt(L2))])
+    tt = t[rows, seg]
+    return d[rows, seg], seg, tt, cum[seg] + tt * np.sqrt(L2[seg])
+
+
+def _at(values: list[float], seg: np.ndarray, t: np.ndarray) -> np.ndarray:
+    v = np.asarray(values, float)
+    if len(v) == 1:
+        return np.full(len(seg), v[0])
+    return v[seg] + t * (v[seg + 1] - v[seg])
+
+
+# ------------------------------------------------------------------ hurricane
+
+
+def _category(mph: float) -> str:
+    kt = mph / MPH_PER_KT
+    c = climate.category(kt)
+    return f"Category {c}" if c else ("tropical storm" if kt >= 34 else "tropical depression")
+
+
+def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray):
+    """Peak gust at each building (mph), the storm's strongest wind (kt)
+    while near the coast and close enough to push water at it, and the
+    hour of the peak gust; plus the sampled track for the replay."""
+    lat0 = float(np.mean([p["lat"] for p in path]))
+    sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)
+    seglen = np.hypot(np.diff(sx), np.diff(sy))
+    total = float(seglen.sum())
+    steps = int(min(3000, max(60, total / 0.5)))  # every half mile
+    s = np.linspace(0, total, steps)
+    cum = np.concatenate([[0], np.cumsum(seglen)])
+    seg = np.clip(np.searchsorted(cum, s, side="right") - 1, 0, len(seglen) - 1)
+    t = (s - cum[seg]) / np.maximum(seglen[seg], 1e-9)
+    cx, cy = sx[seg] + t * np.diff(sx)[seg], sy[seg] + t * np.diff(sy)[seg]
+    mph = _at([p["mph"] for p in path], seg, t)
+    kt = mph / MPH_PER_KT
+    hx, hy = np.diff(sx)[seg] / np.maximum(seglen[seg], 1e-9), np.diff(sy)[seg] / np.maximum(seglen[seg], 1e-9)
+    clat = cy / MI_PER_DEG
+    clon = cx / (math.cos(math.radians(lat0)) * MI_PER_DEG)
+    rmax_nm = np.array([climate.rmw_nm(k, la) for k, la in zip(kt, clat)]) * SIZE.get(size, 1.0)
+    vt = forward_mph / MPH_PER_KT
+    # is the eye near the coast (or over water) here? surge needs wind blowing in off the water
+    near_coast = np.array([hazards.coast_miles(round(float(a), 2), round(float(b), 2)) <= COAST_SURGE_MI for a, b in zip(clon, clat)])
+
+    bx, by = _xy(lon, lat, lat0)
+    nm = 1 / 1.15078  # nautical miles per mile
+    rm = rmax_nm[None, :]
+    vmax = np.maximum(kt - 0.5 * vt, 0.0)[None, :]
+    weak = kt < 34
+    gust = np.zeros(len(bx))
+    surge_kt = np.zeros(len(bx))
+    peak = np.zeros(len(bx), int)
+    for i0 in range(0, len(bx), 200):  # a few hundred buildings at a time keeps memory small
+        ex = (bx[i0:i0 + 200, None] - cx[None, :]) * nm  # [building, step], nm
+        ey = (by[i0:i0 + 200, None] - cy[None, :]) * nm
+        r = np.hypot(ex, ey)
+        v = np.where(r < rm, vmax * r / rm, vmax * np.sqrt(rm / np.maximum(r, 1e-6)))
+        v = v + 0.5 * vt * np.where(r > 0, (hy[None, :] * ex - hx[None, :] * ey) / np.maximum(r, 1e-6), 0.0)
+        v[r > climate.REACH_NM] = 0
+        v[:, weak] = np.minimum(v[:, weak], kt[None, weak])
+        pk = v.argmax(1)
+        peak[i0:i0 + 200] = pk
+        gust[i0:i0 + 200] = v[np.arange(len(pk)), pk] * MPH_PER_KT * climate.GUST * climate.LAND
+        right = (hx[None, :] * ey - hy[None, :] * ex) < 0
+        pushes = ((r <= rm) | (right & (r <= climate.SURGE_REACH_NM))) & near_coast[None, :] & (kt[None, :] >= 34)
+        surge_kt[i0:i0 + 200] = np.where(pushes, kt[None, :], 0).max(1)
+    hours = s[peak] / max(forward_mph, 1e-6)
+    track = [{"lon": round(float(a), 5), "lat": round(float(b), 5), "mph": round(float(m)), "label": _category(float(m)),
+              "hour": round(float(d / max(forward_mph, 1e-6)), 2)} for a, b, m, d in
+             zip(clon[:: max(1, steps // 200)], clat[:: max(1, steps // 200)], mph[:: max(1, steps // 200)], s[:: max(1, steps // 200)])]
+    return gust, surge_kt, hours, track, total / max(forward_mph, 1e-6)
+
+
+# ------------------------------------------------------------------ tornado
+
+
+def _ef(mph: float) -> int:
+    e = -1
+    for k, (lo, _hi) in enumerate(tornadoes.EF_MPH):
+        if mph >= lo:
+            e = k
+    return e
+
+
+def tornado_gust(top: float, u: float) -> float:
+    """Gust at a share u of the half-width from the center line (0) to the
+    edge (1), for a tornado whose top wind is `top` mph: the top wind on the
+    center line, each EF level's lowest wind where survey maps show that
+    level ends, down to below EF0 at the recorded edge."""
+    if u > 1:
+        return 0.0
+    e = _ef(top)
+    if e < 0:
+        return top * (1 - 0.2 * u)
+    shares = tornadoes.wind_shares()[e]  # shares[k]: out to this share of the half-width the wind is EF k or more
+    xs, ys = [0.0], [top]
+    for k in range(e, -1, -1):
+        sh, lo = shares[k], tornadoes.EF_MPH[k][0]
+        if sh > xs[-1] and lo < ys[-1]:
+            xs.append(sh)
+            ys.append(lo)
+    if xs[-1] < 1:
+        xs.append(1.0)
+        ys.append(min(ys[-1], 55.0))
+    return float(np.interp(u, xs, ys))
+
+
+# ------------------------------------------------------------------ earthquake
+
+# Boore, Stewart, Seyhan and Atkinson (2014), Earthquake Spectra 30(3), PGA row (g): magnitude
+# scaling, path, linear and nonlinear site terms; unspecified faulting, California attenuation.
+BSSA14_PGA = {"e0": 0.4473, "e4": 1.431, "e5": 0.05053, "e6": -0.1662, "Mh": 5.5, "c1": -1.134, "c2": 0.1917, "c3": -0.008088,
+              "h": 4.5, "c": -0.6, "Vc": 1500.0, "f4": -0.15, "f5": -0.00701}
+
+
+def bssa14_pga(mag: float, rjb_km: np.ndarray, vs30: float) -> np.ndarray:
+    C = BSSA14_PGA
+    dm = mag - C["Mh"]
+    fm = C["e0"] + (C["e4"] * dm + C["e5"] * dm * dm if mag <= C["Mh"] else C["e6"] * dm)
+    r = np.sqrt(np.asarray(rjb_km, float) ** 2 + C["h"] ** 2)
+    fp = (C["c1"] + C["c2"] * (mag - 4.5)) * np.log(r) + C["c3"] * (r - 1)
+    rock = np.exp(fm + fp)
+    flin = C["c"] * math.log(min(vs30, C["Vc"]) / 760.0)
+    f2 = C["f4"] * (math.exp(C["f5"] * (min(vs30, 760.0) - 360)) - math.exp(C["f5"] * 400))
+    fnl = f2 * np.log((rock + 0.1) / 0.1)
+    return np.exp(fm + fp + flin + fnl)
+
+
+def mmi_of(pga: float) -> float:
+    """Inverse of hazards._pga_for_mmi (Worden et al. 2012)."""
+    return 3.70 * math.log10(max(pga, 1e-4) * 980.665) - 1.60
+
+
+MMI_WORDS = [(10, "extreme"), (9, "violent"), (8, "severe"), (7, "very strong"), (6, "strong"), (5, "moderate"), (4, "light"), (0, "weak")]
+
+
+def shaking_words(mmi: float) -> str:
+    return next(w for lo, w in MMI_WORDS if mmi >= lo - 0.5)
+
+
+# ------------------------------------------------------------------ flood ground heights
+
+ELEV = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/getSamples"
+
+
+_GROUND: dict[tuple, float | None] = {}
+
+
+def _ground_chunk(chunk: list[tuple[float, float]]) -> list[float | None]:
+    import json
+
+    import requests
+
+    geom = json.dumps({"points": [list(p) for p in chunk], "spatialReference": {"wkid": 4326}})
+    for attempt in range(3):
+        try:
+            r = requests.post(ELEV, data={"geometry": geom, "geometryType": "esriGeometryMultipoint", "returnFirstValueOnly": "true",
+                                          "f": "json"}, timeout=90)
+            vals: dict[int, float] = {}
+            for smp in r.json().get("samples", []):
+                try:
+                    v = float(smp["value"])
+                except (TypeError, ValueError):
+                    continue
+                if v > -1000:
+                    vals[int(smp["locationId"])] = v / 0.3048
+            return [vals.get(k) for k in range(len(chunk))]
+        except Exception:  # noqa: BLE001
+            if attempt == 2:
+                raise
+    return [None] * len(chunk)
+
+
+def ground_ft(points: list[tuple[float, float]]) -> list[float | None]:
+    """Ground height (ft above sea level) at each point from USGS 3DEP lidar.
+    The service takes 10-20 s a call however many points, so calls go out
+    together, and heights are kept for the next run."""
+    keys = [(round(x, 6), round(y, 6)) for x, y in points]
+    need = list(dict.fromkeys(k for k in keys if k not in _GROUND))
+    chunks = [need[i:i + 120] for i in range(0, len(need), 120)]
+    if chunks:
+        with ThreadPoolExecutor(max_workers=min(8, len(chunks))) as pool:
+            for chunk, vals in zip(chunks, pool.map(_ground_chunk, chunks)):
+                for k, v in zip(chunk, vals):
+                    _GROUND[k] = v
+        while len(_GROUND) > 200_000:
+            _GROUND.pop(next(iter(_GROUND)))
+    return [_GROUND.get(k) for k in keys]
+
+
+# ------------------------------------------------------------------ the run
+
+
+PUBLIC = ("lon", "lat", "year_built", "year_source", "code_era", "material", "foundation", "stories", "flood_zone", "value", "occupancy", "green")
+
+
+def _num(x, lo, hi, default):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return default
+    return min(max(v, lo), hi) if math.isfinite(v) else default
+
+
+def clean(body: dict) -> dict:
+    """The request, checked and clamped."""
+    kind = body.get("kind")
+    if kind not in KINDS:
+        raise ValueError("pick a hurricane, tornado, earthquake or flood")
+    path = []
+    for p in (body.get("path") or [])[:MAX_POINTS]:
+        lon, lat = _num(p.get("lon"), -180, 180, None), _num(p.get("lat"), -80, 80, None)
+        if lon is None or lat is None:
+            continue
+        path.append({"lon": lon, "lat": lat, "mph": _num(p.get("mph"), 20, 260, 120), "width_yd": _num(p.get("width_yd"), 20, 2600, 300),
+                     "depth_ft": _num(p.get("depth_ft"), 0, 40, 4)})
+    need = 2 if kind in ("hurricane", "tornado") else 1
+    if len(path) < need:
+        raise ValueError("draw its path first: tap at least two spots on the map" if need == 2 else "tap the map where it starts")
+    squares = []
+    for sq in (body.get("squares") or [])[:MAX_SQUARES]:
+        rings = rings_of(sq)
+        skip = set()
+        for q in (sq.get("skip") or [])[:5000]:
+            try:
+                skip.add((round(float(q[0]), 5), round(float(q[1]), 5)))
+            except (TypeError, ValueError, IndexError):
+                continue
+        if rings:
+            squares.append({"label": str(sq.get("label") or "a square")[:80], "rings": rings, "skip": skip})
+    if not squares:
+        raise ValueError("pick at least one square of buildings to test")
+    return {"kind": kind, "path": path, "squares": squares,
+            "forward_mph": _num(body.get("forward_mph"), 3, 60, hazards.FORWARD_MPH),
+            "size": body.get("size") if body.get("size") in SIZE else "average",
+            "magnitude": _num(body.get("magnitude"), 4.0, 9.0, 6.5),
+            "ground": body.get("ground") if body.get("ground") in GROUND_VS30 else "firm",
+            "reach_mi": _num(body.get("reach_mi"), 0.1, 10, 2.0)}
+
+
+def likely_range(ps: list[float], sd: float) -> list[int] | None:
+    """90% 'likely between' for a count, as the square panel gives it."""
+    mu = sum(ps)
+    if mu < 1:
+        return None
+    v = sum(p * (1 - p) for p in ps)
+    s = math.sqrt(sd * sd + v / (mu * mu))
+    return [math.floor(mu * math.exp(-1.645 * s)), min(len(ps), math.ceil(mu * math.exp(1.645 * s)))]
+
+
+def rings_of(sq: dict) -> list[list[list[float]]]:
+    """The outlines of a picked square: "polygons" (every part of it) or one "polygon"."""
+    raw = sq.get("polygons") or ([sq.get("polygon")] if sq.get("polygon") else [])
+    out = []
+    for ring in raw[:8]:
+        try:
+            r = [[float(x), float(y)] for x, y in ring][:2000]
+        except (TypeError, ValueError):
+            continue
+        if len(r) >= 4:
+            out.append(r)
+    return out
+
+
+def square_all(rings: list[list[list[float]]]) -> dict:
+    """Every building in all parts of a square (most squares have one part)."""
+    got = [square_buildings(r) for r in rings]
+    rows = [b for g in got for b in g["buildings"]]  # the parts don't overlap
+    first = next((g for g in got if g["buildings"]), got[0]) if got else {"state": None, "site": {}}
+    return {"state": first["state"], "buildings": rows, "site": first.get("site") or {}}
+
+
+def run(body: dict) -> dict:
+    req = clean(body)
+    kind, path = req["kind"], req["path"]
+    with ThreadPoolExecutor(max_workers=min(4, len(req["squares"]))) as pool:
+        got = list(pool.map(lambda sq: square_all(sq["rings"]), req["squares"]))
+    rows: list[dict] = []
+    square_of: list[int] = []
+    states = []
+    for k, g in enumerate(got):
+        skip = req["squares"][k]["skip"]  # buildings the user took out of the test
+        keep = [b for b in g["buildings"] if (round(b["lon"], 5), round(b["lat"], 5)) not in skip]
+        rows += keep
+        square_of += [k] * len(keep)
+        states.append(g["state"])
+    if not rows:
+        return {"kind": kind, "buildings": 0, "points": [], "squares": [{"label": s["label"], "buildings": 0} for s in req["squares"]],
+                "summary": "There are no buildings on record in the squares you picked. Try squares with houses in them.", "path": path}
+    lon = np.array([b["lon"] for b in rows])
+    lat = np.array([b["lat"] for b in rows])
+    n = len(rows)
+    hits: list[dict] = [{} for _ in range(n)]
+    when = np.zeros(n)
+    notes: list[str] = []
+    replay: dict = {}
+    memo: dict[tuple, tuple] = {}
+
+    def state_of(i):
+        return states[square_of[i]]
+
+    out = np.zeros((n, 4))  # damaged, badly, repair share, water above first floor
+    has_repair, has_wet = False, False
+
+    if kind == "hurricane":
+        gust, surge_kt, hours, track, duration = hurricane_field(path, req["forward_mph"], req["size"], lon, lat)
+        level1 = {k: climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0 for k, g in enumerate(got)}
+        for i, b in enumerate(rows):
+            lv = level1[square_of[i]]
+            h = climate.surge_level(float(surge_kt[i]), lv)
+            d1 = (b.get("surge") or (0,))[0]
+            depth = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
+            g = round(float(gust[i]) / 2) * 2
+            key = (hazards.class_key(b, state_of(i)), g, depth)
+            if key not in memo:
+                memo[key] = hazards.hurricane(g, depth, b, state_of(i)) if g >= 30 or depth else (0.0, 0.0, 0.0, 0.0)
+            out[i] = memo[key]
+            hits[i] = {"gust_mph": int(g), "water_ft": depth}
+        when = hours
+        has_repair = has_wet = True
+        replay = {"track": track, "hours": round(duration, 1), "unit": "hours"}
+        top = max(p["mph"] for p in path)
+        notes.append(f"Winds are the storm's top wind (1-minute, as the National Hurricane Center gives it), changing smoothly between your points; "
+                     f"the strongest you set is {round(top)} mph ({_category(top)}). The storm moves at {round(req['forward_mph'])} mph and is "
+                     f"{req['size']} for its strength. Gusts at the buildings are lower than the top wind: they're on land and usually off to the side of the eye.")
+        notes.append("Storm surge counts only while the eye is within 40 miles of the coast, and is a share of the National Hurricane Center's "
+                     "worst case for the square, by how strong the storm was near it.")
+    elif kind == "tornado":
+        lat0 = float(np.mean(lat))
+        sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)
+        bx, by = _xy(lon, lat, lat0)
+        d, seg, t, along = _nearest_on_path(bx, by, sx, sy)
+        mph = _at([p["mph"] for p in path], seg, t)
+        half = _at([p["width_yd"] for p in path], seg, t) / 1760 / 2
+        for i, b in enumerate(rows):
+            g = round(tornado_gust(float(mph[i]), float(d[i] / max(half[i], 1e-6))))
+            if g <= 0:
+                hits[i] = {"gust_mph": 0, "outside": True}
+                continue
+            key = ("manufactured" in (b.get("material") or ""), g)
+            if key not in memo:
+                memo[key] = (*hazards.tornado(g, b), 0.0, 0.0)
+            out[i] = memo[key]
+            hits[i] = {"gust_mph": int(g)}
+        when = along / TORNADO_MPH * 60  # minutes
+        L = float(np.hypot(np.diff(sx), np.diff(sy)).sum())
+        replay = {"track": [{"lon": p["lon"], "lat": p["lat"], "mph": round(p["mph"]), "width_yd": round(p["width_yd"]),
+                             "label": f"EF{_ef(p['mph'])}" if _ef(p["mph"]) >= 0 else "below EF0"} for p in path],
+                  "minutes": round(L / TORNADO_MPH * 60, 1), "unit": "minutes"}
+        notes.append("Wind is the tornado's top gust on the Enhanced Fujita scale, changing smoothly between your points. Across the path it drops "
+                     "from that on the center line to below EF0 at the edge, as NWS damage surveys show, so most of a wide path sees much less "
+                     "than the top wind. Buildings outside the path aren't hurt in this model.")
+        notes.append("Tornado damage follows the Enhanced Fujita scale's damage indicators for houses and mobile homes, which don't tell houses "
+                     "apart by age, and has no repair costs.")
+    elif kind == "earthquake":
+        lat0 = float(np.mean(lat))
+        sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)
+        bx, by = _xy(lon, lat, lat0)
+        d, _seg, _t, _a = _nearest_on_path(bx, by, sx, sy)
+        rjb = d * KM_PER_MI
+        pga = bssa14_pga(req["magnitude"], rjb, GROUND_VS30[req["ground"]])
+        for i, b in enumerate(rows):
+            p = round(float(pga[i]), 3)
+            key = (hazards.class_key(b, state_of(i)), p)
+            if key not in memo:
+                memo[key] = (*hazards.quake(p, b, state_of(i)), 0.0)
+            out[i] = memo[key]
+            m = mmi_of(p)
+            hits[i] = {"pga_g": p, "mmi": round(m, 1), "shaking": shaking_words(m), "miles": round(float(d[i]), 1)}
+        when = rjb / QUAKE_KM_S
+        has_repair = True
+        replay = {"track": [{"lon": p["lon"], "lat": p["lat"]} for p in path], "seconds": round(float(when.max()), 1), "unit": "seconds"}
+        notes.append(f"A magnitude {req['magnitude']:.1f} earthquake on {req['ground']} ground. Shaking at each building comes from its distance to "
+                     "where the fault breaks (NGA-West2 model of Boore and others, 2014); real shaking can be twice or half this from place to "
+                     "place. Damage and repair costs follow FEMA's Hazus earthquake curves, by how and when each building was built.")
+    else:  # flood
+        pts = [(p["lon"], p["lat"]) for p in path] + list(zip(lon.tolist(), lat.tolist()))
+        try:
+            ground = ground_ft(pts)
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError("couldn't read ground heights from the USGS elevation service, so the flood can't be placed. Try again in a minute.") from e
+        g_path = [g if g is not None else 0.0 for g in ground[: len(path)]]
+        surface = [g + p["depth_ft"] for g, p in zip(g_path, path)]
+        lat0 = float(np.mean(lat))
+        sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)
+        bx, by = _xy(lon, lat, lat0)
+        d, seg, t, _a = _nearest_on_path(bx, by, sx, sy)
+        level = _at(surface, seg, t)
+        for i, b in enumerate(rows):
+            gb = ground[len(path) + i]
+            if gb is None or d[i] > req["reach_mi"]:
+                hits[i] = {"water_ft": 0.0, "ground_ft": None if gb is None else round(gb, 1)}
+                continue
+            depth = round(max(0.0, float(level[i]) - gb), 1)
+            if depth > 0:
+                key = (hazards.class_key(b, state_of(i)), depth)
+                if key not in memo:
+                    memo[key] = hazards.flood(depth, b, state_of(i))
+                out[i] = memo[key]
+            hits[i] = {"water_ft": depth, "ground_ft": round(gb, 1)}
+        when = d
+        has_repair = has_wet = True
+        replay = {"track": [{"lon": p["lon"], "lat": p["lat"], "depth_ft": p["depth_ft"]} for p in path], "reach_mi": req["reach_mi"], "unit": "miles"}
+        notes.append(f"The water stands {', '.join(f'{p['depth_ft']:g}' for p in path)} ft above the ground where you put it, and fills every lower spot "
+                     f"within {req['reach_mi']:g} miles. Ground heights are USGS lidar. It's a simple fill: it doesn't know about levees, "
+                     "pumps or how long the water stays.")
+        notes.append("Damage means harm to the walls, floors or foundation at that much water above the first floor, as measured after Helene. "
+                     "Water inside is shown on its own and isn't counted as damage.")
+
+    sd = odds.range_sd()["hurricane" if kind == "hurricane" else "other"]
+    pts = []
+    for i, b in enumerate(rows):
+        dmg, bad, loss, wet = (float(x) for x in out[i])
+        p = {k: b.get(k) for k in PUBLIC}
+        p.update({"square": square_of[i], "chance_damaged": round(dmg, 3), "chance_severe": round(min(bad, dmg), 3),
+                  "repair": round(loss, 4) if has_repair else None,
+                  "dollars": round(loss * (b.get("value") or 0)) if has_repair and b.get("value") else None,
+                  "flooded": round(wet, 3) if has_wet else None, "hit": hits[i], "when": round(float(when[i]), 2)})
+        pts.append(p)
+
+    def totals(ps: list[dict]) -> dict:
+        dm = [p["chance_damaged"] for p in ps]
+        bd = [p["chance_severe"] for p in ps]
+        return {"buildings": len(ps), "expected_damaged": round(sum(dm), 1), "damaged_range": likely_range(dm, sd),
+                "expected_badly": round(sum(bd), 1), "badly_range": likely_range(bd, sd),
+                "repair_dollars": round(sum(p["dollars"] or 0 for p in ps)) if has_repair else None,
+                "rebuild_value": round(sum(p["value"] or 0 for p in ps)),
+                "water_inside": round(sum(p["flooded"] or 0 for p in ps), 1) if has_wet else None,
+                "reached": sum(1 for p in ps if _reached(kind, p["hit"]))}
+
+    sq_out = []
+    for k, s in enumerate(req["squares"]):
+        ps = [p for p in pts if p["square"] == k]
+        sq_out.append({"label": s["label"], **totals(ps), "strongest": _strongest(kind, [p["hit"] for p in ps])})
+    allt = totals(pts)
+    return {"kind": kind, **allt, "strongest": _strongest(kind, [p["hit"] for p in pts]), "squares": sq_out, "points": pts,
+            "replay": replay, "path": path, "settings": {k: req[k] for k in ("forward_mph", "size", "magnitude", "ground", "reach_mi")},
+            "summary": _summary(kind, allt), "notes": notes, "range_sd_log": sd,
+            "source": hazards.SOURCES.get(kind, "")}
+
+
+def _reached(kind: str, h: dict) -> bool:
+    if kind == "hurricane":
+        return h.get("gust_mph", 0) >= 58 or h.get("water_ft", 0) > 0  # damaging gusts (severe-thunderstorm strength) or water
+    if kind == "tornado":
+        return not h.get("outside") and h.get("gust_mph", 0) >= 65
+    if kind == "earthquake":
+        return h.get("mmi", 0) >= 5.5
+    return h.get("water_ft", 0) > 0
+
+
+def _strongest(kind: str, hs: list[dict]) -> dict | None:
+    if not hs:
+        return None
+    if kind in ("hurricane", "tornado"):
+        g = max(h.get("gust_mph", 0) for h in hs)
+        w = max(h.get("water_ft", 0) for h in hs)
+        return {"gust_mph": g, **({"water_ft": w} if kind == "hurricane" else {})}
+    if kind == "earthquake":
+        m = max(h.get("mmi", 0) for h in hs)
+        return {"mmi": round(m, 1), "shaking": shaking_words(m), "pga_g": max(h.get("pga_g", 0) for h in hs)}
+    return {"water_ft": max(h.get("water_ft", 0) for h in hs)}
+
+
+def _summary(kind: str, t: dict) -> str:
+    n = t["buildings"]
+    d = math.floor(t["expected_damaged"] + 0.5)  # rounded as the panel rounds it
+    reach = {"hurricane": "felt damaging winds or water", "tornado": "were inside the tornado's path", "earthquake": "felt strong shaking or worse",
+             "flood": "got water around them"}[kind]
+    s = f"Of the {n:,} buildings you picked, {t['reached']:,} {reach}. "
+    bad = math.floor(t["expected_badly"] + 0.5)
+    if d < 1:
+        s += "Fewer than one is likely to be damaged."
+    else:
+        r = t["damaged_range"]
+        s += f"About {d:,} would likely be damaged" + (f" (likely between {r[0]:,} and {r[1]:,})" if r else "") + \
+             (f", and about {bad:,} badly damaged or destroyed." if bad >= 1 else ", and fewer than one badly damaged.")
+    if t.get("repair_dollars"):
+        s += f" Repairs would cost about ${t['repair_dollars'] / 1e6:,.1f} million." if t["repair_dollars"] >= 1e6 else f" Repairs would cost about ${t['repair_dollars']:,.0f}."
+    return s

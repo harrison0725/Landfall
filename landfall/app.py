@@ -15,6 +15,7 @@ from __future__ import annotations
 import io
 import functools
 import json
+import logging
 import os
 import threading
 import uuid
@@ -31,6 +32,8 @@ from .pipeline import AreaSpec
 from .session import Session, area_geojson
 from .storms import STORMS
 from .translate import LANGS
+
+log = logging.getLogger(__name__)
 
 ROOT = Path(os.environ.get("LANDFALL_DATA", "data"))
 
@@ -153,7 +156,7 @@ def _versioned_page() -> str:
     """index.html with ?v=<file stamp> on app.js and style.css, so a browser
     that saved an older copy of either loads the new one after a deploy."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    for name in ("app.js", "style.css"):
+    for name in ("app.js", "sim.js", "style.css"):
         f = STATIC / name
         if f.exists():
             page = page.replace(f'"/static/{name}"', f'"/static/{name}?v={int(f.stat().st_mtime)}-{f.stat().st_size}"')
@@ -820,6 +823,47 @@ def turn(sid: str, body: Turn, request: Request) -> dict:
 
     threading.Thread(target=work, daemon=True).start()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- make your own disaster (landfall/simulate.py)
+
+
+def _sim_error(e: Exception) -> HTTPException:
+    if isinstance(e, ValueError):
+        return HTTPException(400, str(e))
+    if isinstance(e, requests.RequestException):
+        return HTTPException(503, "The national building inventory isn't answering right now, so the buildings in that square can't be "
+                                  "listed. Try again in a minute.")
+    if isinstance(e, RuntimeError):
+        return HTTPException(503, str(e))
+    log.exception("simulation failed")
+    return HTTPException(500, "Something went wrong running this disaster. Try again, or pick other squares.")
+
+
+@app.post("/api/sim/buildings")
+def sim_buildings(body: dict) -> dict:
+    """The buildings in one picked square, fetched ahead of the run so it is quick."""
+    from . import simulate
+
+    rings = simulate.rings_of(body)
+    if not rings:
+        raise HTTPException(400, "the grid square needs an outline")
+    try:
+        got = simulate.square_all(rings)
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
+    return {"label": str(body.get("label") or "")[:80], "buildings": len(got["buildings"]), "state": got["state"],
+            "points": [[b["lon"], b["lat"]] for b in got["buildings"]]}
+
+
+@app.post("/api/sim/run")
+def sim_run(body: dict) -> dict:
+    from . import simulate
+
+    try:
+        return simulate.run(body)
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
 
 
 @app.post("/api/uploads")
