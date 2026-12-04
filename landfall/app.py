@@ -903,6 +903,19 @@ def sim_helene() -> dict:
     return simulate.helene_replay()
 
 
+@app.post("/api/sim/building")
+def sim_building(body: dict) -> dict:
+    """One building in the user's disaster, moment by moment."""
+    from . import simulate
+
+    try:
+        return simulate.building_story(body)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
+
+
 @app.post("/api/sim/run")
 def sim_run(body: dict) -> dict:
     from . import simulate
