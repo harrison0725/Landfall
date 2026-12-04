@@ -32,10 +32,13 @@ then the same damage curves as the square estimates (landfall/hazards.py).
 
 from __future__ import annotations
 
+import json
 import logging
 import math
 import threading
 from collections import OrderedDict
+from datetime import datetime
+from functools import lru_cache
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -661,3 +664,49 @@ def _summary(kind: str, t: dict) -> str:
     if t.get("repair_dollars"):
         s += f" Repairs would cost about ${t['repair_dollars'] / 1e6:,.1f} million." if t["repair_dollars"] >= 1e6 else f" Repairs would cost about ${t['repair_dollars']:,.0f}."
     return s
+
+
+# ---- Replay a real storm: Helene at Cedar Key, step by step ----
+
+@lru_cache(maxsize=1)
+def helene_replay() -> dict:
+    """What the Helene replay plays back: the tide gauge's water and wind every 6
+    minutes, the NHC best track, and the 771 buildings rated after the storm, each
+    with the time the water reached its ground and its first floor (from the gauge,
+    which is in town). Built by scripts/build_helene_replay.py."""
+    d = json.loads((climate.HISTORY / "helene_replay.json").read_text())
+    s = next(s for s in climate.tracks()["storms"] if s["id"] == "AL092024")
+    t0 = datetime.fromisoformat(s["start"].replace("Z", "+00:00"))
+    start = datetime.fromisoformat(d["start"].replace("Z", "+00:00"))
+    off = (start - t0).total_seconds() / 3600  # track hours -> replay hours
+    track = [{"h": round(t - off, 2), "lon": lo, "lat": la, "mph": round(kt * 1.15078 / 5) * 5, "category": climate.category(kt)}
+             for t, lo, la, kt in zip(s["t"], s["lon"], s["lat"], s["kt"])]
+    water = d["gauge"]["water_ft"]
+    step = d["step_min"] / 60
+
+    def first_over(level):
+        if level is None:
+            return None
+        for k, v in enumerate(water):
+            if v is not None and v > level:
+                return round(k * step, 2)
+        return None
+
+    # the highest normal tide in these days: ground below it is the water's edge (docks,
+    # seawalls), wet at every high tide, so water there only counts once it tops the tide
+    high_tide = max(v for v in d["gauge"]["tide_ft"] if v is not None)
+    cols = d["buildings_cols"]
+    out = []
+    for row in d["buildings"]:
+        b = dict(zip(cols, row))
+        floor = b["floor_ft"] if b["floor_ft"] is not None else b["ground_ft"]
+        b["wet_ft"] = None if b["ground_ft"] is None else round(max(b["ground_ft"], high_tide), 2)
+        b["in_ft"] = None if floor is None else round(max(floor, high_tide), 2)
+        b["wet_h"] = first_over(b["wet_ft"])         # water reached the ground around it
+        b["inside_h"] = first_over(b["in_ft"])       # water reached its first floor
+        b["floor_known"] = b["floor_ft"] is not None
+        out.append(b)
+    return {**{k: v for k, v in d.items() if k not in ("buildings", "buildings_cols")}, "hours": round((len(water) - 1) * step, 2), "high_tide_ft": high_tide,
+            "track": track, "landfall": {"h": round(s["t"][s["landfall"][0]] - off, 2), "lon": s["lon"][s["landfall"][0]], "lat": s["lat"][s["landfall"][0]],
+                                          "mph": round(s["kt"][s["landfall"][0]] * 1.15078 / 5) * 5, "where": "Big Bend coast near Perry, FL"},
+            "buildings": out}

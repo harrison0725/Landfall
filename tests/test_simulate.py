@@ -113,3 +113,20 @@ def test_api_runs_and_reports_errors_plainly(town):
     r = c.post("/api/sim/run", json={"kind": "earthquake", "path": [{"lon": -83.04, "lat": 29.135}], "squares": _sq()})
     assert r.status_code == 200 and "buildings you picked" in r.json()["summary"]
     assert not any(k.startswith("_") for p in r.json()["points"] for k in p)
+
+
+def test_helene_replay_matches_gauge_and_survey():
+    from landfall import simulate
+
+    d = simulate.helene_replay()
+    # NOAA gauge 8727520 peak, the night of Sep 26-27, 2024
+    assert d["peak"]["ft"] == pytest.approx(10.84, abs=0.01)
+    assert d["peak"]["at"].startswith("2024-09-27 04:42")
+    assert len(d["buildings"]) == 771
+    assert sum(b["damage"] >= 2 for b in d["buildings"]) == 209
+    # landfall (NHC best track) falls inside the replay window, and before the peak water
+    assert 0 < d["landfall"]["h"] < d["hours"]
+    b = next(b for b in d["buildings"] if b["inside_h"] is not None)
+    assert b["inside_h"] >= b["wet_h"]
+    # edge-of-water ground never counts as wet below the normal high tide
+    assert all(b["wet_ft"] is None or b["wet_ft"] >= d["high_tide_ft"] for b in d["buildings"])

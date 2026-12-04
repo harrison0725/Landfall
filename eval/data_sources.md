@@ -107,6 +107,16 @@ Not field-checked as a whole: no survey has been compared against a user-drawn d
 the same ones checked in sections 2-4 (hurricanes against seven surveyed places), except the earthquake
 shaking model and the flood fill, which are new.
 
+Added Dec 4 (ideas from a "time machine" map of a Dutch island):
+
+| Piece | What it uses | Source / reason |
+|---|---|---|
+| Town over time | buildings standing by a year = year built <= that year; colored 2002+ / 1976-2001 / before 1976 | year built from the national structure inventory (NSI); buildings torn down earlier are missing, so past towns are undercounted |
+| 3D rising water | ground every ~20 m from USGS 3DEP lidar (`exportImage`, ft NAVD88); each building a house-wide block as tall as its NSI floors (about 10 ft each); water fills every cell below the level | simple fill, no levees, flow or waves; depth at the ground, not above the floor |
+| Helene replay: water and wind | NOAA CO-OPS gauge 8727520, 6-minute verified water level (peak 10.84 ft NAVD88, Sep 27 04:42 UTC), tide predictions, wind (gust 84 mph) | `scripts/build_helene_replay.py` -> `landfall/history/helene_replay.json` |
+| Helene replay: track | NHC best track AL092024 (HURDAT2), landfall 03:10 UTC Sep 27 at 140 mph | already in `hurricane_tracks.json` |
+| Helene replay: buildings | 771 buildings rated after the storm (DesignSafe PRJ-6245, overall damage 0-6; damaged = 2+, badly = 4+), ground and first-floor heights | the survey gives the end state only; the replay shows damage when the gauge tops the building's floor (or at the strongest gust if never), which is our assumption. Ground below the highest normal tide (1.46 ft) counts as wet only above that tide |
+
 ## Fixed in this check
 
 1. **Buildings with no year built were treated as old.** The survey calibration and the water damage

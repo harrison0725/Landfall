@@ -348,6 +348,7 @@ function resultBlock() {
 }
 function render() {
   if (!sim.open) return;
+  if (hel.on) { simPanel.innerHTML = heleneHtml(); wireHelene(); return; }
   const k = sim.kind;
   const counted = sim.squares.reduce((t, s) => t + (s.count ? s.count - s.skip.size : 0), 0);
   const need = k && SIM_KIND[k].moves ? 2 : 1;
@@ -355,7 +356,8 @@ function render() {
   simPanel.innerHTML = `<div class="ghead"><b>Make your own disaster</b><button type="button" class="linkish simmini" id="sim-mini" aria-expanded="${!sim.mini}">${sim.mini ? "Show panel" : "Show map"}</button><button type="button" class="close" id="sim-close" aria-label="Close">×</button></div>
     <div class="simstep"><h4><span>1</span>Pick a disaster</h4>
       <div class="simkinds" role="group" aria-label="Disaster">${Object.entries(SIM_KIND).map(([id, d]) => `<button type="button" data-kind="${id}" class="${id === k ? "on" : ""}" aria-pressed="${id === k}">${d.name}</button>`).join("")}</div>
-      ${k ? `<p class="hint">${SIM_KIND[k].blurb}</p>` : `<p class="gnote">Wildfires aren't here yet: there's no model of how a fire spreads between houses.</p>`}</div>
+      ${k ? `<p class="hint">${SIM_KIND[k].blurb}</p>` : `<p class="gnote">Wildfires aren't here yet: there's no model of how a fire spreads between houses.</p>`}
+      <button type="button" class="tool simreal" id="sim-helene">Or watch a real one: Hurricane Helene at Cedar Key, step by step</button></div>
     ${k ? `<div class="simstep"><h4><span>2</span>${SIM_KIND[k].moves ? "Draw its path" : "Put it on the map"}</h4>
       <div class="seg simseg" role="group" aria-label="What a tap on the map does"><button type="button" data-mode="path" class="${sim.mode === "path" ? "on" : ""}" aria-pressed="${sim.mode === "path"}">Tap adds ${SIM_KIND[k].moves ? "path points" : "spots"}</button><button type="button" data-mode="squares" class="${sim.mode === "squares" ? "on" : ""}" aria-pressed="${sim.mode === "squares"}">Tap picks squares</button></div>
       <div class="simpts">${pointRows()}</div>
@@ -408,6 +410,7 @@ function wire() {
   on("sim-play", () => (simPlay ? stopPlay(true) : play()));
   on("sim-grow", () => grow());
   on("sim-3d", () => set3d(true));
+  on("sim-helene", () => setHelene(true));
   const ys = $("sim-year");
   if (ys) ys.addEventListener("input", () => setYear(+ys.value));
 }
@@ -575,6 +578,7 @@ function setSim(on) {
     render();
   } else {
     stopPlay(false);
+    if (hel.on) setHelene(false);
     simLayer.clearLayers(); simSqLayer.clearLayers(); simDots.clearLayers();
     if (simHidGroups) $("groups").hidden = false;
   }
@@ -585,7 +589,7 @@ simBtn.addEventListener("click", () => {
   if (sim.open) { drawPath(); drawSquares(); if (sim.result) showSimDots(Infinity); }
 });
 map.on("click", (e) => {
-  if (!sim.open || !sim.kind) return;
+  if (!sim.open || !sim.kind || hel.on) return;
   const t = e.originalEvent && e.originalEvent.target;
   if (t && t.closest && t.closest(".leaflet-marker-icon, .leaflet-popup, .leaflet-control")) return;
   if (sim.mode === "squares") {

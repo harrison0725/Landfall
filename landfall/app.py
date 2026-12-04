@@ -156,7 +156,7 @@ def _versioned_page() -> str:
     """index.html with ?v=<file stamp> on app.js and style.css, so a browser
     that saved an older copy of either loads the new one after a deploy."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    for name in ("app.js", "sim.js", "sim3d.js", "style.css"):
+    for name in ("app.js", "sim.js", "sim3d.js", "helene.js", "style.css"):
         f = STATIC / name
         if f.exists():
             page = page.replace(f'"/static/{name}"', f'"/static/{name}?v={int(f.stat().st_mtime)}-{f.stat().st_size}"')
@@ -868,6 +868,14 @@ def sim_terrain(body: dict) -> dict:
         return simulate.terrain(rings)
     except Exception as e:  # noqa: BLE001
         raise _sim_error(e) from e
+
+
+@app.get("/api/sim/helene")
+def sim_helene() -> dict:
+    """Replay of Hurricane Helene at Cedar Key: track, tide gauge, rated buildings."""
+    from . import simulate
+
+    return simulate.helene_replay()
 
 
 @app.post("/api/sim/run")

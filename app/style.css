@@ -441,3 +441,30 @@ details.more summary { font-size: 0.74rem; color: var(--muted); cursor: pointer;
   .sim3d .maplibregl-ctrl-top-right { right: 0; }
   body.sim3d-open .simpanel { display: none; }
 }
+/* Helene at Cedar Key, step by step (helene.js) */
+.simreal { justify-self: start; margin-top: 6px; text-align: left; }
+.helclock { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.helclock b { font-size: 0.95rem; }
+#hel-h { width: 100%; accent-color: #c1121f; }
+.heljump { gap: 4px 10px; flex-wrap: wrap; font-size: 0.75rem; color: var(--muted); }
+.helsay { margin: 0; font-size: 0.82rem; line-height: 1.35; min-height: 3.4em; }
+.heltiles .tile span { font-size: 0.7rem; color: var(--muted); }
+.heltiles .tile b { font-size: 0.95rem; }
+.heltiles .tile small { font-size: 0.68rem; color: var(--muted); }
+.helchart svg { display: block; width: 100%; height: 72px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.helchart .water { fill: none; stroke: #1f6fbf; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.helchart .tide { fill: none; stroke: #888; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.helchart .g { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.helchart text { font-size: 9px; fill: var(--muted); }
+.helchart .now { stroke: #c1121f; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.helaxis { margin: -4px 0 0; }
+.helinset { height: 150px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.heleye { font-size: 20px; line-height: 22px; text-align: center; filter: drop-shadow(0 0 2px #fff); }
+.heltip { font-size: 0.7rem; padding: 1px 4px; }
+.helkey i.ring { background: #fff; border-width: 2.5px; }
+.helkey i.ring.around { border-color: #3aa0e8; }
+.helkey i.ring.inside { border-color: #0b4f8a; border-width: 3.5px; }
+@media (max-width: 860px) {
+  .helinset { height: 120px; }
+}
+body.hel-open #legend, body.hel-open .around-note { display: none; }
