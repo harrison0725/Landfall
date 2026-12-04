@@ -692,8 +692,8 @@ function setTest(t) {
 function oneBlock(need) {
   const ok = sim.path.length >= need;
   return `<p class="hint">${!ok ? (need === 2 ? "Draw the path first (at least two points), then tap any building in its range." : "Put it on the map first, then tap any building near it.")
-    : sim.mode !== "one" ? "Switch to “Tap a building” above, then tap any building." : "Tap any building in its range (zoom in to see the roofs). It opens on its own: before, after, moment by moment, and built differently."}</p>
-    ${pinned && pinned.data ? `<p class="gnote">Testing the building at ${pinned.lat.toFixed(5)}, ${pinned.lon.toFixed(5)}. Tap another to switch.</p>` : ""}`;
+    : sim.mode !== "one" ? "Switch to “Tap a building” above, then tap any building." : "Tap any buildings in its range (zoom in to see the roofs). Each opens on its own: before, after, moment by moment, and built differently."}</p>
+    ${picks.length ? `<p class="gnote">Testing ${picks.length} building${picks.length > 1 ? "s" : ""}. Tap more to add them (up to ${PIN_MAX}); tap a number on the map to see that one.</p>` : ""}`;
 }
 // "Tap to look": the rest of the app's map taps (building cards, the grid square panel) and tools
 // work while the disaster stays put. The square panel opens where this panel is, so this one steps
@@ -830,44 +830,73 @@ simPin.setAttribute("aria-label", "One building");
 document.querySelector(".map-wrap").appendChild(simPin);
 const simPinLayer = L.layerGroup().addTo(map);
 const simGhost = L.layerGroup().addTo(map);
-// { lat, lon, square, data, t, whatIf: Set, builtYear, loading, error, seq, ticking }
-let pinned = null;
-let pinSeq = 0, pinTimer = null;
+// Several buildings can be picked; the card shows them all in a list and one (the "pinned" one)
+// in full. The built-differently switches, the moment and the play are shared by all of them.
+const pinOpts = { whatIf: new Set(), builtYear: null, t: Infinity, ticking: null };
+const PIN_MAX = 12;
+let picks = [];      // { lat, lon, square, data, loading, error, seq }
+let pinned = null;   // the one shown in full
+let pinTimer = null;
+function mkPick(lat, lon, square) {
+  const q = { lat, lon, square, data: null, loading: true, error: null, seq: 0 };
+  for (const k of ["whatIf", "builtYear", "t", "ticking"]) Object.defineProperty(q, k, { get: () => pinOpts[k], set: (v) => { pinOpts[k] = v; } });
+  return q;
+}
+const near = (q, lat, lon) => Math.abs(q.lat - lat) < 2e-5 && Math.abs(q.lon - lon) < 2e-5;
 
-function pinBody() {
-  return { ...runBody(), what_if: [...pinned.whatIf], built_year: pinned.builtYear, at: { lon: pinned.lon, lat: pinned.lat }, ...(pinned.square ? { square: pinned.square } : {}) };
+function pinBody(q) {
+  return { ...runBody(), what_if: [...pinOpts.whatIf], built_year: pinOpts.builtYear, at: { lon: q.lon, lat: q.lat }, ...(q.square ? { square: q.square } : {}) };
 }
 function pin(p) {
   // a dot from a run: the run's own square sets the scene, as in the run
   const sq = runBody().squares[p.square];
   openPin(p.lat, p.lon, sq ? { label: sq.label, polygons: sq.polygons } : null);
 }
+// a tap on a building: add it to the picked ones (or show it, if it's picked already)
 function openPin(lat, lon, square) {
-  const keep = pinned && Math.abs(pinned.lat - lat) < 1e-6 && Math.abs(pinned.lon - lon) < 1e-6;
-  pinned = { lat, lon, square, data: null, t: Infinity, whatIf: keep ? pinned.whatIf : new Set(), builtYear: keep ? pinned.builtYear : null, loading: true, error: null };
+  const had = picks.find((q) => near(q, lat, lon));
+  if (had) { pinned = had; drawPinMark(); drawPin(); return; }
+  if (picks.length >= PIN_MAX) { pinned.error = null; sim.error = `Up to ${PIN_MAX} buildings at a time. Take one out (×) to add another.`; render(); return; }
+  if (!picks.length) pinOpts.t = Infinity;
+  const q = mkPick(lat, lon, square);
+  picks.push(q);
+  pinned = q;
   document.body.classList.add("sim-pinned");
   drawPinMark();
   drawPin();
-  fetchPin();
+  fetchPin(q);
 }
-async function fetchPin() {
-  if (!pinned) return;
-  const seq = ++pinSeq, me = pinned;
-  me.loading = true; me.error = null;
+function removePick(q) {
+  picks = picks.filter((x) => x !== q);
+  if (!picks.length) { unpin(); return; }
+  if (pinned === q) pinned = picks[picks.length - 1];
+  drawPinMark();
   drawPin();
+  if (sim.test === "one") render();
+}
+// test every picked building again (the disaster or the switches changed)
+function fetchAll() { for (const q of picks) fetchPin(q); }
+async function fetchPin(me = pinned) {
+  if (!me) return;
+  const seq = ++me.seq;
+  me.loading = true; me.error = null;
+  if (me === pinned) drawPin(); else drawPinList();
   try {
-    const res = await fetch("/api/sim/one", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(pinBody()) });
+    const res = await fetch("/api/sim/one", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(pinBody(me)) });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.detail || "Couldn't test this building. Try again.");
-    if (seq !== pinSeq || pinned !== me) return;
+    if (seq !== me.seq || !picks.includes(me)) return;
+    const dup = picks.find((x) => x !== me && near(x, d.before.lat, d.before.lon));
+    if (dup) { picks = picks.filter((x) => x !== me); if (pinned === me) pinned = dup; drawPinMark(); drawPin(); return; }
     me.data = d;
     me.lat = d.before.lat; me.lon = d.before.lon; // snap to the building found
     me.square = d.square;
   } catch (e) {
-    if (seq !== pinSeq || pinned !== me) return;
+    if (seq !== me.seq || !picks.includes(me)) return;
     me.error = e.message;
   }
   me.loading = false;
+  if (me !== pinned) { drawPinMark(); drawPinList(); return; }
   if (me.data && !me.focused) {
     // keep the building in view, clear of its card
     me.focused = true;
@@ -908,14 +937,16 @@ function drawTapPoints() {
 map.on("moveend", drawTapPoints);
 // the disaster changed: test the same building again (a moment later, in case more changes come)
 function repin() {
-  if (!pinned) return;
+  if (!picks.length) return;
   clearTimeout(pinTimer);
-  pinTimer = setTimeout(fetchPin, 500);
+  pinTimer = setTimeout(fetchAll, 500);
 }
 function unpin() {
   const was = !!pinned;
   stopPinPlay();
   pinned = null;
+  picks = [];
+  pinOpts.whatIf = new Set(); pinOpts.builtYear = null;
   document.body.classList.remove("sim-pinned");
   simPin.hidden = true;
   simPinLayer.clearLayers();
@@ -923,11 +954,24 @@ function unpin() {
   if (was && sim.result && !simPlay) showSimDots(Infinity);
   if (was) render();
 }
+// each picked building gets its number on the map, colored by its chance of damage; tap to show it
+function pickChance(q, t = Infinity) {
+  const sh = q.data && (q.data.changed || q.data.after);
+  if (!sh) return null;
+  if (t === Infinity || !sh.story) return sh.point.chance_damaged;
+  const st = sh.story.steps;
+  let v = 0;
+  for (const x of st) if (x.t <= t) v = x.damaged; else break;
+  return v;
+}
 function drawPinMark() {
   simPinLayer.clearLayers();
-  if (!pinned) return;
-  L.circleMarker([pinned.lat, pinned.lon], { pane: "simdots", renderer: simDotRenderer, radius: 11, weight: 3, color: "#fff", fill: false, interactive: false }).addTo(simPinLayer);
-  L.circleMarker([pinned.lat, pinned.lon], { pane: "simdots", renderer: simDotRenderer, radius: 14, weight: 2, color: "#111", fill: false, interactive: false }).addTo(simPinLayer);
+  picks.forEach((q, i) => {
+    const c = pickChance(q, pinOpts.t), on = q === pinned;
+    const m = L.marker([q.lat, q.lon], { pane: "simdots", zIndexOffset: on ? 1000 : 0, icon: L.divIcon({ className: `simpick${on ? " on" : ""}`, iconSize: [0, 0], html: `<span style="background:${c == null ? "#555" : chanceColor(c)}">${i + 1}</span>` }) });
+    m.on("click", (e) => { L.DomEvent.stopPropagation(e); pinned = q; drawPinMark(); drawPin(); });
+    m.addTo(simPinLayer);
+  });
 }
 const pinShown = () => pinned && pinned.data && (pinned.data.changed || pinned.data.after);
 function pinEnd() {
@@ -985,10 +1029,39 @@ function pinSwitches(d) {
   const k = d.kind, opts = SIM_WHATIF.filter((w) => w[3].includes(k));
   const years = [null, 1965, 1990, 2005, NOW_YEAR];
   const yearWords = (y) => (y == null ? "Real year" : String(y));
-  return `<div class="simchanges"><h5>What if this building was built differently?</h5>
+  return `<div class="simchanges"><h5>What if ${picks.length > 1 ? "these buildings were" : "this building was"} built differently?</h5>
     ${opts.length ? `<div class="simswitches">${opts.map(([id, label, means]) => `<button type="button" class="simswitch ${pinned.whatIf.has(id) ? "on" : ""}" data-pinwhatif="${id}" aria-pressed="${pinned.whatIf.has(id)}" title="${esc(means)}"><b>${label}</b><span>${esc(means)}</span></button>`).join("")}</div>` : ""}
     ${k !== "tornado" ? `<div class="seg simseg simyears" role="group" aria-label="Year built">${years.map((y) => `<button type="button" data-pinyear="${y ?? ""}" class="${pinned.builtYear === y ? "on" : ""}" aria-pressed="${pinned.builtYear === y}">${yearWords(y)}</button>`).join("")}</div>
       <p class="hint">Built in another year: the building code of that year${pinned.builtYear ? ` (${esc(eraWords(pinned.builtYear))})` : ""}.</p>` : `<p class="hint">Tornado damage here doesn't change with the year built.</p>`}</div>`;
+}
+// the picked buildings, one row each, and what they add up to
+function pinListHtml() {
+  if (picks.length < 2) return `<p class="hint simpin-more">Tap more buildings to add them and compare.</p>`;
+  const t = pinOpts.t, live = t !== Infinity && t < pinEnd();
+  const rows = picks.map((q, i) => {
+    const b = q.data && q.data.before, a = q.data && q.data.after && q.data.after.point, c = q.data && q.data.changed && q.data.changed.point;
+    const name = b ? [b.material ? b.material.charAt(0).toUpperCase() + b.material.slice(1) : "Building", b.year_built ? b.year_built : ""].filter(Boolean).join(", ") : q.error ? "not found" : "testing…";
+    const now = pickChance(q, t);
+    const val = q.error ? "–" : !a ? "…" : live ? `${pctOf(now)} so far` : c ? `${pctOf(a.chance_damaged)} → <b>${pctOf(c.chance_damaged)}</b>` : `<b>${pctOf(a.chance_damaged)}</b>`;
+    return `<li class="${q === pinned ? "on" : ""}"><button type="button" class="simpick-row" data-pick="${i}"><i style="background:${now == null ? "#888" : chanceColor(now)}">${i + 1}</i><span>${esc(name)}</span><em>${val}</em></button><button type="button" class="linkish" data-unpick-b="${i}" aria-label="Take out building ${i + 1}">×</button></li>`;
+  }).join("");
+  const done = picks.filter((q) => q.data && q.data.after);
+  const sum = (f) => done.reduce((s_, q) => s_ + (f(q) || 0), 0);
+  const asb = sum((q) => q.data.after.point.chance_damaged), chg = done.some((q) => q.data.changed) ? sum((q) => (q.data.changed || q.data.after).point.chance_damaged) : null;
+  const dol = sum((q) => q.data.after.point.dollars), dolc = chg != null ? sum((q) => (q.data.changed || q.data.after).point.dollars) : null;
+  const n1 = (v) => (v < 10 ? v.toFixed(1) : Math.round(v).toString());
+  const total = done.length ? `<p class="simpick-sum">Of these ${done.length}: about <b>${n1(chg ?? asb)}</b> likely damaged${chg != null ? ` (as built: ${n1(asb)})` : ""}${dol ? `, repairs about <b>${money(dolc ?? dol)}</b>${dolc != null ? ` (as built: ${money(dol)})` : ""}` : ""}.</p>` : "";
+  return `<ul class="simpicks">${rows}</ul>${total}`;
+}
+function drawPinList() {
+  const el = simPin.querySelector("#simpin-list");
+  if (!el) return;
+  el.innerHTML = pinListHtml();
+  wirePinList();
+}
+function wirePinList() {
+  simPin.querySelectorAll("[data-pick]").forEach((el) => el.addEventListener("click", () => { pinned = picks[+el.dataset.pick]; drawPinMark(); drawPin(); }));
+  simPin.querySelectorAll("[data-unpick-b]").forEach((el) => el.addEventListener("click", () => removePick(picks[+el.dataset.unpickB])));
 }
 function drawPin() {
   if (!pinned) { simPin.hidden = true; return; }
@@ -1019,11 +1092,14 @@ function drawPin() {
       ${fact("Building code era", b.code_era || "unknown")}${fact("Walls", b.material || "unknown")}${fact("Foundation", b.foundation || "unknown")}
       ${fact("Who lives there", b.occupancy)}${fact("Flood zone", b.flood_zone)}${fact("Around it", b.green)}</details>`;
   }
-  simPin.innerHTML = `<div class="ghead"><b>${esc(title)}</b><button type="button" class="close" id="simpin-x" aria-label="Close">×</button></div>
+  simPin.innerHTML = `<div class="ghead"><b>${picks.length > 1 ? `Your ${picks.length} buildings` : esc(title)}</b><button type="button" class="close" id="simpin-x" aria-label="Close">×</button></div>
+    <div id="simpin-list">${pinListHtml()}</div>
+    ${picks.length > 1 ? `<h5 class="simpin-which"><i style="background:${pickChance(pinned) == null ? "#888" : chanceColor(pickChance(pinned))}">${picks.indexOf(pinned) + 1}</i>${esc(title)}</h5>` : ""}
     ${b ? `<p class="hint simpin-facts">${esc([b.year_built ? `built ${b.year_built}` : "year built unknown", b.code_era, b.foundation, b.occupancy].filter(Boolean).join(" · "))}</p>` : ""}
     ${pinned.loading && d ? `<p class="gnote">Updating…</p>` : ""}${body}`;
   simPin.hidden = false;
   simPin.querySelector("#simpin-x").addEventListener("click", unpin);
+  wirePinList();
   const pb = simPin.querySelector("#simpin-play");
   if (pb) pb.addEventListener("click", () => {
     if (pinned.ticking) { stopPinPlay(); updatePin(); return; }
@@ -1036,13 +1112,13 @@ function drawPin() {
   simPin.querySelectorAll("[data-pinwhatif]").forEach((el) => el.addEventListener("click", () => {
     const id = el.dataset.pinwhatif;
     if (pinned.whatIf.has(id)) pinned.whatIf.delete(id); else pinned.whatIf.add(id);
-    fetchPin();
+    fetchAll();
   }));
   simPin.querySelectorAll("[data-pinyear]").forEach((el) => el.addEventListener("click", () => {
     const y = el.dataset.pinyear ? +el.dataset.pinyear : null;
     if (y === pinned.builtYear) return;
     pinned.builtYear = y;
-    fetchPin();
+    fetchAll();
   }));
   updatePin();
 }
@@ -1067,6 +1143,7 @@ function updatePin(fromSlider) {
   if (sl && !fromSlider) sl.value = Math.round((t / end) * 1000);
   const pb = simPin.querySelector("#simpin-play");
   if (pb) pb.textContent = pinned.ticking || simPlay ? "■ Stop" : "▶ Watch it happen to this building";
+  if (picks.length > 1) { drawPinList(); drawPinMark(); }
   if (fromSlider || pinned.ticking) { if (sim.result && sim.mode !== "one") showSimDots(t); drawGhost(t < end ? q : null); }
   else if (!simPlay) drawGhost(null);
 }
@@ -1091,11 +1168,11 @@ function pinPlay() {
     pinned.t = Math.min(1, (now - t0) / 1000 / secs) * end;
     updatePin();
     if (pinned.t < end) pinned.ticking = requestAnimationFrame(step);
-    else { pinned.ticking = null; simGhost.clearLayers(); updatePin(); focusPin(); }
+    else { pinned.ticking = null; simGhost.clearLayers(); updatePin(); drawPinMark(); focusPin(); }
   });
   // the storm comes from far away: show the building and the storm's path around it
   const st = pinShown().story.steps;
-  const pts = st.filter((q) => q.miles < 60).map((q) => [q.lat, q.lon]).concat([[pinned.lat, pinned.lon]]);
+  const pts = st.filter((q) => q.miles < 60).map((q) => [q.lat, q.lon]).concat(picks.map((q) => [q.lat, q.lon]));
   const phone = window.matchMedia("(max-width: 860px)").matches;
   map.fitBounds(L.latLngBounds(pts), { maxZoom: 14, ...(phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.55)] } : { paddingTopLeft: [350, 30], paddingBottomRight: [400, 30] }) });
   updatePin();
@@ -1104,7 +1181,9 @@ function pinPlay() {
 function focusPin() {
   if (!pinned) return;
   const phone = window.matchMedia("(max-width: 860px)").matches;
-  map.flyToBounds(L.latLng(pinned.lat, pinned.lon).toBounds(300), { duration: 1.2, maxZoom: 17, ...(phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.55)] } : { paddingTopLeft: [350, 30], paddingBottomRight: [400, 30] }) });
+  let bb = L.latLng(pinned.lat, pinned.lon).toBounds(300);
+  for (const q of picks) bb = bb.extend([q.lat, q.lon]);
+  map.flyToBounds(bb, { duration: 1.2, maxZoom: 17, ...(phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.55)] } : { paddingTopLeft: [350, 30], paddingBottomRight: [400, 30] }) });
 }
 function stopPinPlay() {
   if (pinned && pinned.ticking) { cancelAnimationFrame(pinned.ticking); pinned.ticking = null; }
