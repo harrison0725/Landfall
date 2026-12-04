@@ -489,3 +489,13 @@ body.hel-open #legend, body.hel-open .around-note { display: none; }
 .simstorm .lab span { font-weight: 400; opacity: 0.85; font-size: 11px; }
 .simstorm .lab { line-height: 1.35; }
 .leaflet-marker-icon.simstorm .lab { left: 0; top: 26px; transform: translateX(-50%); text-align: center; }
+/* "change things and see" in the simulation results */
+.simchanges { border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; display: grid; gap: 6px; background: var(--panel); }
+.simchanges h5 { margin: 0; font-size: 0.82rem; }
+.simchanges .hint { margin: 0; }
+.simswitches { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.simswitch { text-align: left; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--panel); color: inherit; cursor: pointer; display: grid; gap: 2px; font: inherit; }
+.simswitch b { font-size: 0.8rem; }
+.simswitch span { font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+.simswitch.on { border-color: var(--accent); background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.simswitch.on b::before { content: "✓ "; color: var(--accent); }

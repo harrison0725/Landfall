@@ -19,7 +19,7 @@ const SIM_MAX_SQUARES = 20;
 
 const sim = {
   open: false, kind: null, path: [], squares: [], mode: "path", result: null, running: false, stale: false, error: null,
-  forward: 14, size: "average", magnitude: 6.8, ground: "firm", reach: 2, sel: 0, builtYear: null,
+  forward: 14, size: "average", magnitude: 6.8, ground: "firm", reach: 2, sel: 0, builtYear: null, whatIf: new Set(), y2050: false,
 };
 const simLayer = L.layerGroup().addTo(map);      // path, markers, bands
 const simSqLayer = L.layerGroup().addTo(map);    // picked squares and their buildings
@@ -210,18 +210,44 @@ function builtBlock() {
       <p class="hint" id="sim-built-era">Built under: ${esc(eraWords(y))}. The result shows the same disaster on their real years next to it.</p>`
     : `<p class="hint">Pretend every building you picked went up in one year, to see how much older or newer building rules change the damage.</p>`}</div>`;
 }
+// the square panel's "what if they were built differently?" switches (hazards.WHAT_IF), here for
+// your own disaster; the run puts them on every building picked
+const SIM_WHATIF = [
+  ["hip", "Hip roofs", "a roof that slopes down on all four sides, instead of a gable roof", ["hurricane"]],
+  ["metal", "Metal roofs", "metal panels instead of asphalt shingles or tile", ["hurricane"]],
+  ["shutters", "Storm shutters", "every window and glass door covered, garage door braced", ["hurricane"]],
+  ["raised", "Floors 3 ft higher", "the first floor raised 3 feet", ["hurricane", "flood"]],
+  ["code", "Built to today's code", "every building rebuilt now, to the current code", ["hurricane", "flood"]],
+];
+function changesBlock(r) {
+  const k = r.kind, opts = SIM_WHATIF.filter((w) => w[3].includes(k));
+  if (!opts.length) return "";
+  return `<div class="simchanges"><h5>Change things and see</h5>
+    <p class="hint">Turn these on to rerun the same ${SIM_KIND[k].name.toLowerCase()} on the same buildings.</p>
+    <div class="simswitches">${opts.map(([id, label, means]) => `<button type="button" class="simswitch ${sim.whatIf.has(id) ? "on" : ""}" data-whatif="${id}" aria-pressed="${sim.whatIf.has(id)}" title="${esc(means)}"><b>${label}</b><span>${esc(means)}</span></button>`).join("")}</div>
+    ${k === "hurricane" ? `<div class="seg simseg" role="group" aria-label="Climate"><button type="button" data-y2050="0" class="${!sim.y2050 ? "on" : ""}" aria-pressed="${!sim.y2050}">Today's climate</button><button type="button" data-y2050="1" class="${sim.y2050 ? "on" : ""}" aria-pressed="${sim.y2050}">Climate of 2050</button></div>
+      <p class="hint">2050: higher seas and slightly stronger hurricane winds (NOAA and IPCC middle estimates).</p>` : ""}</div>`;
+}
 function builtCompare(r) {
-  if (!r.built_year || !r.as_built) return "";
+  if (!r.as_built) return "";
   const a = r.as_built, n = (v) => Math.floor(v + 0.5).toLocaleString();
   const line = (label, now, was, fmt) => {
     const d = now - was, same = Math.abs(d) < Math.max(0.5, Math.abs(was) * 0.02);
-    return `<div class="simcmp"><span>${label}</span><b>${fmt(now)}</b><small>${same ? "about the same as" : d > 0 ? "more than" : "fewer than"} ${fmt(was)} with their real years</small></div>`;
+    return `<div class="simcmp"><span>${label}</span><b>${fmt(now)}</b><small>${same ? "about the same as" : d > 0 ? "more than" : "fewer than"} ${fmt(was)} as they really are${r.climate_2050 ? ", today" : ""}</small></div>`;
   };
-  return `<div class="simcompare"><h5>If they were all built in ${r.built_year}</h5>
-    <p class="gnote">${esc(eraWords(r.built_year))}</p>
+  const what = [];
+  if (r.built_year) what.push(`all built in ${r.built_year}`);
+  const names = SIM_WHATIF.filter(([id]) => (r.what_if || []).includes(id)).map(([, label]) => label.toLowerCase());
+  if (names.length) what.push(`with ${names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0]}`);
+  if (r.climate_2050) what.push(`in 2050's climate (sea ${r.rise_ft} ft higher)`);
+  const water = r.water_inside != null && a.water_inside != null && (r.what_if || []).includes("raised") ? line("Water inside", r.water_inside, a.water_inside, n) : "";
+  const title = (r.built_year ? "If they were " : "") + what.join(", ");
+  return `<div class="simcompare"><h5>${esc(title[0].toUpperCase() + title.slice(1))}</h5>
+    ${r.built_year ? `<p class="gnote">${esc(eraWords(r.built_year))}</p>` : ""}
     ${line("Likely damaged", r.expected_damaged, a.expected_damaged, n)}
     ${line("Badly damaged", r.expected_badly, a.expected_badly, n)}
-    ${r.repair_dollars != null && a.repair_dollars != null ? line("Repairs", r.repair_dollars, a.repair_dollars, money).replace("fewer than", "less than") : ""}</div>`;
+    ${r.repair_dollars != null && a.repair_dollars != null ? line("Repairs", r.repair_dollars, a.repair_dollars, money).replace("fewer than", "less than") : ""}
+    ${water}</div>`;
 }
 function timeBlock() {
   if (!townPoints().length) return "";
@@ -481,6 +507,7 @@ function resultBlock() {
     <p class="simsum">${esc(r.summary)}</p>
     ${tiles(r)}
     ${builtCompare(r)}
+    ${changesBlock(r)}
     <p class="gnote">${esc(strongestText(r.kind, r.strongest))}</p>
     ${sqs}
     <button type="button" class="tool simplay" id="sim-play">${simPlay ? "Stop" : "▶ Watch it happen"}</button>
@@ -576,6 +603,15 @@ function wire() {
     bs.addEventListener("input", () => { sim.builtYear = +bs.value; $("sim-built-v").textContent = bs.value; $("sim-built-era").textContent = `Built under: ${eraWords(sim.builtYear)}. The result shows the same disaster on their real years next to it.`; markStale(); });
     bs.addEventListener("change", () => changed());
   }
+  simPanel.querySelectorAll("[data-whatif]").forEach((b) => b.addEventListener("click", () => {
+    const id = b.dataset.whatif;
+    if (sim.whatIf.has(id)) sim.whatIf.delete(id); else sim.whatIf.add(id);
+    changed();
+  }));
+  simPanel.querySelectorAll("[data-y2050]").forEach((b) => b.addEventListener("click", () => {
+    const v = b.dataset.y2050 === "1";
+    if (v !== sim.y2050) { sim.y2050 = v; changed(); }
+  }));
   on("sim-helene", () => setHelene(true));
   const ys = $("sim-year");
   if (ys) ys.addEventListener("input", () => setYear(+ys.value));
@@ -606,7 +642,7 @@ async function runSim() {
   if (sim.running) { sim.again = true; return; }
   sim.running = true; sim.error = null; render();
   const body = {
-    kind: sim.kind, path: sim.path, forward_mph: sim.forward, size: sim.size, magnitude: sim.magnitude, ground: sim.ground, reach_mi: sim.reach, built_year: sim.builtYear,
+    kind: sim.kind, path: sim.path, forward_mph: sim.forward, size: sim.size, magnitude: sim.magnitude, ground: sim.ground, reach_mi: sim.reach, built_year: sim.builtYear, what_if: [...sim.whatIf], climate_2050: sim.y2050,
     squares: sim.squares.filter((s) => !s.error).map((s) => ({ label: s.label, polygons: s.polygons, skip: [...s.skip].map((k) => k.split(",").map(Number)) })),
   };
   try {
