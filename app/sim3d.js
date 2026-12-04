@@ -11,6 +11,7 @@ const HOUSE_M = 11;  // a building's block, about a house's width (the inventory
 const DEPTH_BANDS = [[6, "#e63946", "over 6 ft of water"], [2, "#f4a261", "2 to 6 ft"], [0.01, "#ffd166", "under 2 ft (water around it)"], [-1e9, "#f1f1f1", "dry"]];
 const v3 = { open: false, map: null, dem: null, level: 0, playing: null, buildings: [], stormLevel: null, canvas: null };
 
+const HELENE_FT = 10.9;  // Helene's peak at the Cedar Key tide gauge, ft above sea level
 const box3d = document.createElement("section");
 box3d.className = "sim3d";
 box3d.hidden = true;
@@ -107,7 +108,7 @@ function card() {
   sl.addEventListener("input", () => { stopRise(); setLevel(+sl.value); });
   $("sim3d-play").addEventListener("click", () => (v3.playing ? stopRise() : rise()));
   if ($("sim3d-storm")) $("sim3d-storm").addEventListener("click", () => { stopRise(); rise(v3.stormLevel); });
-  $("sim3d-helene").addEventListener("click", () => { stopRise(); rise(10.9); });
+  $("sim3d-helene").addEventListener("click", () => { stopRise(); rise(HELENE_FT); });
 }
 function stopRise() {
   if (v3.playing) { clearInterval(v3.playing); v3.playing = null; card(); }
@@ -157,6 +158,7 @@ async function open3d() {
   // the water inside each block is drawn as a slightly wider block, so it shows through the walls
   const water = v3.buildings.map((b) => ({ type: "Feature", properties: { g: b.g ?? 9999, hft: b.hft }, geometry: { type: "Polygon", coordinates: blockAround(b.lon, b.lat, HOUSE_M + 1.5) } }));
   if (v3.map) { v3.map.remove(); v3.map = null; }
+  v3.risen = false;
   const m = new maplibregl.Map({
     container: "sim3d-map", pitch: 60, bearing: -20, maxPitch: 80, attributionControl: { compact: true },
     style: {
@@ -182,6 +184,8 @@ async function open3d() {
     m.setPadding(phoneView ? { top: 20, bottom: 240, left: 0, right: 0 } : { top: 20, bottom: 20, left: 0, right: 390 });  // keep the town clear of the card
     m.fitBounds([[bx[0], bx[1]], [bx[2], bx[3]]], { padding: 30, pitch: 0, bearing: 0, duration: 0 });
     m.jumpTo({ center: [(bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2], zoom: Math.min(17, m.getZoom() + 0.3), pitch: 60, bearing: -20 });
+    // show the flood right away instead of a dry town: rise to the run's water, or Helene's
+    if (!v3.risen) { v3.risen = true; m.once("idle", () => rise(v3.stormLevel ?? HELENE_FT)); }
   });
   card();
 }
