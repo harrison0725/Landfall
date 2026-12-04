@@ -24,6 +24,9 @@ const sim = {
 const simLayer = L.layerGroup().addTo(map);      // path, markers, bands
 const simSqLayer = L.layerGroup().addTo(map);    // picked squares and their buildings
 const simDots = L.layerGroup().addTo(map);       // results
+// result dots get their own pane above the path, squares and replay, so nothing covers them
+map.createPane("simdots").style.zIndex = 640;
+const simDotRenderer = L.canvas({ padding: 0.3, pane: "simdots" });
 const simAnim = L.layerGroup().addTo(map);       // the replay marker
 let simRerun = null;
 let simPlay = null;
@@ -471,7 +474,7 @@ function strongestText(kind, s) {
 function resultBlock() {
   const r = sim.result;
   if (!r) return "";
-  const sqs = r.squares.length > 1 ? `<div class="simsqs">${r.squares.map((s) => `<div class="simsq"><b>${esc(s.label)}</b><span>${s.buildings ? `${Math.round(s.expected_damaged).toLocaleString()} of ${s.buildings.toLocaleString()} likely damaged${s.repair_dollars != null ? ` · ${money(s.repair_dollars)}` : ""}` : "no buildings on record"}</span></div>`).join("")}</div>` : "";
+  const sqs = r.squares.length > 1 ? `<div class="simsqs">${r.squares.map((s, k) => `<div class="simsq"${s.buildings ? ` role="button" tabindex="0" data-sq="${k}" title="Zoom to this square's buildings"` : ""}><b>${esc(s.label)}</b><span>${s.buildings ? `${Math.round(s.expected_damaged).toLocaleString()} of ${s.buildings.toLocaleString()} likely damaged${s.repair_dollars != null ? ` · ${money(s.repair_dollars)}` : ""}` : "no buildings on record"}</span></div>`).join("")}</div><p class="hint">Tap a square to zoom in on its buildings. Each dot is one building: hover or tap it to see how it did.</p>` : "";
   return `<div class="simres${sim.stale ? " stale" : ""}">
     <h4>What happens</h4>
     ${sim.stale ? `<p class="gnote">You changed it. Updating…</p>` : ""}
@@ -555,6 +558,11 @@ function wire() {
   on("sim-along", () => { const go = SIM_KIND[sim.kind].moves ? squaresInRange : squaresAlongPath; if (!gridOn) { setGrid(true); setTimeout(go, 1200); } else go(); });
   on("sim-run", () => runSim());
   on("sim-play", () => (simPlay ? stopPlay(true) : play()));
+  simPanel.querySelectorAll("[data-sq]").forEach((el) => {
+    const go = () => zoomToSquare(+el.dataset.sq);
+    el.addEventListener("click", go);
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
   on("sim-grow", () => grow());
   on("sim-3d", () => set3d(true));
   simPanel.querySelectorAll("[data-built]").forEach((b) => b.addEventListener("click", () => {
@@ -653,13 +661,27 @@ function showSimDots(upTo) {
   for (const p of r.points) {
     if (!standing(r.built_year ? p.real_year_built : p.year_built)) continue;
     const reached = p.when <= upTo;
-    const dot = L.circleMarker([p.lat, p.lon], { renderer: pointRenderer, radius: 4.5, weight: 1, color: "#111", fillOpacity: reached ? 0.95 : 0.35, fillColor: reached ? chanceColor(p.chance_damaged) : "#d9d9d9" });
+    const dot = L.circleMarker([p.lat, p.lon], { pane: "simdots", renderer: simDotRenderer, radius: 4.5, weight: 1, color: "#111", fillOpacity: reached ? 0.95 : 0.35, fillColor: reached ? chanceColor(p.chance_damaged) : "#d9d9d9" });
     dot.on("mouseover", (e) => { dot.setStyle({ radius: 8, weight: 2.5, color: "#fff" }).bringToFront(); showCard(simCard(p), e.originalEvent); });
     dot.on("mousemove", (e) => placeCard(e.originalEvent));
     dot.on("mouseout", () => { dot.setStyle({ radius: 4.5, weight: 1, color: "#111" }); hideCard(); });
     dot.on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(simCard(p), e.originalEvent); });
     dot.addTo(simDots);
   }
+}
+
+function worstSquare(r) {
+  let best = -1, most = -1;
+  r.squares.forEach((q, k) => { if (q.buildings && (q.expected_damaged || 0) > most) { most = q.expected_damaged || 0; best = k; } });
+  return best;
+}
+function zoomToSquare(k) {
+  const r = sim.result;
+  if (!r) return;
+  const pts = r.points.filter((p) => k < 0 || p.square === k);
+  if (!pts.length) return;
+  const phone = window.matchMedia("(max-width: 860px)").matches;
+  map.flyToBounds(L.latLngBounds(pts.map((q) => [q.lat, q.lon])), { duration: 1.2, maxZoom: 16, ...(phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.45)] } : { paddingTopLeft: [30, 30], paddingBottomRight: [400, 30] }) });
 }
 
 // ---------------------------------------------------------------- the replay
@@ -795,10 +817,8 @@ function play() {
         if (!map.hasLayer(simLayer)) map.addLayer(simLayer);
         render();
         // back to the buildings, to see how each one did
-        if (moving && sim.open && r.points.length) {
-          const phone = window.matchMedia("(max-width: 860px)").matches;
-          map.flyToBounds(L.latLngBounds(r.points.map((q) => [q.lat, q.lon])), { duration: 1.2, maxZoom: 15, ...(phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.45)] } : { paddingTopLeft: [30, 30], paddingBottomRight: [400, 30] }) });
-        }
+        // (the hardest-hit square, close enough that each dot is its own building)
+        if (moving && sim.open && r.points.length) zoomToSquare(worstSquare(r));
       }, 1500);
     }
   };
