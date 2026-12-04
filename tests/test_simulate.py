@@ -130,3 +130,15 @@ def test_helene_replay_matches_gauge_and_survey():
     assert b["inside_h"] >= b["wet_h"]
     # edge-of-water ground never counts as wet below the normal high tide
     assert all(b["wet_ft"] is None or b["wet_ft"] >= d["high_tide_ft"] for b in d["buildings"])
+
+
+def test_picking_a_year_built_reruns_on_those_years(town):
+    path = [{"lon": -83.3, "lat": 28.7, "mph": 150}, {"lon": -83.035, "lat": 29.135, "mph": 150}, {"lon": -82.9, "lat": 29.5, "mph": 150}]
+    real = simulate.run({"kind": "hurricane", "path": path, "squares": _sq()})
+    old = simulate.run({"kind": "hurricane", "path": path, "squares": _sq(), "built_year": 1960})
+    new = simulate.run({"kind": "hurricane", "path": path, "squares": _sq(), "built_year": 2020})
+    assert all(p["year_built"] == 2020 and p["year_source"] == "your pick" for p in new["points"])
+    assert new["as_built"]["expected_damaged"] == real["expected_damaged"] == old["as_built"]["expected_damaged"]
+    assert new["expected_badly"] < old["expected_badly"]  # today's code holds up better than pre-1976 buildings
+    assert "built_year" not in real
+    assert simulate.clean({"kind": "hurricane", "path": path, "squares": _sq(), "built_year": 1500})["built_year"] == 1900

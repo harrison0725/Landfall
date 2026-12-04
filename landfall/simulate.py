@@ -377,7 +377,7 @@ def terrain(rings: list[list[list[float]]]) -> dict:
 # ------------------------------------------------------------------ the run
 
 
-PUBLIC = ("lon", "lat", "year_built", "year_source", "code_era", "material", "foundation", "stories", "flood_zone", "value", "occupancy", "green")
+PUBLIC = ("lon", "lat", "year_built", "year_source", "real_year_built", "code_era", "material", "foundation", "stories", "flood_zone", "value", "occupancy", "green")
 
 
 def _num(x, lo, hi, default):
@@ -421,7 +421,9 @@ def clean(body: dict) -> dict:
             "size": body.get("size") if body.get("size") in SIZE else "average",
             "magnitude": _num(body.get("magnitude"), 4.0, 9.0, 6.5),
             "ground": body.get("ground") if body.get("ground") in GROUND_VS30 else "firm",
-            "reach_mi": _num(body.get("reach_mi"), 0.1, 10, 2.0)}
+            "reach_mi": _num(body.get("reach_mi"), 0.1, 10, 2.0),
+            # "what if every picked building had been built in this year?" (None: their real years)
+            "built_year": None if body.get("built_year") in (None, "", "real") else int(_num(body.get("built_year"), 1900, hazards.NOW_YEAR, hazards.NOW_YEAR))}
 
 
 def likely_range(ps: list[float], sd: float) -> list[int] | None:
@@ -467,6 +469,12 @@ def run(body: dict) -> dict:
     for k, g in enumerate(got):
         skip = req["squares"][k]["skip"]  # buildings the user took out of the test
         keep = [b for b in g["buildings"] if (round(b["lon"], 5), round(b["lat"], 5)) not in skip]
+        if req["built_year"]:
+            from .structures import code_era
+
+            y = req["built_year"]
+            keep = [{**b, "year_built": y, "year_source": "your pick", "real_year_built": b.get("year_built"),
+                     "code_era": code_era(y, g["state"], "hurricane" if kind == "tornado" else kind)} for b in keep]
         rows += keep
         square_of += [k] * len(keep)
         states.append(g["state"])
@@ -619,7 +627,15 @@ def run(body: dict) -> dict:
         ps = [p for p in pts if p["square"] == k]
         sq_out.append({"label": s["label"], **totals(ps), "strongest": _strongest(kind, [p["hit"] for p in ps])})
     allt = totals(pts)
-    return {"kind": kind, **allt, "strongest": _strongest(kind, [p["hit"] for p in pts]), "squares": sq_out, "points": pts,
+    extra = {}
+    if req["built_year"]:
+        # the same disaster on the same buildings at their real years, to compare with
+        base = run({**body, "built_year": None})
+        extra = {"built_year": req["built_year"], "as_built": {k: base[k] for k in ("expected_damaged", "damaged_range", "expected_badly", "badly_range", "repair_dollars", "water_inside")},
+                 "as_built_squares": [{k: q.get(k) for k in ("expected_damaged", "expected_badly", "repair_dollars")} for q in base["squares"]]}
+        if kind == "tornado":
+            notes.append("Tornado damage in this model doesn't change with the year a building went up, so the year you pick changes nothing here.")
+    return {"kind": kind, **allt, **extra, "strongest": _strongest(kind, [p["hit"] for p in pts]), "squares": sq_out, "points": pts,
             "replay": replay, "path": path, "settings": {k: req[k] for k in ("forward_mph", "size", "magnitude", "ground", "reach_mi")},
             "summary": _summary(kind, allt), "notes": notes, "range_sd_log": sd,
             "source": hazards.SOURCES.get(kind, "")}

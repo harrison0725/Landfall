@@ -19,7 +19,7 @@ const SIM_MAX_SQUARES = 6;
 
 const sim = {
   open: false, kind: null, path: [], squares: [], mode: "path", result: null, running: false, stale: false, error: null,
-  forward: 14, size: "average", magnitude: 6.8, ground: "firm", reach: 2, sel: 0,
+  forward: 14, size: "average", magnitude: 6.8, ground: "firm", reach: 2, sel: 0, builtYear: null,
 };
 const simLayer = L.layerGroup().addTo(map);      // path, markers, bands
 const simSqLayer = L.layerGroup().addTo(map);    // picked squares and their buildings
@@ -156,6 +156,31 @@ function timeSummary() {
   }
   if (unknown) t += ` <span class="simtime-unk">${unknown.toLocaleString()} buildings have no year on record; they show at every year, in grey.</span>`;
   return t;
+}
+// "what if they had all been built in ...?": the same disaster on the same buildings with another year built
+const BUILT_PRESETS = [[1965, "Before 1976"], [1990, "1976 to 2001"], [2015, "2002 or later"]];
+const eraWords = (y) => { const e = eraOf(y); return e ? e[3] : ""; };
+function builtBlock() {
+  const y = sim.builtYear;
+  return `<div class="simtime simbuilt"><h5>When were they built?</h5>
+    <div class="seg simseg" role="group" aria-label="Year built"><button type="button" data-built="real" class="${y == null ? "on" : ""}" aria-pressed="${y == null}">Their real years</button><button type="button" data-built="pick" class="${y != null ? "on" : ""}" aria-pressed="${y != null}">Pick a year for all</button></div>
+    ${y != null ? `<div class="simtime-row"><input type="range" id="sim-built" min="1900" max="${NOW_YEAR}" step="1" value="${y}" aria-label="Year built"><b id="sim-built-v">${y}</b></div>
+      <div class="simrow heljump">${BUILT_PRESETS.map(([v, t]) => `<button type="button" class="linkish" data-builtto="${v}">${t}</button>`).join("")}</div>
+      <p class="hint" id="sim-built-era">Built under: ${esc(eraWords(y))}. The result shows the same disaster on their real years next to it.</p>`
+    : `<p class="hint">Pretend every building you picked went up in one year, to see how much older or newer building rules change the damage.</p>`}</div>`;
+}
+function builtCompare(r) {
+  if (!r.built_year || !r.as_built) return "";
+  const a = r.as_built, n = (v) => Math.floor(v + 0.5).toLocaleString();
+  const line = (label, now, was, fmt) => {
+    const d = now - was, same = Math.abs(d) < Math.max(0.5, Math.abs(was) * 0.02);
+    return `<div class="simcmp"><span>${label}</span><b>${fmt(now)}</b><small>${same ? "about the same as" : d > 0 ? "more than" : "fewer than"} ${fmt(was)} with their real years</small></div>`;
+  };
+  return `<div class="simcompare"><h5>If they were all built in ${r.built_year}</h5>
+    <p class="gnote">${esc(eraWords(r.built_year))}</p>
+    ${line("Likely damaged", r.expected_damaged, a.expected_damaged, n)}
+    ${line("Badly damaged", r.expected_badly, a.expected_badly, n)}
+    ${r.repair_dollars != null && a.repair_dollars != null ? line("Repairs", r.repair_dollars, a.repair_dollars, money).replace("fewer than", "less than") : ""}</div>`;
 }
 function timeBlock() {
   if (!townPoints().length) return "";
@@ -337,6 +362,7 @@ function resultBlock() {
     ${sim.stale ? `<p class="gnote">You changed it. Updating…</p>` : ""}
     <p class="simsum">${esc(r.summary)}</p>
     ${tiles(r)}
+    ${builtCompare(r)}
     <p class="gnote">${esc(strongestText(r.kind, r.strongest))}</p>
     ${sqs}
     <button type="button" class="tool simplay" id="sim-play">${simPlay ? "Stop" : "▶ Watch it happen"}</button>
@@ -367,6 +393,7 @@ function render() {
       <p class="hint">${sim.mode === "squares" ? "Tap squares on the 1-mile grid. Tap a building's dot to leave it out; tap a picked square again to remove it." : "Switch to “Tap picks squares” above, or let the path pick them."}</p>
       ${sim.path.length ? `<button type="button" class="tool" id="sim-along">Pick the squares ${SIM_KIND[k].moves ? "along the path" : "nearest to it"}</button>` : ""}
       ${sim.squares.length ? `<ul class="simpicked">${sim.squares.map((s, i) => `<li><b>${esc(s.label)}</b><span>${s.loading ? "finding buildings…" : s.error ? esc(s.error) : `${(s.count - s.skip.size).toLocaleString()} buildings${s.skip.size ? ` (${s.skip.size} left out)` : ""}`}</span><button type="button" class="linkish" data-unpick="${i}" aria-label="Remove ${esc(s.label)}">Remove</button></li>`).join("")}</ul>` : ""}
+      ${builtBlock()}
       ${timeBlock()}</div>
     <div class="simstep"><button type="button" class="send simgo" id="sim-run" ${ready && !sim.running && counted ? "" : "disabled"}>${sim.running ? "Running…" : `Run the ${SIM_KIND[k].name.toLowerCase()}${counted ? ` on ${counted.toLocaleString()} buildings` : ""}`}</button>
       ${!ready && !sim.running ? `<p class="hint">${sim.path.length < need ? (need === 2 ? "Needs at least two path points." : "Needs a spot on the map.") : !sim.squares.length ? "Needs at least one square of buildings." : "Waiting for the buildings in your squares…"}</p>` : ""}</div>` : ""}
@@ -410,6 +437,17 @@ function wire() {
   on("sim-play", () => (simPlay ? stopPlay(true) : play()));
   on("sim-grow", () => grow());
   on("sim-3d", () => set3d(true));
+  simPanel.querySelectorAll("[data-built]").forEach((b) => b.addEventListener("click", () => {
+    const y = b.dataset.built === "real" ? null : sim.builtYear ?? 1965;
+    if (y === sim.builtYear) return;
+    sim.builtYear = y; changed();
+  }));
+  simPanel.querySelectorAll("[data-builtto]").forEach((b) => b.addEventListener("click", () => { sim.builtYear = +b.dataset.builtto; changed(); }));
+  const bs = $("sim-built");
+  if (bs) {
+    bs.addEventListener("input", () => { sim.builtYear = +bs.value; $("sim-built-v").textContent = bs.value; $("sim-built-era").textContent = `Built under: ${eraWords(sim.builtYear)}. The result shows the same disaster on their real years next to it.`; markStale(); });
+    bs.addEventListener("change", () => changed());
+  }
   on("sim-helene", () => setHelene(true));
   const ys = $("sim-year");
   if (ys) ys.addEventListener("input", () => setYear(+ys.value));
@@ -440,7 +478,7 @@ async function runSim() {
   if (sim.running) { sim.again = true; return; }
   sim.running = true; sim.error = null; render();
   const body = {
-    kind: sim.kind, path: sim.path, forward_mph: sim.forward, size: sim.size, magnitude: sim.magnitude, ground: sim.ground, reach_mi: sim.reach,
+    kind: sim.kind, path: sim.path, forward_mph: sim.forward, size: sim.size, magnitude: sim.magnitude, ground: sim.ground, reach_mi: sim.reach, built_year: sim.builtYear,
     squares: sim.squares.filter((s) => !s.error).map((s) => ({ label: s.label, polygons: s.polygons, skip: [...s.skip].map((k) => k.split(",").map(Number)) })),
   };
   try {
@@ -479,7 +517,7 @@ function simCard(p) {
     ${row("Damage", p.chance_damaged)}${row("Bad damage", p.chance_severe)}${p.flooded ? row("Water inside", p.flooded) : ""}
     ${p.dollars ? `<div class="tmoney">Likely repairs: <b>${money(p.dollars)}</b> <span>of ${money(p.value)} to rebuild</span></div>` : ""}
     <div class="tsub">About this building</div>
-    ${fact("Built", p.year_built || "year unknown")}
+    ${fact("Built", r.built_year ? `${r.built_year} (your pick; really ${p.real_year_built || "year unknown"})` : p.year_built || "year unknown")}
     ${fact("Building code era", p.code_era || "unknown", meaning("era", p.code_era || "year built unknown"))}
     ${fact("Walls", p.material || "unknown", meaning("material", p.material))}
     ${fact("Foundation", p.foundation || "unknown", meaning("foundation", p.foundation))}
@@ -490,7 +528,7 @@ function showSimDots(upTo) {
   const r = sim.result;
   if (!r) return;
   for (const p of r.points) {
-    if (!standing(p.year_built)) continue;
+    if (!standing(r.built_year ? p.real_year_built : p.year_built)) continue;
     const reached = p.when <= upTo;
     const dot = L.circleMarker([p.lat, p.lon], { renderer: pointRenderer, radius: 4.5, weight: 1, color: "#111", fillOpacity: reached ? 0.95 : 0.35, fillColor: reached ? chanceColor(p.chance_damaged) : "#d9d9d9" });
     dot.on("mouseover", (e) => { dot.setStyle({ radius: 8, weight: 2.5, color: "#fff" }).bringToFront(); showCard(simCard(p), e.originalEvent); });
