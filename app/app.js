@@ -1597,7 +1597,8 @@ async function send(e) {
   const storm = $("storm").value === EVENT ? null : $("storm").value || null;
   const cell = state.cell && state.cell.pending ? { label: state.cell.label, polygon: state.cell.polygon, storm: $("storm").value || "", estimate: !!state.cell.estimate, upkeep: !!state.cell.upkeep } : null;
   if (state.cell) { state.cell.pending = false; state.cell.estimate = false; state.cell.upkeep = false; }
-  const body = { text, cell, lang: lang(), box: state.box, storm: state.box ? storm : null, access_code: code, upload: state.box && state.upload ? state.upload.id : null, event: state.box && state.upload ? state.upload.event : null };
+  const simNow = typeof simContext === "function" ? simContext() : null;  // your own disaster (sim.js), while its panel is open
+  const body = { text, cell, sim: simNow, lang: lang(), box: state.box, storm: state.box ? storm : null, access_code: code, upload: state.box && state.upload ? state.upload.id : null, event: state.box && state.upload ? state.upload.event : null };
   if (state.box) { outlines.clearLayers(); state.features = {}; }
   if (state.box && state.upload && !state.findUpload) {
     // the photos are used once; the map shows the area's own copy when it's ready

@@ -122,6 +122,7 @@ class Turn(BaseModel):
     lang: str | None = None  # "es" or "ht": the agent answers in Spanish or Haitian Creole
     event: dict | None = None  # with an upload, a disaster not in the catalog: {kind, date, name}
     cell: dict | None = None  # a 1-mile grid square the user picked: {label, polygon [[lon, lat], ...]}
+    sim: dict | None = None  # the user's own made-up disaster and its result, when they ask about it (app/sim.js simContext)
 
 
 RECENT: dict[str, list[float]] = {}
@@ -815,7 +816,7 @@ def turn(sid: str, body: Turn, request: Request) -> dict:
             ask = body.text
             if body.lang in LANGS:
                 ask += f"\n\n[Answer in {LANGS[body.lang]}, in everyday words. Keep building ids, numbers, phone numbers, web addresses and the names of agencies as they are.]"
-            text = live.session.turn(ask, box=box, storm=body.storm, upload=body.upload if box else None, event=event, cell=_cell(body.cell))
+            text = live.session.turn(ask, box=box, storm=body.storm, upload=body.upload if box else None, event=event, cell=_cell(body.cell), sim=body.sim if isinstance(body.sim, dict) else None)
             live.emit("message", text=text, area=live.session.area)
         except Exception as e:
             live.emit("error", text=f"{type(e).__name__}: {e}"[:500])
