@@ -16,6 +16,7 @@ import io
 import functools
 import json
 import logging
+import sys
 import os
 import threading
 import uuid
@@ -871,6 +872,17 @@ def sim_terrain(body: dict) -> dict:
         raise _sim_error(e) from e
 
 
+@app.post("/api/sim/range")
+def sim_range(body: dict) -> dict:
+    """Square miles of land within a hurricane's (or tornado's) damaging range, in the order to look for buildings."""
+    from . import simulate
+
+    try:
+        return simulate.range_squares(body)
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
+
+
 @app.post("/api/sim/predict")
 def sim_predict(body: dict) -> dict:
     """Predicted strength at each point of a drawn path, from its starting strength."""
@@ -1005,3 +1017,18 @@ def _bytes(img) -> bytes:  # pragma: no cover - helper for debugging
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
+
+
+def _warm_caches() -> None:
+    """Florida's vacation-rental list takes a few seconds to read once a day: read it while
+    the server starts, so the first square someone picks isn't the slow one."""
+    try:
+        from . import occupancy
+
+        occupancy.rentals()
+    except Exception as e:  # noqa: BLE001
+        log.warning("couldn't warm the rental list: %s", e)
+
+
+if "pytest" not in sys.modules:
+    threading.Thread(target=_warm_caches, daemon=True).start()

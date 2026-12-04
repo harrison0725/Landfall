@@ -15,7 +15,7 @@ const HU_CATS = [[157, "Category 5", "#7a1f3d"], [130, "Category 4", "#c1121f"],
 const EF_LEVELS = [[201, "EF5", "#7a1f3d"], [166, "EF4", "#c1121f"], [136, "EF3", "#e85d04"], [111, "EF2", "#f48c06"], [86, "EF1", "#ffba08"], [65, "EF0", "#4cc9f0"], [0, "Below EF0", "#8ecae6"]];
 const levelOf = (kind, mph) => (kind === "tornado" ? EF_LEVELS : HU_CATS).find(([lo]) => mph >= lo);
 const QUAKE_WORDS = [[8, "great"], [7, "major"], [6, "strong"], [5, "moderate"], [0, "light"]];
-const SIM_MAX_SQUARES = 6;
+const SIM_MAX_SQUARES = 20;
 
 const sim = {
   open: false, kind: null, path: [], squares: [], mode: "path", result: null, running: false, stale: false, error: null,
@@ -89,6 +89,15 @@ function pointName(i) {
 }
 
 // ---------------------------------------------------------------- drawing on the map
+// miles out from the eye where the winds reach hurricane force (74 mph), from the same wind
+// profile the run uses (simulate.reach_mi): Willoughby and Rahn radius of strongest wind, wind
+// falling off as one over the square root of distance beyond it
+function reachMi(mph, lat) {
+  const kt = mph / 1.15078, vm = Math.max(kt - (0.5 * sim.forward) / 1.15078, 0);
+  if (vm <= 64) return 0;
+  const rm = (46.4 * Math.exp(-0.0155 * kt * 0.5144 + 0.0169 * Math.abs(lat))) / 1.852 * ({ small: 0.6, average: 1, large: 1.6 }[sim.size] || 1);
+  return Math.min(rm * (vm / 64) ** 2, 250) * 1.15078;
+}
 function bandPolygon(pts, halfMiles) {
   // a band around a path, half-width (miles) at each point, for the tornado
   const out = [], back = [];
@@ -116,6 +125,11 @@ function drawPath() {
     if (pts.length > 1) simLayer.addLayer(L.polyline(ll, { color: "#3f7fbf", weight: 5, opacity: 0.8, interactive: false }));
   }
   if (sim.kind === "earthquake" && pts.length > 1) simLayer.addLayer(L.polyline(ll, { color: "#6a4c93", weight: 5, opacity: 0.9, interactive: false }));
+  if (sim.kind === "hurricane" && pts.length > 1) {
+    // how far out its winds reach hurricane force: the buildings in here are the ones at risk
+    const reach = pts.map((p) => reachMi(p.mph, p.lat));
+    if (Math.max(...reach) > 0) simLayer.addLayer(L.polygon(bandPolygon(pts, reach), { color: "#c1121f", weight: 1.5, dashArray: "6 6", fillColor: "#c1121f", fillOpacity: 0.07, interactive: false }));
+  }
   if (sim.kind === "hurricane" || sim.kind === "tornado") {
     for (let i = 0; i + 1 < pts.length; i++) {
       // each stretch shaded by its strength, from one point's color to the next
@@ -297,6 +311,42 @@ function toggleSquare(found) {
   drawSquares();
   loadSquare(sq);
 }
+// a hurricane or tornado: squares of land all across its damaging range, not only under the eye.
+// The server finds the first squares with buildings in one go (a quick count from the structure
+// inventory); their full building details then load several at a time while Run is already on.
+async function squaresInRange() {
+  const job = { total: 0, checked: 0, empty: 0 };
+  sim.finding = job; sim.error = null; sim.pickNote = null; render();
+  let d = null;
+  try {
+    const r = await fetch("/api/sim/range", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: sim.kind, size: sim.size, forward_mph: sim.forward, pick: SIM_MAX_SQUARES - sim.squares.length,
+        path: sim.path.map((p) => ({ lon: p.lon, lat: p.lat, mph: p.mph, width_yd: p.width_yd })) }) });
+    d = r.ok ? await r.json() : null;
+  } catch (e) { d = null; }
+  if (sim.finding !== job) return;
+  sim.finding = null;
+  if (!d) { squaresAlongPath(); return; }  // fall back to the squares under the path
+  const have = new Set(sim.squares.map((s) => s.label));
+  const add = d.squares.filter((q) => !have.has(q.label)).slice(0, SIM_MAX_SQUARES - sim.squares.length);
+  if (!add.length) {
+    sim.error = sim.kind === "hurricane" && !Math.max(0, ...d.reach_mi) ? "At this strength its winds never reach hurricane force (74 mph). Make it stronger, or tap squares yourself."
+      : d.squares.length || sim.squares.length ? `Already ${sim.squares.length} squares picked (the most at a time).`
+      : `None of the ${d.checked || 0} squares of land in its range has buildings on record. Draw it over or near a town, or tap squares yourself.`;
+    render(); return;
+  }
+  const sqs = add.map((q) => ({ label: q.label, polygons: q.polygons, count: q.count, points: null, skip: new Set() }));
+  sim.squares.push(...sqs);
+  clearResult(); drawSquares();
+  const far = Math.max(...add.map((q) => q.miles)), n = sim.squares.length;
+  const reach = Math.round(Math.max(...d.reach_mi));
+  sim.pickNote = `Picked ${n} square${n === 1 ? "" : "s"} with buildings ${far >= 2 ? `spread across its range, from the eye's path out to ${Math.round(far)} miles` : "near the eye's path; the rest of its range had none on record"}` +
+    (sim.kind === "hurricane" ? ` (its hurricane-force winds reach about ${reach} miles out).` : ".") + " Tap a square to take it out, or tap others to add them.";
+  render();
+  const queue = sqs.slice();
+  const worker = async () => { while (queue.length) { const sq = queue.shift(); if (sim.squares.includes(sq)) await loadSquare(sq); } };
+  await Promise.all(Array.from({ length: 6 }, worker));
+}
 function squaresAlongPath() {
   // a moving disaster: every square its path crosses; an earthquake or flood: the squares nearest
   // where it is. Only squares the grid shows on screen can be picked.
@@ -342,9 +392,10 @@ function squaresAlongPath() {
 // check the squares in order and keep the first ones that have buildings: a path drawn in from
 // the sea crosses many squares of open water first (those answer quickly, with nothing in them)
 async function pickWithBuildings(cands) {
-  const job = { total: Math.min(cands.length, 80), checked: 0, empty: 0 };
+  const most = cands.limit || 80;
+  const job = { total: Math.min(cands.length, most), checked: 0, empty: 0 };
   sim.finding = job; sim.error = null; sim.pickNote = null; render();
-  const queue = cands.slice(0, 80);
+  const queue = cands.slice(0, most);
   const worker = async () => {
     while (queue.length && sim.finding === job && sim.squares.length < SIM_MAX_SQUARES) {
       const f = queue.shift();
@@ -363,7 +414,7 @@ async function pickWithBuildings(cands) {
       render();
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
   if (sim.finding !== job) return;
   sim.finding = null;
   if (!sim.squares.length) sim.error = `None of the ${job.checked} squares ${SIM_KIND[sim.kind].moves ? "along the path" : "near it"} has buildings on record (it's water or empty land there). Draw it over a town, or tap squares in a town yourself.`;
@@ -456,8 +507,8 @@ function render() {
       ${kindSettings()}</div>
     <div class="simstep"><h4><span>3</span>Pick the buildings to test</h4>
       <p class="hint">${sim.mode === "squares" ? "Tap squares on the 1-mile grid. Tap a building's dot to leave it out; tap a picked square again to remove it." : "Switch to “Tap picks squares” above, or let the path pick them."}</p>
-      ${sim.finding ? `<p class="simsum" role="status">Finding squares with buildings… checked ${sim.finding.checked} of ${sim.finding.total}${sim.finding.empty ? `, ${sim.finding.empty} empty so far` : ""}.</p>` : ""}
-      ${sim.path.length && !sim.finding ? `<button type="button" class="tool" id="sim-along">Pick the squares ${SIM_KIND[k].moves ? "along the path" : "nearest to it"}</button>` : ""}
+      ${sim.finding ? `<p class="simsum" role="status">${!sim.finding.total ? "Finding the land in its range…" : `Finding squares with buildings… checked ${sim.finding.checked} of ${sim.finding.total}`}${sim.finding.empty ? `, ${sim.finding.empty} empty so far` : ""}.</p>` : ""}
+      ${sim.path.length && !sim.finding ? `<button type="button" class="tool" id="sim-along">Pick squares ${SIM_KIND[k].moves ? "in its range" : "nearest to it"}</button>` : ""}
       ${sim.pickNote ? `<p class="hint">${esc(sim.pickNote)}</p>` : ""}
       ${sim.squares.length ? `<ul class="simpicked">${sim.squares.map((s, i) => `<li><b>${esc(s.label)}</b><span>${s.loading ? "finding buildings…" : s.error ? esc(s.error) : `${(s.count - s.skip.size).toLocaleString()} buildings${s.skip.size ? ` (${s.skip.size} left out)` : ""}`}</span><button type="button" class="linkish" data-unpick="${i}" aria-label="Remove ${esc(s.label)}">Remove</button></li>`).join("")}</ul>` : ""}
       ${builtBlock()}
@@ -501,7 +552,7 @@ function wire() {
   const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
   on("sim-undo", () => { sim.path.pop(); sim.sel = Math.max(0, sim.path.length - 1); changed(); });
   on("sim-clearpath", () => { sim.path = []; sim.sel = 0; sim.finding = null; changed(); });
-  on("sim-along", () => { if (!gridOn) { setGrid(true); setTimeout(squaresAlongPath, 1200); } else squaresAlongPath(); });
+  on("sim-along", () => { const go = SIM_KIND[sim.kind].moves ? squaresInRange : squaresAlongPath; if (!gridOn) { setGrid(true); setTimeout(go, 1200); } else go(); });
   on("sim-run", () => runSim());
   on("sim-play", () => (simPlay ? stopPlay(true) : play()));
   on("sim-grow", () => grow());

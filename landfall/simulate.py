@@ -48,7 +48,7 @@ from . import climate, hazards, odds, tornadoes
 log = logging.getLogger(__name__)
 
 KINDS = ("hurricane", "tornado", "earthquake", "flood")
-MAX_SQUARES = 6
+MAX_SQUARES = 20  # a hurricane's range is tens of miles across: room for squares across it
 MAX_POINTS = 40
 MI_PER_DEG = 69.17
 KM_PER_MI = 1.609344
@@ -97,7 +97,7 @@ def square_buildings(ring: list[list[float]]) -> dict:
             got = odds.buildings_in(ring)
             with _LOCK:
                 _CACHE[key] = got
-                while len(_CACHE) > 48:
+                while len(_CACHE) > 400:
                     _CACHE.popitem(last=False)
             return got
         finally:
@@ -517,7 +517,7 @@ def square_all(rings: list[list[list[float]]]) -> dict:
 def run(body: dict) -> dict:
     req = clean(body)
     kind, path = req["kind"], req["path"]
-    with ThreadPoolExecutor(max_workers=min(4, len(req["squares"]))) as pool:
+    with ThreadPoolExecutor(max_workers=min(8, len(req["squares"]))) as pool:
         got = list(pool.map(lambda sq: square_all(sq["rings"]), req["squares"]))
     rows: list[dict] = []
     square_of: list[int] = []
@@ -867,3 +867,160 @@ def predict(body: dict) -> dict:
             "note": "Predicted from the starting wind: it holds over water and weakens over land the way US hurricanes have "
                     "(Kaplan and DeMaria 1995), faster when the storm moves slowly over land. Real storms can also strengthen "
                     "over warm water or weaken from dry air and wind shear, which this doesn't know."}
+
+
+def reach_mi(mph: float, lat: float, size: str = "average", forward_mph: float = 13.6) -> float:
+    """How far out from the eye this storm's winds reach hurricane force (74 mph sustained),
+    from the same wind profile the run uses (miles; 0 for a tropical storm)."""
+    kt = mph / MPH_PER_KT
+    vm = max(kt - 0.5 * forward_mph / MPH_PER_KT, 0.0)
+    if vm <= 64:
+        return 0.0
+    rm = climate.rmw_nm(kt, lat) * SIZE.get(size, 1.0)
+    return min(rm * (vm / 64) ** 2, climate.REACH_NM) * 1.15078
+
+
+def range_squares(body: dict, limit: int = 300) -> dict:
+    """Square miles of land within the storm's damaging range, in the order to look for buildings.
+
+    A hurricane: every square-mile cell whose middle is within hurricane-force reach of the
+    track. A tornado: within its path width (and the square next to it). They come spread out:
+    near the track, then farther out, round and round, each ring from where the storm comes
+    ashore inland, so the first squares with buildings sample the whole range and not only the
+    line the eye takes. Cells are on fixed lines of latitude and longitude, the same as the map's
+    square-mile grid where there is no land survey."""
+    req = clean({**body, "squares": [{"polygons": [[[0, 0], [0, 1], [1, 1], [0, 0]]]}]})
+    kind, path = req["kind"], req["path"]
+    if kind not in ("hurricane", "tornado"):
+        raise ValueError("only a hurricane or tornado has a range along its path")
+    lat0 = float(np.mean([p["lat"] for p in path]))
+    if kind == "hurricane":
+        reach = [reach_mi(p["mph"], p["lat"], req["size"], req["forward_mph"]) for p in path]
+    else:
+        reach = [p["width_yd"] / 1760 / 2 + 0.7 for p in path]
+    sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)
+    R = max(reach) if reach else 0.0
+    out = {"reach_mi": [round(r, 1) for r in reach], "squares": [], "checked_land": 0}
+    if R <= 0:
+        return out
+    d_lat = 1609.344 / 111320
+    d_lon = 1609.344 / (111320 * math.cos(math.radians(round(lat0))))
+    lats = [p["lat"] for p in path]
+    lons = [p["lon"] for p in path]
+    pad_lat, pad_lon = R / MI_PER_DEG, R / (MI_PER_DEG * math.cos(math.radians(lat0)))
+    i0, i1 = math.floor((min(lats) - pad_lat) / d_lat), math.ceil((max(lats) + pad_lat) / d_lat)
+    j0, j1 = math.floor((min(lons) - pad_lon) / d_lon), math.ceil((max(lons) + pad_lon) / d_lon)
+    step = 1 if kind == "tornado" or (i1 - i0) * (j1 - j0) < 40000 else 2  # big storms: every other cell
+    ii, jj = np.meshgrid(np.arange(i0, i1, step), np.arange(j0, j1, step), indexing="ij")
+    ii, jj = ii.ravel(), jj.ravel()
+    clat, clon = (ii + 0.5) * d_lat, (jj + 0.5) * d_lon
+    px, py = _xy(clon, clat, lat0)
+    d, seg, t, along = _nearest_on_path(px, py, sx, sy)
+    r_here = _at(reach, seg, t)
+    keep = d <= np.maximum(r_here, 0.7)
+    if kind == "hurricane":
+        keep &= r_here > 0
+    idx = np.flatnonzero(keep)
+    # land only: a square counts if its middle or any corner is ashore
+    land = []
+    for k in idx:
+        la, lo = float(clat[k]), float(clon[k])
+        if any(on_land(lo + a * d_lon / 2, la + b * d_lat / 2) for a, b in ((0, 0), (-1, -1), (1, -1), (1, 1), (-1, 1))):
+            land.append(k)
+    out["checked_land"] = len(idx)
+    if not land:
+        return out
+    land = np.array(land)
+    # where it first comes ashore along the track
+    ashore = None
+    total = float(np.hypot(np.diff(sx), np.diff(sy)).sum())
+    for s in np.linspace(0, total, max(2, int(total) + 1)):
+        cum = np.concatenate([[0], np.cumsum(np.hypot(np.diff(sx), np.diff(sy)))])
+        g = min(int(np.searchsorted(cum, s, side="right")) - 1, len(sx) - 2) if len(sx) > 1 else 0
+        f = (s - cum[g]) / max(cum[g + 1] - cum[g], 1e-9) if len(sx) > 1 else 0
+        x, y = sx[g] + f * (sx[min(g + 1, len(sx) - 1)] - sx[g]), sy[g] + f * (sy[min(g + 1, len(sy) - 1)] - sy[g])
+        if on_land(x / (math.cos(math.radians(lat0)) * MI_PER_DEG), y / MI_PER_DEG):
+            ashore = s
+            break
+    a0 = ashore if ashore is not None else 0.0
+    rel = along[land] - a0
+    order_along = np.where(rel >= 0, rel, -1.5 * rel)  # inland from landfall first, then back out
+    ring = np.minimum((d[land] / np.maximum(r_here[land], 0.7) * 4).astype(int), 3)  # 4 rings out from the track
+    side = np.sign((sx[np.minimum(seg[land] + 1, len(sx) - 1)] - sx[seg[land]]) * (py[land] - sy[seg[land]])
+                   - (sy[np.minimum(seg[land] + 1, len(sy) - 1)] - sy[seg[land]]) * (px[land] - sx[seg[land]]))
+    groups = []
+    for r in range(4):
+        for sd in (1, -1, 0):
+            m = (ring == r) & (side == sd)
+            if m.any():
+                groups.append(list(land[m][np.argsort(order_along[m])]))
+    ordered = []
+    while len(ordered) < min(limit, len(land)) and any(groups):
+        for g in groups:
+            if g:
+                ordered.append(g.pop(0))
+    for k in ordered[:limit]:
+        s_, n_ = float(ii[k] * d_lat), float((ii[k] + 1) * d_lat)
+        w_, e_ = float(jj[k] * d_lon), float((jj[k] + 1) * d_lon)
+        out["squares"].append({"label": f"the square mile at {(s_ + n_) / 2:.4f}, {(w_ + e_) / 2:.4f}",
+                               "miles": round(float(d[k]), 1), "box": (w_, s_, e_, n_),
+                               "polygons": [[[w_, s_], [e_, s_], [e_, n_], [w_, n_], [w_, s_]]]})
+    pick = int(body.get("pick") or 0)
+    if pick > 0:
+        out["squares"], out["checked"] = _with_buildings(out["squares"], min(pick, MAX_SQUARES))
+    for q in out["squares"]:
+        q.pop("box", None)
+    return out
+
+
+CELL_DEG = 0.1  # the structure inventory is asked about this much of the map at a time when picking squares
+
+
+@lru_cache(maxsize=512)
+def _cell_points(i: int, j: int) -> tuple[tuple[float, float], ...]:
+    """Where the structure inventory has buildings in one cell (with a little extra round
+    it, so a square on the cell's edge is counted whole)."""
+    from .structures import _query
+
+    pad = 0.02
+    box = (j * CELL_DEG - pad, i * CELL_DEG - pad, (j + 1) * CELL_DEG + pad, (i + 1) * CELL_DEG + pad)
+    return tuple((float(p["x"]), float(p["y"])) for p in _query(box, timeout=60))
+
+
+def _with_buildings(squares: list[dict], want: int) -> tuple[list[dict], int]:
+    """The first `want` squares, in order, that have buildings on record: one structure
+    inventory call per 0.1-degree cell (many squares each) instead of one per square, a
+    few cells at a time. Each square found gets "count"."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def cell_of(q):
+        w, s, e, n = q["box"]
+        return (math.floor((s + n) / 2 / CELL_DEG), math.floor((w + e) / 2 / CELL_DEG))
+
+    found, pos, checked = [], 0, 0
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        while pos < len(squares) and len(found) < want:
+            chunk = squares[pos:pos + 40]
+            pos += len(chunk)
+            cells = list(dict.fromkeys(cell_of(q) for q in chunk))
+            got = dict(zip(cells, pool.map(lambda c: _safe_cell(*c), cells)))
+            for q in chunk:
+                pts = got.get(cell_of(q))
+                if pts is None:
+                    continue  # the inventory didn't answer for this cell
+                checked += 1
+                w, s, e, n = q["box"]
+                c = sum(1 for x, y in pts if w <= x < e and s <= y < n)
+                if c:
+                    found.append({**q, "count": c})
+                    if len(found) >= want:
+                        break
+    return found, checked
+
+
+def _safe_cell(i: int, j: int):
+    try:
+        return _cell_points(i, j)
+    except Exception as e:  # noqa: BLE001
+        log.warning("structure inventory cell %s,%s failed: %s", i, j, e)
+        return None
