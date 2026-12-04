@@ -9,3 +9,5 @@ def test_index_versions_scripts():
     assert "no-cache" in r.headers["cache-control"]
     assert '/static/app.js?v=' in r.text
     assert '/static/style.css?v=' in r.text
+    assert '/static/sim.js?v=' in r.text
+    assert '/static/helene.js?v=' in r.text

@@ -1,0 +1,648 @@
+// Make your own disaster: pick a kind, draw where it goes and how strong it is
+// along the way, pick the squares (and buildings) to test, and run it. The
+// server works out the wind, shaking or water at each building and its odds
+// (landfall/simulate.py). Uses app.js's map, grid and helpers.
+"use strict";
+
+const SIM_KIND = {
+  hurricane: { name: "Hurricane", moves: true, blurb: "Moves along a path. Set its top wind at each point: it can grow stronger or weaker as it goes.", tap: "Tap the map from where it starts to where it ends." },
+  tornado: { name: "Tornado", moves: true, blurb: "Moves along a narrow path. Set its top wind and how wide it is at each point.", tap: "Tap the map from where it touches down to where it lifts." },
+  earthquake: { name: "Earthquake", moves: false, blurb: "Starts where the fault breaks. Set how big it is; shaking fades with distance.", tap: "Tap where the fault breaks. Tap again to make the break longer, as in big earthquakes." },
+  flood: { name: "Flood", moves: false, blurb: "Water stands this deep where you put it and fills every lower spot nearby.", tap: "Tap where the water is, like a river or bay. Tap more spots along a river; each can have its own depth." },
+};
+// Saffir-Simpson categories (1-minute wind, mph) and EF levels (3-second gust, mph)
+const HU_CATS = [[157, "Category 5", "#7a1f3d"], [130, "Category 4", "#c1121f"], [111, "Category 3", "#e85d04"], [96, "Category 2", "#f48c06"], [74, "Category 1", "#ffba08"], [39, "Tropical storm", "#4cc9f0"], [0, "Tropical depression", "#8ecae6"]];
+const EF_LEVELS = [[201, "EF5", "#7a1f3d"], [166, "EF4", "#c1121f"], [136, "EF3", "#e85d04"], [111, "EF2", "#f48c06"], [86, "EF1", "#ffba08"], [65, "EF0", "#4cc9f0"], [0, "Below EF0", "#8ecae6"]];
+const levelOf = (kind, mph) => (kind === "tornado" ? EF_LEVELS : HU_CATS).find(([lo]) => mph >= lo);
+const QUAKE_WORDS = [[8, "great"], [7, "major"], [6, "strong"], [5, "moderate"], [0, "light"]];
+const SIM_MAX_SQUARES = 6;
+
+const sim = {
+  open: false, kind: null, path: [], squares: [], mode: "path", result: null, running: false, stale: false, error: null,
+  forward: 14, size: "average", magnitude: 6.8, ground: "firm", reach: 2, sel: 0, builtYear: null,
+};
+const simLayer = L.layerGroup().addTo(map);      // path, markers, bands
+const simSqLayer = L.layerGroup().addTo(map);    // picked squares and their buildings
+const simDots = L.layerGroup().addTo(map);       // results
+const simAnim = L.layerGroup().addTo(map);       // the replay marker
+let simRerun = null;
+let simPlay = null;
+
+const simPanel = document.createElement("section");
+simPanel.className = "simpanel";
+simPanel.id = "sim";
+simPanel.hidden = true;
+simPanel.setAttribute("aria-label", "Make your own disaster");
+document.querySelector(".map-wrap").appendChild(simPanel);
+const simBtn = document.createElement("button");
+simBtn.type = "button";
+simBtn.id = "simbtn";
+simBtn.className = "tool";
+simBtn.textContent = "Make a disaster";
+simBtn.title = "Make up a hurricane, tornado, earthquake or flood and see what it would do to the buildings you pick";
+simBtn.setAttribute("aria-pressed", "false");
+$("grid").after(simBtn);
+
+function newPoint(ll) {
+  const prev = sim.path[sim.path.length - 1];
+  const base = { lon: +ll.lng.toFixed(5), lat: +ll.lat.toFixed(5) };
+  if (sim.kind === "hurricane") return { ...base, mph: prev ? prev.mph : 150 };
+  if (sim.kind === "tornado") return { ...base, mph: prev ? prev.mph : 150, width_yd: prev ? prev.width_yd : 400 };
+  if (sim.kind === "flood") return { ...base, depth_ft: prev ? prev.depth_ft : 5 };
+  return base;
+}
+function strengthText(p) {
+  if (sim.kind === "hurricane") return `${p.mph} mph · ${levelOf("hurricane", p.mph)[1]}`;
+  if (sim.kind === "tornado") return `${p.mph} mph · ${levelOf("tornado", p.mph)[1]} · ${p.width_yd} yd wide`;
+  if (sim.kind === "flood") return `${p.depth_ft} ft of water`;
+  return "";
+}
+function pointName(i) {
+  const n = sim.path.length;
+  if (sim.kind === "earthquake") return i === 0 ? "Fault breaks here" : "…and to here";
+  if (sim.kind === "flood") return n === 1 ? "Water here" : `Spot ${i + 1}`;
+  return i === 0 ? "Start" : i === n - 1 ? "End" : `Point ${i + 1}`;
+}
+
+// ---------------------------------------------------------------- drawing on the map
+function bandPolygon(pts, halfMiles) {
+  // a band around a path, half-width (miles) at each point, for the tornado
+  const out = [], back = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const k = Math.cos((pts[i].lat * Math.PI) / 180);
+    const dx = (b.lon - a.lon) * k, dy = b.lat - a.lat, L0 = Math.hypot(dx, dy) || 1;
+    const nx = -dy / L0, ny = dx / L0, h = halfMiles[i] / 69.17;
+    out.push([pts[i].lat + ny * h, pts[i].lon + (nx * h) / k]);
+    back.unshift([pts[i].lat - ny * h, pts[i].lon - (nx * h) / k]);
+  }
+  return out.concat(back);
+}
+function drawPath() {
+  simLayer.clearLayers();
+  const pts = sim.path;
+  if (!pts.length) return;
+  const ll = pts.map((p) => [p.lat, p.lon]);
+  if (sim.kind === "tornado" && pts.length > 1) {
+    simLayer.addLayer(L.polygon(bandPolygon(pts, pts.map((p) => p.width_yd / 1760 / 2)), { color: "#c1121f", weight: 1, fillColor: "#c1121f", fillOpacity: 0.18, interactive: false }));
+  }
+  if (sim.kind === "flood") {
+    const reachM = sim.reach * MILE_M;
+    for (const p of pts) simLayer.addLayer(L.circle([p.lat, p.lon], { radius: reachM, color: "#3f7fbf", weight: 1, dashArray: "4 4", fillColor: "#3f7fbf", fillOpacity: 0.06, interactive: false }));
+    if (pts.length > 1) simLayer.addLayer(L.polyline(ll, { color: "#3f7fbf", weight: 5, opacity: 0.8, interactive: false }));
+  }
+  if (sim.kind === "earthquake" && pts.length > 1) simLayer.addLayer(L.polyline(ll, { color: "#6a4c93", weight: 5, opacity: 0.9, interactive: false }));
+  if (sim.kind === "hurricane" || sim.kind === "tornado") {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      // each stretch shaded by its strength, from one point's color to the next
+      const steps = 8;
+      for (let s = 0; s < steps; s++) {
+        const t0 = s / steps, t1 = (s + 1) / steps, mph = pts[i].mph + (pts[i + 1].mph - pts[i].mph) * (t0 + t1) / 2;
+        const at = (t) => [pts[i].lat + (pts[i + 1].lat - pts[i].lat) * t, pts[i].lon + (pts[i + 1].lon - pts[i].lon) * t];
+        simLayer.addLayer(L.polyline([at(t0), at(t1)], { color: "#fff", weight: 8, opacity: 0.8, interactive: false }));
+        simLayer.addLayer(L.polyline([at(t0), at(t1)], { color: levelOf(sim.kind, mph)[2], weight: 5, opacity: 1, interactive: false }));
+      }
+    }
+  }
+  pts.forEach((p, i) => {
+    const label = sim.kind === "earthquake" ? (i === 0 ? `M${sim.magnitude.toFixed(1)}` : "") : sim.kind === "flood" ? `${p.depth_ft} ft` : `${p.mph} mph`;
+    const color = sim.kind === "hurricane" || sim.kind === "tornado" ? levelOf(sim.kind, p.mph)[2] : sim.kind === "flood" ? "#3f7fbf" : "#6a4c93";
+    const icon = L.divIcon({ className: "simpt", html: `<span class="dot" style="background:${color}">${i + 1}</span>${label ? `<span class="lab">${label}</span>` : ""}`, iconSize: [26, 26], iconAnchor: [13, 13] });
+    const m = L.marker([p.lat, p.lon], { icon, draggable: true, keyboard: false, zIndexOffset: 1000, title: `${pointName(i)}: drag to move` });
+    m.on("dragend", () => { const q = m.getLatLng(); p.lat = +q.lat.toFixed(5); p.lon = +q.lng.toFixed(5); changed(); });
+    m.on("click", () => { sim.sel = i; render(); const row = simPanel.querySelector(`[data-pt="${i}"]`); if (row) row.scrollIntoView({ block: "nearest" }); });
+    simLayer.addLayer(m);
+  });
+}
+// ---------------------------------------------------------------- the town over time
+// A year slider: only the buildings standing by that year show, colored by when they were
+// built (the building rules they went up under), and with a disaster run, the damage adds up
+// for the town as it was then. Only buildings standing today are on record.
+const ERAS = [[2002, "#2a9d8f", "2002 or later", "today's stronger codes (Florida's statewide code from 2002)"],
+  [1976, "#e9c46a", "1976 to 2001", "after flood-zone rules for raised floors, before today's codes"],
+  [0, "#e76f51", "before 1976", "before flood-zone rules and modern wind codes"]];
+const NO_YEAR = "#9a9a9a";
+const NOW_YEAR = new Date().getFullYear();
+const eraOf = (y) => (y ? ERAS.find(([lo]) => y >= lo) : null);
+const standing = (y) => sim.year == null || !y || y <= sim.year;
+function townPoints() {
+  // [lon, lat, year] of every building in the picked squares that's being tested
+  const out = [];
+  for (const sq of sim.squares) for (const q of sq.points || []) if (!sq.skip.has(`${q[0]},${q[1]}`)) out.push(q);
+  return out;
+}
+function firstYear() {
+  const ys = townPoints().map((q) => q[2]).filter((y) => y && y > 1800);
+  return ys.length ? Math.max(1850, Math.floor(Math.min(...ys) / 10) * 10) : 1900;
+}
+function timeSummary() {
+  const pts = townPoints();
+  const y = sim.year ?? NOW_YEAR;
+  const known = pts.filter((q) => q[2]);
+  const up = known.filter((q) => q[2] <= y);
+  const unknown = pts.length - known.length;
+  const share = (lo) => up.filter((q) => eraOf(q[2])[0] === lo).length;
+  let t = `<b>${y}</b>: ${up.length.toLocaleString()} of the ${known.length.toLocaleString()} buildings with a known year were standing.`;
+  if (up.length) t += ` ${ERAS.filter(([lo]) => share(lo)).map(([lo, , label]) => `${Math.round((100 * share(lo)) / up.length)}% built ${label}`).join(", ")}.`;
+  const r = sim.result;
+  if (r && !sim.stale) {
+    const ps = r.points.filter((p) => p.year_built && p.year_built <= y);
+    const dm = ps.reduce((a, p) => a + p.chance_damaged, 0), bd = ps.reduce((a, p) => a + p.chance_severe, 0);
+    const avg = ps.length ? dm / ps.length : 0;
+    const all = r.points.filter((p) => p.year_built);
+    const today = all.length ? all.reduce((a, p) => a + p.chance_damaged, 0) / all.length : 0;
+    t += ` <span class="simtime-hit">If your ${SIM_KIND[r.kind].name.toLowerCase()} hit the town as it was then: about ${Math.round(dm).toLocaleString()} of them likely damaged (${pctOf(avg)} each on average) and ${Math.round(bd).toLocaleString()} badly.`
+      + (sim.year != null && all.length ? ` Today's buildings: ${pctOf(today)} each on average.` : "") + `</span>`;
+  }
+  if (unknown) t += ` <span class="simtime-unk">${unknown.toLocaleString()} buildings have no year on record; they show at every year, in grey.</span>`;
+  return t;
+}
+// "what if they had all been built in ...?": the same disaster on the same buildings with another year built
+const BUILT_PRESETS = [[1965, "Before 1976"], [1990, "1976 to 2001"], [2015, "2002 or later"]];
+const eraWords = (y) => { const e = eraOf(y); return e ? e[3] : ""; };
+function builtBlock() {
+  const y = sim.builtYear;
+  return `<div class="simtime simbuilt"><h5>When were they built?</h5>
+    <div class="seg simseg" role="group" aria-label="Year built"><button type="button" data-built="real" class="${y == null ? "on" : ""}" aria-pressed="${y == null}">Their real years</button><button type="button" data-built="pick" class="${y != null ? "on" : ""}" aria-pressed="${y != null}">Pick a year for all</button></div>
+    ${y != null ? `<div class="simtime-row"><input type="range" id="sim-built" min="1900" max="${NOW_YEAR}" step="1" value="${y}" aria-label="Year built"><b id="sim-built-v">${y}</b></div>
+      <div class="simrow heljump">${BUILT_PRESETS.map(([v, t]) => `<button type="button" class="linkish" data-builtto="${v}">${t}</button>`).join("")}</div>
+      <p class="hint" id="sim-built-era">Built under: ${esc(eraWords(y))}. The result shows the same disaster on their real years next to it.</p>`
+    : `<p class="hint">Pretend every building you picked went up in one year, to see how much older or newer building rules change the damage.</p>`}</div>`;
+}
+function builtCompare(r) {
+  if (!r.built_year || !r.as_built) return "";
+  const a = r.as_built, n = (v) => Math.floor(v + 0.5).toLocaleString();
+  const line = (label, now, was, fmt) => {
+    const d = now - was, same = Math.abs(d) < Math.max(0.5, Math.abs(was) * 0.02);
+    return `<div class="simcmp"><span>${label}</span><b>${fmt(now)}</b><small>${same ? "about the same as" : d > 0 ? "more than" : "fewer than"} ${fmt(was)} with their real years</small></div>`;
+  };
+  return `<div class="simcompare"><h5>If they were all built in ${r.built_year}</h5>
+    <p class="gnote">${esc(eraWords(r.built_year))}</p>
+    ${line("Likely damaged", r.expected_damaged, a.expected_damaged, n)}
+    ${line("Badly damaged", r.expected_badly, a.expected_badly, n)}
+    ${r.repair_dollars != null && a.repair_dollars != null ? line("Repairs", r.repair_dollars, a.repair_dollars, money).replace("fewer than", "less than") : ""}</div>`;
+}
+function timeBlock() {
+  if (!townPoints().length) return "";
+  const lo = firstYear(), y = sim.year ?? NOW_YEAR;
+  return `<div class="simtime"><h5>The town over time</h5>
+    <p class="hint">Slide back in time: only buildings standing by that year show, colored by when they were built.</p>
+    <div class="simtime-row"><button type="button" class="tool" id="sim-grow" aria-label="${sim.growing ? "Stop" : "Play the town growing"}">${sim.growing ? "■" : "▶"}</button>
+      <input type="range" id="sim-year" min="${lo}" max="${NOW_YEAR}" step="1" value="${Math.max(lo, y)}" aria-label="Year"><b id="sim-year-v">${y}</b></div>
+    <div class="simkey">${ERAS.map(([, c, label]) => `<span><i style="background:${c}"></i>${label}</span>`).join("")}<span><i style="background:${NO_YEAR}"></i>year unknown</span></div>
+    <p class="gnote" id="sim-time-sum">${timeSummary()}</p>
+    <p class="hint">Only buildings still standing today are on record: ones torn down or destroyed before now don't show.</p></div>
+    <button type="button" class="tool sim3dbtn" id="sim-3d">See them in 3D with rising water</button>`;
+}
+function setYear(y) {
+  sim.year = y >= NOW_YEAR ? null : y;
+  const v = $("sim-year-v");
+  if (v) v.textContent = String(sim.year ?? NOW_YEAR);
+  const sl = $("sim-year");
+  if (sl && +sl.value !== y) sl.value = y;
+  const sum = $("sim-time-sum");
+  if (sum) sum.innerHTML = timeSummary();
+  if (sim.result) showSimDots(Infinity); else drawSquares();
+}
+let growTimer = null;
+function grow() {
+  if (growTimer) { clearInterval(growTimer); growTimer = null; sim.growing = false; render(); return; }
+  const lo = firstYear();
+  let y = sim.year == null || sim.year >= NOW_YEAR - 1 ? lo : sim.year;
+  sim.growing = true;
+  render();
+  const step = Math.max(1, Math.round((NOW_YEAR - lo) / 90));  // about 9 seconds start to end
+  setYear(y);
+  growTimer = setInterval(() => {
+    y = Math.min(NOW_YEAR, y + step);
+    setYear(y);
+    if (y >= NOW_YEAR) { clearInterval(growTimer); growTimer = null; sim.growing = false; render(); }
+  }, 100);
+}
+
+function drawSquares() {
+  simSqLayer.clearLayers();
+  for (const sq of sim.squares) {
+    for (const ring of sq.polygons) simSqLayer.addLayer(L.polygon(ring.map(([x, y]) => [y, x]), { color: "#ff9f1c", weight: 3, fill: true, fillOpacity: 0.04, interactive: false }));
+    if (sim.result) continue;  // the results' dots take their place
+    for (const [x, y, yr] of sq.points || []) {
+      if (!standing(yr)) continue;
+      const out = sq.skip.has(`${x},${y}`);
+      const era = eraOf(yr);
+      const dot = L.circleMarker([y, x], { renderer: pointRenderer, radius: 4, weight: 1.2, color: out ? "#888" : "#111", fillColor: out ? "#fff" : era ? era[1] : NO_YEAR, fillOpacity: out ? 0.2 : 0.9 });
+      dot.on("click", (e) => {
+        if (sim.mode !== "squares") return;  // a path point goes here instead (the map's click)
+        L.DomEvent.stopPropagation(e);
+        const k = `${x},${y}`;
+        if (sq.skip.has(k)) sq.skip.delete(k); else sq.skip.add(k);
+        drawSquares(); render();
+      });
+      simSqLayer.addLayer(dot);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- picking squares
+// the grid square under a spot, with every part of it (a land-survey section can be split by water)
+function simSquareAt(ll) {
+  const f = squareAt(ll);
+  if (!f) return null;
+  const feat = gridFeats.find((g) => g.properties.label === f.label && g.geometry.type === "MultiPolygon");
+  return { label: f.label, polygons: feat ? feat.geometry.coordinates.map((poly) => poly[0]) : [f.polygon] };
+}
+async function loadSquare(sq) {
+  sq.loading = true; sq.error = null; render();
+  try {
+    const r = await fetch("/api/sim/buildings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: sq.label, polygons: sq.polygons }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || "couldn't list the buildings");
+    sq.points = d.points.map(([x, y, yr]) => [+x.toFixed(5), +y.toFixed(5), yr || null]);
+    sq.count = d.buildings;
+  } catch (e) { sq.error = e.message; }
+  sq.loading = false;
+  if (sim.squares.includes(sq)) { drawSquares(); render(); }
+}
+function toggleSquare(found) {
+  const at = sim.squares.findIndex((s) => s.label === found.label);
+  if (at >= 0) { sim.squares.splice(at, 1); clearResult(); drawSquares(); render(); return; }
+  if (sim.squares.length >= SIM_MAX_SQUARES) { sim.error = `Up to ${SIM_MAX_SQUARES} squares at a time. Tap a picked square to take it out.`; render(); return; }
+  const sq = { label: found.label, polygons: found.polygons, points: null, count: null, skip: new Set() };
+  sim.squares.push(sq);
+  sim.error = null;
+  clearResult();
+  drawSquares();
+  loadSquare(sq);
+}
+function squaresAlongPath() {
+  // a moving disaster: every square its path crosses; an earthquake or flood: the squares nearest
+  // where it is. Only squares the grid shows on screen can be picked.
+  const pts = sim.path;
+  const seen = new Set(sim.squares.map((s) => s.label));
+  const add = [];
+  const visit = (lat, lng) => {
+    const f = simSquareAt(L.latLng(lat, lng));
+    if (f && !seen.has(f.label)) { seen.add(f.label); add.push(f); }
+  };
+  const moves = SIM_KIND[sim.kind].moves;
+  if (moves) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const miles = map.distance([pts[i].lat, pts[i].lon], [pts[i + 1].lat, pts[i + 1].lon]) / MILE_M;
+      const n = Math.max(2, Math.ceil(miles * 6));
+      for (let s = 0; s <= n; s++) visit(pts[i].lat + (pts[i + 1].lat - pts[i].lat) * s / n, pts[i].lon + (pts[i + 1].lon - pts[i].lon) * s / n);
+    }
+  } else {
+    const dLat = MILE_M / 111320;
+    for (const p of pts) {
+      const dLon = dLat / Math.cos((p.lat * Math.PI) / 180);
+      for (let a = -3; a <= 3; a += 0.5) for (let b = -3; b <= 3; b += 0.5) visit(p.lat + a * dLat, p.lon + b * dLon);
+    }
+    const far = (f) => {
+      const ring = f.polygons.flat(), c = ring.reduce((t, [x, y]) => [t[0] + x / ring.length, t[1] + y / ring.length], [0, 0]);
+      return Math.min(...pts.map((p) => map.distance([p.lat, p.lon], [c[1], c[0]])));
+    };
+    add.sort((x, y) => far(x) - far(y));
+    add.splice(4);  // the closest few: shaking and water are strongest there
+  }
+  const room = SIM_MAX_SQUARES - sim.squares.length;
+  add.slice(0, room).forEach((f) => toggleSquare(f));
+  if (!add.length) sim.error = `No squares on screen ${moves ? "along the path" : "near it"}. Zoom out a little so the grid shows, or tap squares yourself.`;
+  else if (add.length > room) sim.error = `The path crosses ${add.length} squares; the first ${room} are picked (up to ${SIM_MAX_SQUARES} at a time).`;
+  render();
+}
+
+// ---------------------------------------------------------------- the panel
+function slider(id, label, value, min, max, step, text) {
+  return `<label class="simslider"><span>${label}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"><b id="${id}-v">${text}</b></label>`;
+}
+function pointRows() {
+  if (!sim.path.length) return `<p class="gnote">${SIM_KIND[sim.kind].tap}</p>`;
+  return sim.path.map((p, i) => {
+    let ctl = "";
+    if (sim.kind === "hurricane") ctl = slider(`sp-mph-${i}`, "Top wind", p.mph, 40, 200, 5, strengthText(p));
+    if (sim.kind === "tornado") ctl = slider(`sp-mph-${i}`, "Top wind", p.mph, 65, 230, 5, `${p.mph} mph · ${levelOf("tornado", p.mph)[1]}`) + slider(`sp-w-${i}`, "Width", p.width_yd, 50, 2600, 50, `${p.width_yd} yd`);
+    if (sim.kind === "flood") ctl = slider(`sp-d-${i}`, "Water", p.depth_ft, 1, 25, 0.5, `${p.depth_ft} ft deep`);
+    return `<div class="simpt-row${i === sim.sel ? " sel" : ""}" data-pt="${i}"><div class="simpt-head"><span class="num">${i + 1}</span><b>${pointName(i)}</b><button type="button" class="linkish" data-del="${i}" aria-label="Remove point ${i + 1}">Remove</button></div>${ctl}</div>`;
+  }).join("");
+}
+function kindSettings() {
+  if (sim.kind === "hurricane") return `${slider("sp-fwd", "Moves at", sim.forward, 4, 40, 1, `${sim.forward} mph`)}
+    <p class="hint">Most hurricanes move 6 to 28 mph. A slow storm keeps its strength longer over each place.</p>
+    <div class="seg simseg" role="group" aria-label="Storm size">${["small", "average", "large"].map((s) => `<button type="button" data-size="${s}" class="${s === sim.size ? "on" : ""}" aria-pressed="${s === sim.size}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}</div>
+    <p class="hint">Size: how far out its strongest winds reach.</p>`;
+  if (sim.kind === "earthquake") return `${slider("sp-mag", "Magnitude", sim.magnitude, 4.5, 8.5, 0.1, `${sim.magnitude.toFixed(1)} · ${QUAKE_WORDS.find(([lo]) => sim.magnitude >= lo)[1]}`)}
+    <div class="seg simseg" role="group" aria-label="Ground">${[["rock", "Rock"], ["firm", "Firm soil"], ["soft", "Soft soil"]].map(([g, t]) => `<button type="button" data-ground="${g}" class="${g === sim.ground ? "on" : ""}" aria-pressed="${g === sim.ground}">${t}</button>`).join("")}</div>
+    <p class="hint">Soft ground shakes harder than rock. Each step up in magnitude is about 30 times more energy.</p>`;
+  if (sim.kind === "flood") return `${slider("sp-reach", "Spreads up to", sim.reach, 0.25, 6, 0.25, `${sim.reach} miles`)}
+    <p class="hint">Water fills every spot lower than its surface within this distance, using USGS ground heights.</p>`;
+  return "";
+}
+function tiles(r) {
+  const tile = (cls, big, lab, sub, share) => `<div class="tile ${cls}"><div class="big">${big}</div><div class="lab">${lab}</div>${sub ? `<div class="sub">${sub}</div>` : ""}${share != null ? `<div class="tbar"><i style="width:${Math.max(2, Math.round(share * 100))}%"></i></div>` : ""}</div>`;
+  const n = r.buildings || 1;
+  const rng = (x) => (x ? `likely ${x[0].toLocaleString()} to ${x[1].toLocaleString()}` : "");
+  let h = tile("", Math.round(r.expected_damaged).toLocaleString(), "likely damaged", rng(r.damaged_range), r.expected_damaged / n)
+    + tile("bad", Math.round(r.expected_badly).toLocaleString(), "badly damaged or destroyed", rng(r.badly_range), r.expected_badly / n);
+  if (r.repair_dollars != null) h += tile("money", money(r.repair_dollars), "repairs", r.rebuild_value ? `of ${money(r.rebuild_value)} to rebuild them all` : "", r.rebuild_value ? r.repair_dollars / r.rebuild_value : null);
+  if (r.water_inside != null) h += tile("wet", Math.round(r.water_inside).toLocaleString(), "with water inside", "flooding, not counted as damage", r.water_inside / n);
+  return `<div class="tiles">${h}</div>`;
+}
+function strongestText(kind, s) {
+  if (!s) return "";
+  if (kind === "hurricane") return `Strongest at the buildings: gusts up to ${s.gust_mph} mph${s.water_ft ? `, storm surge up to ${s.water_ft} ft above the ground` : ", no storm surge"}.`;
+  if (kind === "tornado") return s.gust_mph ? `Strongest at the buildings: ${s.gust_mph} mph gusts.` : "The path misses every building you picked.";
+  if (kind === "earthquake") return `Strongest at the buildings: ${s.shaking} shaking (${s.pga_g.toFixed(2)} g).`;
+  return s.water_ft ? `Deepest water at a building: ${s.water_ft} ft above the ground.` : "The water doesn't reach any building you picked.";
+}
+function resultBlock() {
+  const r = sim.result;
+  if (!r) return "";
+  const sqs = r.squares.length > 1 ? `<div class="simsqs">${r.squares.map((s) => `<div class="simsq"><b>${esc(s.label)}</b><span>${s.buildings ? `${Math.round(s.expected_damaged).toLocaleString()} of ${s.buildings.toLocaleString()} likely damaged${s.repair_dollars != null ? ` · ${money(s.repair_dollars)}` : ""}` : "no buildings on record"}</span></div>`).join("")}</div>` : "";
+  return `<div class="simres${sim.stale ? " stale" : ""}">
+    <h4>What happens</h4>
+    ${sim.stale ? `<p class="gnote">You changed it. Updating…</p>` : ""}
+    <p class="simsum">${esc(r.summary)}</p>
+    ${tiles(r)}
+    ${builtCompare(r)}
+    <p class="gnote">${esc(strongestText(r.kind, r.strongest))}</p>
+    ${sqs}
+    <button type="button" class="tool simplay" id="sim-play">${simPlay ? "Stop" : "▶ Watch it happen"}</button>
+    <div class="simkey">${[[0.05, "under 10%"], [0.2, "10-30%"], [0.45, "30-60%"], [0.8, "60% or more"]].map(([v, t]) => `<span><i style="background:${chanceColor(v)}"></i>${t}</span>`).join("")}<span>chance of damage, each dot a building</span></div>
+    <details class="sqblock"><summary>How this works</summary>${r.notes.map((t) => `<p class="gnote">${esc(t)}</p>`).join("")}
+      <p class="gnote">"Likely damaged" adds up each building's chance, so two buildings at 50% count as one. The range shows how far off these curves were at surveyed places, and is wider for disasters not yet checked against a survey. Repairs: each building's expected repair share times its rebuild cost (the structure only).</p>
+      <p class="gnote">Building facts are from the national structure inventory and, in Florida, the county tax roll; they can be wrong.</p></details>
+  </div>`;
+}
+function render() {
+  if (!sim.open) return;
+  if (hel.on) { simPanel.innerHTML = heleneHtml(); wireHelene(); return; }
+  const k = sim.kind;
+  const counted = sim.squares.reduce((t, s) => t + (s.count ? s.count - s.skip.size : 0), 0);
+  const need = k && SIM_KIND[k].moves ? 2 : 1;
+  const ready = k && sim.path.length >= need && sim.squares.length && sim.squares.every((s) => s.count != null || s.error);
+  simPanel.innerHTML = `<div class="ghead"><b>Make your own disaster</b><button type="button" class="linkish simmini" id="sim-mini" aria-expanded="${!sim.mini}">${sim.mini ? "Show panel" : "Show map"}</button><button type="button" class="close" id="sim-close" aria-label="Close">×</button></div>
+    <div class="simstep"><h4><span>1</span>Pick a disaster</h4>
+      <div class="simkinds" role="group" aria-label="Disaster">${Object.entries(SIM_KIND).map(([id, d]) => `<button type="button" data-kind="${id}" class="${id === k ? "on" : ""}" aria-pressed="${id === k}">${d.name}</button>`).join("")}</div>
+      ${k ? `<p class="hint">${SIM_KIND[k].blurb}</p>` : `<p class="gnote">Wildfires aren't here yet: there's no model of how a fire spreads between houses.</p>`}
+      <button type="button" class="tool simreal" id="sim-helene">Or watch a real one: Hurricane Helene at Cedar Key, step by step</button></div>
+    ${k ? `<div class="simstep"><h4><span>2</span>${SIM_KIND[k].moves ? "Draw its path" : "Put it on the map"}</h4>
+      <div class="seg simseg" role="group" aria-label="What a tap on the map does"><button type="button" data-mode="path" class="${sim.mode === "path" ? "on" : ""}" aria-pressed="${sim.mode === "path"}">Tap adds ${SIM_KIND[k].moves ? "path points" : "spots"}</button><button type="button" data-mode="squares" class="${sim.mode === "squares" ? "on" : ""}" aria-pressed="${sim.mode === "squares"}">Tap picks squares</button></div>
+      <div class="simpts">${pointRows()}</div>
+      ${sim.path.length ? `<div class="simrow"><button type="button" class="linkish" id="sim-undo">Undo last point</button><button type="button" class="linkish" id="sim-clearpath">Clear</button></div>` : ""}
+      ${kindSettings()}</div>
+    <div class="simstep"><h4><span>3</span>Pick the buildings to test</h4>
+      <p class="hint">${sim.mode === "squares" ? "Tap squares on the 1-mile grid. Tap a building's dot to leave it out; tap a picked square again to remove it." : "Switch to “Tap picks squares” above, or let the path pick them."}</p>
+      ${sim.path.length ? `<button type="button" class="tool" id="sim-along">Pick the squares ${SIM_KIND[k].moves ? "along the path" : "nearest to it"}</button>` : ""}
+      ${sim.squares.length ? `<ul class="simpicked">${sim.squares.map((s, i) => `<li><b>${esc(s.label)}</b><span>${s.loading ? "finding buildings…" : s.error ? esc(s.error) : `${(s.count - s.skip.size).toLocaleString()} buildings${s.skip.size ? ` (${s.skip.size} left out)` : ""}`}</span><button type="button" class="linkish" data-unpick="${i}" aria-label="Remove ${esc(s.label)}">Remove</button></li>`).join("")}</ul>` : ""}
+      ${builtBlock()}
+      ${timeBlock()}</div>
+    <div class="simstep"><button type="button" class="send simgo" id="sim-run" ${ready && !sim.running && counted ? "" : "disabled"}>${sim.running ? "Running…" : `Run the ${SIM_KIND[k].name.toLowerCase()}${counted ? ` on ${counted.toLocaleString()} buildings` : ""}`}</button>
+      ${!ready && !sim.running ? `<p class="hint">${sim.path.length < need ? (need === 2 ? "Needs at least two path points." : "Needs a spot on the map.") : !sim.squares.length ? "Needs at least one square of buildings." : "Waiting for the buildings in your squares…"}</p>` : ""}</div>` : ""}
+    ${sim.error ? `<p class="simerr" role="alert">${esc(sim.error)}</p>` : ""}
+    ${resultBlock()}`;
+  wire();
+}
+function wire() {
+  $("sim-close").addEventListener("click", () => setSim(false));
+  $("sim-mini").addEventListener("click", () => { sim.mini = !sim.mini; simPanel.classList.toggle("mini", sim.mini); render(); });
+  simPanel.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => {
+    if (sim.kind === b.dataset.kind) return;
+    sim.kind = b.dataset.kind; sim.path = []; sim.sel = 0; sim.mode = "path"; sim.error = null;
+    clearResult(); drawPath(); render();
+  }));
+  simPanel.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  simPanel.querySelectorAll("[data-size]").forEach((b) => b.addEventListener("click", () => { sim.size = b.dataset.size; changed(); }));
+  simPanel.querySelectorAll("[data-ground]").forEach((b) => b.addEventListener("click", () => { sim.ground = b.dataset.ground; changed(); }));
+  simPanel.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { sim.path.splice(+b.dataset.del, 1); sim.sel = Math.max(0, sim.path.length - 1); changed(); }));
+  simPanel.querySelectorAll("[data-unpick]").forEach((b) => b.addEventListener("click", () => { sim.squares.splice(+b.dataset.unpick, 1); clearResult(); drawSquares(); render(); }));
+  simPanel.querySelectorAll("[data-pt]").forEach((row) => row.addEventListener("focusin", () => { sim.sel = +row.dataset.pt; }));
+  const live = (id, fn, text) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("input", () => { fn(+el.value); $(`${id}-v`).textContent = text(); drawPath(); markStale(); });
+    el.addEventListener("change", () => changed());
+  };
+  sim.path.forEach((p, i) => {
+    live(`sp-mph-${i}`, (v) => { p.mph = v; }, () => (sim.kind === "tornado" ? `${p.mph} mph · ${levelOf("tornado", p.mph)[1]}` : strengthText(p)));
+    live(`sp-w-${i}`, (v) => { p.width_yd = v; }, () => `${p.width_yd} yd`);
+    live(`sp-d-${i}`, (v) => { p.depth_ft = v; }, () => `${p.depth_ft} ft deep`);
+  });
+  live("sp-fwd", (v) => { sim.forward = v; }, () => `${sim.forward} mph`);
+  live("sp-mag", (v) => { sim.magnitude = v; }, () => `${sim.magnitude.toFixed(1)} · ${QUAKE_WORDS.find(([lo]) => sim.magnitude >= lo)[1]}`);
+  live("sp-reach", (v) => { sim.reach = v; }, () => `${sim.reach} miles`);
+  const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
+  on("sim-undo", () => { sim.path.pop(); sim.sel = Math.max(0, sim.path.length - 1); changed(); });
+  on("sim-clearpath", () => { sim.path = []; sim.sel = 0; changed(); });
+  on("sim-along", () => { if (!gridOn) { setGrid(true); setTimeout(squaresAlongPath, 1200); } else squaresAlongPath(); });
+  on("sim-run", () => runSim());
+  on("sim-play", () => (simPlay ? stopPlay(true) : play()));
+  on("sim-grow", () => grow());
+  on("sim-3d", () => set3d(true));
+  simPanel.querySelectorAll("[data-built]").forEach((b) => b.addEventListener("click", () => {
+    const y = b.dataset.built === "real" ? null : sim.builtYear ?? 1965;
+    if (y === sim.builtYear) return;
+    sim.builtYear = y; changed();
+  }));
+  simPanel.querySelectorAll("[data-builtto]").forEach((b) => b.addEventListener("click", () => { sim.builtYear = +b.dataset.builtto; changed(); }));
+  const bs = $("sim-built");
+  if (bs) {
+    bs.addEventListener("input", () => { sim.builtYear = +bs.value; $("sim-built-v").textContent = bs.value; $("sim-built-era").textContent = `Built under: ${eraWords(sim.builtYear)}. The result shows the same disaster on their real years next to it.`; markStale(); });
+    bs.addEventListener("change", () => changed());
+  }
+  on("sim-helene", () => setHelene(true));
+  const ys = $("sim-year");
+  if (ys) ys.addEventListener("input", () => setYear(+ys.value));
+}
+function setMode(m) {
+  sim.mode = m;
+  if (m === "squares" && !gridOn) { userTurned = true; setGrid(true); }
+  render();
+}
+function markStale() {
+  if (sim.result && !sim.stale) { sim.stale = true; const el = simPanel.querySelector(".simres"); if (el) el.classList.add("stale"); }
+}
+// anything changed: redraw, and once there are results, run again shortly
+function changed() {
+  sim.error = null;
+  drawPath();
+  if (sim.result) { sim.stale = true; clearTimeout(simRerun); simRerun = setTimeout(() => runSim(), 500); }
+  render();
+}
+function clearResult() {
+  stopPlay(false);
+  sim.result = null; sim.stale = false;
+  simDots.clearLayers();
+}
+
+// ---------------------------------------------------------------- running it
+async function runSim() {
+  if (sim.running) { sim.again = true; return; }
+  sim.running = true; sim.error = null; render();
+  const body = {
+    kind: sim.kind, path: sim.path, forward_mph: sim.forward, size: sim.size, magnitude: sim.magnitude, ground: sim.ground, reach_mi: sim.reach, built_year: sim.builtYear,
+    squares: sim.squares.filter((s) => !s.error).map((s) => ({ label: s.label, polygons: s.polygons, skip: [...s.skip].map((k) => k.split(",").map(Number)) })),
+  };
+  try {
+    const r = await fetch("/api/sim/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || "That didn't run. Try again.");
+    stopPlay(false);
+    const first = !sim.result;
+    sim.result = d; sim.stale = false;
+    sim.scrollToResult = first;
+    drawSquares();
+    showSimDots(Infinity);
+  } catch (e) { sim.error = e.message; sim.stale = false; }
+  sim.running = false;
+  render();
+  if (sim.scrollToResult) { sim.scrollToResult = false; const el = simPanel.querySelector(".simres"); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }
+  if (sim.again) { sim.again = false; runSim(); }
+}
+function hitText(kind, p) {
+  const h = p.hit || {};
+  if (kind === "hurricane") {
+    const why = { "straight in": "the wind blew in off the water", "along the shore": "the wind blew along the shore", "out to sea": "the wind blew out to sea" }[h.wind_in];
+    return `Gusts here: ${h.gust_mph} mph${h.water_ft ? `; storm surge ${h.water_ft} ft above the ground${why ? ` (${why})` : ""}` : why === "the wind blew out to sea" ? "; no storm surge: the wind blew out to sea" : ""}`;
+  }
+  if (kind === "tornado") return h.outside ? "Outside the tornado's path" : `Gusts here: ${h.gust_mph} mph`;
+  if (kind === "earthquake") return `${h.shaking[0].toUpperCase() + h.shaking.slice(1)} shaking (${h.pga_g.toFixed(2)} g), ${h.miles} miles from the fault`;
+  return h.water_ft ? `Water ${h.water_ft} ft above the ground here` : h.ground_ft == null ? "Ground height unknown" : "Water doesn't reach this building";
+}
+function simCard(p) {
+  const r = sim.result;
+  const bar = (v) => `<span class="tbar"><i style="width:${Math.max(2, Math.round((v || 0) * 100))}%;background:${chanceColor(v)}"></i></span>`;
+  const row = (label, v) => `<div class="trow"><span>${label}</span>${bar(v)}<b>${pctOf(v)}</b></div>`;
+  const title = [p.material ? p.material.charAt(0).toUpperCase() + p.material.slice(1) : "Building", p.stories ? `${p.stories} stor${p.stories === 1 ? "y" : "ies"}` : ""].filter(Boolean).join(" · ");
+  const fact = (k, v, why) => (v ? `<div class="tfact"><span>${k}</span><b>${esc(String(v))}${why ? `<small>${esc(why)}</small>` : ""}</b></div>` : "");
+  return `<div class="tcard">
+    <div class="ttitle">${esc(title)}</div>
+    <div class="tsub">In your ${SIM_KIND[r.kind].name.toLowerCase()}</div>
+    <p class="tnote">${esc(hitText(r.kind, p))}</p>
+    ${row("Damage", p.chance_damaged)}${row("Bad damage", p.chance_severe)}${p.flooded ? row("Water inside", p.flooded) : ""}
+    ${p.dollars ? `<div class="tmoney">Likely repairs: <b>${money(p.dollars)}</b> <span>of ${money(p.value)} to rebuild</span></div>` : ""}
+    <div class="tsub">About this building</div>
+    ${fact("Built", r.built_year ? `${r.built_year} (your pick; really ${p.real_year_built || "year unknown"})` : p.year_built || "year unknown")}
+    ${fact("Building code era", p.code_era || "unknown", meaning("era", p.code_era || "year built unknown"))}
+    ${fact("Walls", p.material || "unknown", meaning("material", p.material))}
+    ${fact("Foundation", p.foundation || "unknown", meaning("foundation", p.foundation))}
+  </div>`;
+}
+function showSimDots(upTo) {
+  simDots.clearLayers();
+  const r = sim.result;
+  if (!r) return;
+  for (const p of r.points) {
+    if (!standing(r.built_year ? p.real_year_built : p.year_built)) continue;
+    const reached = p.when <= upTo;
+    const dot = L.circleMarker([p.lat, p.lon], { renderer: pointRenderer, radius: 4.5, weight: 1, color: "#111", fillOpacity: reached ? 0.95 : 0.35, fillColor: reached ? chanceColor(p.chance_damaged) : "#d9d9d9" });
+    dot.on("mouseover", (e) => { dot.setStyle({ radius: 8, weight: 2.5, color: "#fff" }).bringToFront(); showCard(simCard(p), e.originalEvent); });
+    dot.on("mousemove", (e) => placeCard(e.originalEvent));
+    dot.on("mouseout", () => { dot.setStyle({ radius: 4.5, weight: 1, color: "#111" }); hideCard(); });
+    dot.on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(simCard(p), e.originalEvent); });
+    dot.addTo(simDots);
+  }
+}
+
+// ---------------------------------------------------------------- the replay
+function stopPlay(redraw) {
+  if (simPlay) { cancelAnimationFrame(simPlay.raf); simPlay = null; }
+  simAnim.clearLayers();
+  if (redraw && sim.result) { showSimDots(Infinity); render(); }
+}
+function play() {
+  const r = sim.result;
+  if (!r) return;
+  stopPlay(false);
+  const track = r.replay.track || [];
+  const end = Math.max(...r.points.map((p) => p.when), r.replay.hours || r.replay.minutes || r.replay.seconds || 0, 0.01);
+  const secs = 9;
+  const t0 = performance.now();
+  const marker = L.marker([track[0].lat, track[0].lon], { icon: L.divIcon({ className: "simstorm", html: `<span class="eye"></span><span class="lab"></span>`, iconSize: [30, 30], iconAnchor: [15, 15] }), interactive: false, zIndexOffset: 2000 });
+  let ring = null;
+  if (r.kind === "hurricane" || r.kind === "tornado") marker.addTo(simAnim);
+  else ring = L.circle([track[0].lat, track[0].lon], { radius: 1, color: r.kind === "flood" ? "#3f7fbf" : "#6a4c93", weight: 2, fillOpacity: 0.08, interactive: false }).addTo(simAnim);
+  // where the storm is at time t, along the track (hurricane: by hour; tornado: by share of the path)
+  const along = (t) => {
+    if (r.kind === "hurricane") {
+      let i = 0;
+      while (i + 1 < track.length && track[i + 1].hour <= t) i++;
+      const a = track[i], b = track[Math.min(i + 1, track.length - 1)];
+      const f = b.hour > a.hour ? Math.min(1, (t - a.hour) / (b.hour - a.hour)) : 0;
+      return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, text: `Hour ${Math.round(t)} · ${Math.round(a.mph + (b.mph - a.mph) * f)} mph` };
+    }
+    const segs = track.slice(1).map((b, i) => map.distance([track[i].lat, track[i].lon], [b.lat, b.lon]));
+    let d = (t / end) * segs.reduce((x, y) => x + y, 0), i = 0;
+    while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; }
+    const a = track[i], b = track[i + 1], f = segs[i] ? Math.min(1, d / segs[i]) : 0;
+    return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, text: `${Math.round(a.mph + (b.mph - a.mph) * f)} mph` };
+  };
+  let lastShown = -1;
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / 1000 / secs) * end;
+    if (r.kind === "hurricane" || r.kind === "tornado") {
+      const at = along(t);
+      marker.setLatLng([at.lat, at.lon]);
+      const lab = marker.getElement() && marker.getElement().querySelector(".lab");
+      if (lab) lab.textContent = at.text;
+    } else if (ring) {
+      // shaking spreads out from the fault; water spreads from where it starts
+      ring.setRadius(Math.max(1, r.kind === "earthquake" ? t * 3500 : t * MILE_M));
+    }
+    const shown = Math.floor((t / end) * 60);
+    if (shown !== lastShown) { lastShown = shown; showSimDots(t); }
+    if (t < end) simPlay.raf = requestAnimationFrame(step);
+    else { simPlay = null; setTimeout(() => { simAnim.clearLayers(); render(); }, 900); showSimDots(Infinity); }
+  };
+  simPlay = { raf: requestAnimationFrame(step) };
+  showSimDots(-1);
+  render();
+}
+
+// ---------------------------------------------------------------- opening and the map
+let simHidGroups = false;
+function setSim(on) {
+  sim.open = on;
+  state.sim = on;
+  simPanel.hidden = !on;
+  simBtn.classList.toggle("on", on);
+  simBtn.setAttribute("aria-pressed", String(on));
+  document.body.classList.toggle("sim-open", on);
+  // quick taps to place points would otherwise zoom the map in
+  if (on) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
+  if (on) {
+    // the square panel sits in the same place
+    simHidGroups = !$("groups").hidden;
+    $("groups").hidden = true;
+    hideCard();
+    map.closePopup();
+    cellLayer.clearLayers();
+    if (window.matchMedia("(max-width: 860px)").matches && !document.querySelector(".shell.bigmap")) $("mapsize").click();
+    render();
+  } else {
+    stopPlay(false);
+    if (hel.on) setHelene(false);
+    simLayer.clearLayers(); simSqLayer.clearLayers(); simDots.clearLayers();
+    if (simHidGroups) $("groups").hidden = false;
+  }
+  setTimeout(() => map.invalidateSize(), 50);
+}
+simBtn.addEventListener("click", () => {
+  setSim(!sim.open);
+  if (sim.open) { drawPath(); drawSquares(); if (sim.result) showSimDots(Infinity); }
+});
+map.on("click", (e) => {
+  if (!sim.open || !sim.kind || hel.on) return;
+  const t = e.originalEvent && e.originalEvent.target;
+  if (t && t.closest && t.closest(".leaflet-marker-icon, .leaflet-popup, .leaflet-control")) return;
+  if (sim.mode === "squares") {
+    const f = simSquareAt(e.latlng);
+    if (!f) { sim.error = gridOn ? "That spot isn't in a grid square on screen. Try zooming in a little." : "Turn on the 1-mile grid to pick squares."; render(); return; }
+    toggleSquare(f);
+    return;
+  }
+  if (sim.path.length >= 40) return;
+  sim.path.push(newPoint(e.latlng));
+  sim.sel = sim.path.length - 1;
+  changed();
+  const row = simPanel.querySelector(`[data-pt="${sim.sel}"]`);
+  if (row) row.scrollIntoView({ block: "nearest" });
+});

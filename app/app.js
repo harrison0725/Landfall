@@ -276,7 +276,7 @@ function styleFor(f) {
 }
 function bindFeature(f, layer) {
   state.features[f.properties.id] = layer;
-  layer.on("click", () => openBuilding(f.properties.id));
+  layer.on("click", () => { if (!state.sim) openBuilding(f.properties.id); });  // while making a disaster (sim.js) a tap places it
   // fetch the card's photos while the pointer is on the building, before the click
   layer.on("mouseover", () => {
     if (state.area) new Image().src = `/api/areas/${state.area}/pair/${f.properties.id}.jpg`;
@@ -448,7 +448,7 @@ function squareAt(ll) {
   return { label: `the square mile at ${((s + n) / 2).toFixed(4)}, ${((w + e) / 2).toFixed(4)}`, polygon: [[w, s], [e, s], [e, n], [w, n], [w, s]] };
 }
 map.on("click", (e) => {
-  if (!gridOn || state.drawing) return;
+  if (!gridOn || state.drawing || state.sim) return;  // while making a disaster (sim.js), taps draw it instead
   const t = e.originalEvent && e.originalEvent.target;
   if (t && t.closest && t.closest(".leaflet-interactive, .leaflet-popup, .leaflet-control")) return;
   const sq = squareAt(e.latlng);

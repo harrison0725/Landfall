@@ -87,6 +87,37 @@ Guesses that didn't hold up were replaced. They are listed at the end under "Fix
 Roof switches change "damaged" only (like roof cover); repair cost follows the new chance. Results are the
 square's totals for every mix of switches (`hazards.what_if`), shown as the change from the buildings as they are.
 
+## 6. "Make a disaster" (your own hurricane, tornado, earthquake or flood)
+
+The user draws the disaster; each building then gets the same damage curves as sections 3 and 4.
+Code: `landfall/simulate.py`, map panel `app/sim.js`.
+
+| What | Number | Source |
+|---|---|---|
+| Hurricane wind at a building | modified Rankine vortex, half the forward speed added on the right side, gust 1.22 x 1-minute wind, x0.81 over land | as "Over the years" (`landfall/climate.py`): Willoughby and Rahn (2004) radius of strongest wind; 0.81 fit to NIST/ARA measured winds of six storms |
+| Hurricane strength between the user's points | changes in a straight line with distance along the path | the user sets it |
+| Storm size | 0.6x / 1x / 1.6x the usual radius of strongest wind | Willoughby and Rahn (2004) for "average"; small and large are round numbers for the menu, not fitted |
+| Storm surge | share of the NHC Category 1 worst case in the square, by the storm's strongest wind while within the radius of strongest wind or 100 nm on its right, only while the eye is within 40 miles of the coast | surge share as "Over the years" (fit to the Cedar Key tide gauge); the 40-mile cut is a judgment call so tracks drawn far inland push no water |
+| Tornado wind across the path | top wind on the center line, each EF level's lowest wind where NWS survey maps show that level ends, below EF0 at the edge | NWS damage survey maps of 876 tornadoes (`landfall/history/tornado_wind.json`) |
+| Earthquake shaking | peak ground acceleration from Boore, Stewart, Seyhan and Atkinson (2014), NGA-West2, unspecified faulting, California attenuation; distance to the line the user draws | Earthquake Spectra 30(3); coefficients as in OpenQuake's `boore_2014.py` (PGA row) |
+| Ground (Vs30) | rock 760, firm soil 400, soft soil 250 m/s | NEHRP site classes B/C, C/D, D/E boundaries, rounded |
+| Flood water at a building | water surface = ground where the user put the water + the depth set there; depth = surface - ground at the building, within the reach the user sets | ground from USGS 3DEP lidar (elevation.nationalmap.gov `getSamples`); a "bathtub" fill with no levees or flow |
+
+Not field-checked as a whole: no survey has been compared against a user-drawn disaster. The pieces are
+the same ones checked in sections 2-4 (hurricanes against seven surveyed places), except the earthquake
+shaking model and the flood fill, which are new.
+
+Added Dec 4 (ideas from a "time machine" map of a Dutch island):
+
+| Piece | What it uses | Source / reason |
+|---|---|---|
+| Town over time | buildings standing by a year = year built <= that year; colored 2002+ / 1976-2001 / before 1976 | year built from the national structure inventory (NSI); buildings torn down earlier are missing, so past towns are undercounted |
+| 3D rising water | ground every ~20 m from USGS 3DEP lidar (`exportImage`, ft NAVD88); each building a house-wide block as tall as its NSI floors (about 10 ft each); water fills every cell below the level | simple fill, no levees, flow or waves; depth at the ground, not above the floor |
+| Surge and wind direction | wind at each building turns counterclockwise around the eye, 20 degrees in toward it; push on the water = storm's wind x share by how straight it blows in off the water (1 within ~45 degrees of straight in, ~0.2 along the shore, 0 out to sea); seaward side from the Natural Earth coastline (land on the left) | inflow angle ~20 degrees is the usual surface value in hurricane boundary-layer studies; the onshore shares are our rounding, not fit to a survey. Replaces "right side of the track" |
+| Helene replay: water and wind | NOAA CO-OPS gauge 8727520, 6-minute verified water level (peak 10.84 ft NAVD88, Sep 27 04:42 UTC), tide predictions, wind (gust 84 mph) | `scripts/build_helene_replay.py` -> `landfall/history/helene_replay.json` |
+| Helene replay: track | NHC best track AL092024 (HURDAT2), landfall 03:10 UTC Sep 27 at 140 mph | already in `hurricane_tracks.json` |
+| Helene replay: buildings | 771 buildings rated after the storm (DesignSafe PRJ-6245, overall damage 0-6; damaged = 2+, badly = 4+), ground and first-floor heights | the survey gives the end state only; the replay shows damage when the gauge tops the building's floor (or at the strongest gust if never), which is our assumption. Ground below the highest normal tide (1.46 ft) counts as wet only above that tide |
+
 ## Fixed in this check
 
 1. **Buildings with no year built were treated as old.** The survey calibration and the water damage
