@@ -868,7 +868,7 @@ function sqPanel() {
         </div>`
       : "";
     return `<div class="sqcard${k === sqShown ? " on" : ""}" data-sq="${esc(k)}" role="button" tabindex="0" title="Zoom to this square">
-      ${head(k, `${N.toLocaleString()} buildings`)}${tiles}${facts}${ifRow(sq)}</div>`;
+      ${head(k, `${N.toLocaleString()} buildings`)}${tiles}${facts}</div>`;
   };
   // what if they were built differently: the switches that can change this disaster, and per square
   // the change they make (the server's totals for each mix of switches, as a difference from as built)
@@ -922,7 +922,10 @@ function sqPanel() {
   const wiBlock = wiOn.length
     ? `<div class="whatif"><h5>What if they were built differently?</h5>
         <div class="chips" role="group" aria-label="What if">${wiOn.map((w) => `<button type="button" data-wi="${esc(w.id)}" class="${sqWhatIf.has(w.id) ? "on" : ""}" aria-pressed="${sqWhatIf.has(w.id)}" title="${esc(w.means)}">${esc(w.label)}</button>`).join("")}</div>
-        <p class="gnote">${wiPicked.length ? `Every building with ${listOf(wiPicked.map((w) => esc(w.label.charAt(0).toLowerCase() + w.label.slice(1)).replace("today's", "today&#39;s")))}. The new numbers are under each square.` : "Turn on a change to see how it moves the numbers for every building in the square."}</p>
+        <p class="gnote">${wiPicked.length ? `Every building with ${listOf(wiPicked.map((w) => esc(w.label.charAt(0).toLowerCase() + w.label.slice(1)).replace("today's", "today&#39;s")))}, compared with how they are built now:` : "Turn on a change to see how it moves the numbers for every building in the square."}</p>
+        ${wiPicked.length ? sqs.map(([k, sq]) => (sqs.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : "") + ifRow(sq)).join("") : ""}
+        ${wiPicked.some((w) => w.id === "raised") ? `<p class="gnote">Higher floors mostly keep water out of the living space and cut repair costs. In the Helene and Ian surveys, the walls and foundations of raised houses were damaged about as often as others at the same water depth, so "likely damaged" moves little.</p>` : ""}
+        ${wiPicked.some((w) => w.id === "hip" || w.id === "metal") && !wiPicked.some((w) => w.id === "shutters" || w.id === "code") ? `<p class="gnote">Hip and metal roofs lower the chance of roof damage. The surveys found no clear effect on bad damage, so that number stays the same.</p>` : ""}
         <details class="more"><summary>What these mean and where the numbers come from</summary>${wiOn.map((w) => `<p class="gnote"><b>${esc(w.label)}</b>: ${esc(w.means)}. From ${esc(w.source)}.</p>`).join("")}</details>
       </div>`
     : "";
