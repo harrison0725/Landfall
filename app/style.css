@@ -354,3 +354,4 @@ details.more summary { font-size: 0.74rem; color: var(--muted); cursor: pointer;
 .subsec.wi .tile .sub{color:#2a9d8f}
 .occrow { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 6px 0 2px; font-size: 0.78rem; }
 .occrow span b { font-size: 0.95rem; margin-right: 2px; }
+.taddr { font-size: 0.8rem; color: var(--muted, #667); margin: -2px 0 4px; }

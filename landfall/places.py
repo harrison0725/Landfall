@@ -57,6 +57,7 @@ def search(q: str) -> list[dict]:
             dict(
                 label=r.get("display_name", ""),
                 short=f"{street}, {town}" if street and addr.get("house_number") else town,
+                cc=addr.get("country_code", ""),
                 address=bool(addr.get("house_number") or r.get("addresstype") in ("building", "house", "place")),
                 lat=float(r["lat"]),
                 lon=float(r["lon"]),

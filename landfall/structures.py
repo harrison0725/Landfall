@@ -42,6 +42,8 @@ Mapillary has any) say how a building is built.
 
 from __future__ import annotations
 
+import time
+
 import json
 import math
 from pathlib import Path
@@ -133,9 +135,16 @@ def _query(bbox: tuple[float, float, float, float], timeout: float = 60) -> list
 
     w, s, e, n = bbox
     ring = f"{w},{s},{e},{s},{e},{n},{w},{n},{w},{s}"
-    r = requests.get(NSI, params={"bbox": ring}, timeout=timeout)
-    r.raise_for_status()
-    return [f["properties"] for f in r.json().get("features", [])]
+    for attempt in range(3):  # the inventory's server drops connections now and then
+        try:
+            r = requests.get(NSI, params={"bbox": ring}, timeout=timeout)
+            r.raise_for_status()
+            return [f["properties"] for f in r.json().get("features", [])]
+        except requests.ConnectionError:
+            if attempt == 2:
+                raise
+            time.sleep(2 * (attempt + 1))
+    return []
 
 
 def _inside(lon: float, lat: float, ring: list[list[float]]) -> bool:

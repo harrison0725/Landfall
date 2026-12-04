@@ -200,7 +200,7 @@ async function loadAround() {
     if (old) map.removeLayer(old);
   }
   const month = new Date(a.captured + "T00:00:00Z").toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
-  aroundNote = `Where the storm photos end: satellite photo from ${month}` + (date ? (a.after ? ", after the disaster" : ", from before the disaster") : "");
+  aroundNote = date ? `Where the storm photos end: satellite photo from ${month}` + (a.after ? ", after the disaster" : ", from before the disaster") : `Satellite photo from ${month}`;
   $("around-note").textContent = aroundNote;
   applyLayer();
 }
@@ -780,6 +780,7 @@ function buildingCard(p) {
   const fact = (k, v, src, why) => (v ? `<div class="tfact"><span>${k}</span><b>${esc(String(v))}${src ? ` <em>· ${esc(src)}</em>` : ""}${why ? `<small>${esc(why)}</small>` : ""}</b></div>` : "");
   return `<div class="tcard">
     <div class="ttitle">${esc(title)}${stories ? ` · ${stories}` : ""}</div>
+    ${p.address ? `<div class="taddr">${esc(p.address)}</div>` : ""}
     <div class="tsub">If ${cat ? `a ${esc(cat.label)} ${esc(type.name.toLowerCase().replace(/ \(.*\)/, ""))}` : "this disaster"} hits</div>
     ${odds}
     <div class="tsub">About this building</div>
@@ -868,7 +869,7 @@ function sqPanel() {
         </div>`
       : "";
     return `<div class="sqcard${k === sqShown ? " on" : ""}" data-sq="${esc(k)}" role="button" tabindex="0" title="Zoom to this square">
-      ${head(k, `${N.toLocaleString()} buildings`)}${tiles}${facts}${ifRow(sq)}</div>`;
+      ${head(k, `${N.toLocaleString()} buildings`)}${tiles}${facts}</div>`;
   };
   // what if they were built differently: the switches that can change this disaster, and per square
   // the change they make (the server's totals for each mix of switches, as a difference from as built)
@@ -922,7 +923,10 @@ function sqPanel() {
   const wiBlock = wiOn.length
     ? `<div class="whatif"><h5>What if they were built differently?</h5>
         <div class="chips" role="group" aria-label="What if">${wiOn.map((w) => `<button type="button" data-wi="${esc(w.id)}" class="${sqWhatIf.has(w.id) ? "on" : ""}" aria-pressed="${sqWhatIf.has(w.id)}" title="${esc(w.means)}">${esc(w.label)}</button>`).join("")}</div>
-        <p class="gnote">${wiPicked.length ? `Every building with ${listOf(wiPicked.map((w) => esc(w.label.charAt(0).toLowerCase() + w.label.slice(1)).replace("today's", "today&#39;s")))}. The new numbers are under each square.` : "Turn on a change to see how it moves the numbers for every building in the square."}</p>
+        <p class="gnote">${wiPicked.length ? `Every building with ${listOf(wiPicked.map((w) => esc(w.label.charAt(0).toLowerCase() + w.label.slice(1)).replace("today's", "today&#39;s")))}, compared with how they are built now:` : "Turn on a change to see how it moves the numbers for every building in the square."}</p>
+        ${wiPicked.length ? sqs.map(([k, sq]) => (sqs.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : "") + ifRow(sq)).join("") : ""}
+        ${wiPicked.some((w) => w.id === "raised") ? `<p class="gnote">Higher floors mostly keep water out of the living space and cut repair costs. In the Helene and Ian surveys, the walls and foundations of raised houses were damaged about as often as others at the same water depth, so "likely damaged" moves little.</p>` : ""}
+        ${wiPicked.some((w) => w.id === "hip" || w.id === "metal") && !wiPicked.some((w) => w.id === "shutters" || w.id === "code") ? `<p class="gnote">Hip and metal roofs lower the chance of roof damage. The surveys found no clear effect on bad damage, so that number stays the same.</p>` : ""}
         <details class="more"><summary>What these mean and where the numbers come from</summary>${wiOn.map((w) => `<p class="gnote"><b>${esc(w.label)}</b>: ${esc(w.means)}. From ${esc(w.source)}.</p>`).join("")}</details>
       </div>`
     : "";
@@ -1573,7 +1577,7 @@ async function send(e) {
   const text = $("input").value.trim();
   if (!text || state.busy) return;
   if (state.box && !state.upload && (!$("storm").value || $("storm").value === EVENT)) {
-    add(div("msg error", "Which disaster is this? Search for it or pick it from the Disaster menu, then press Send again."));
+    add(div("msg error", "A box checks damage in photos taken after a disaster, so it needs one from the Disaster menu. To see how these buildings would hold up before anything happens, turn on the 1-mile grid and click a square instead."));
     if (state.cell) { state.cell.pending = false; state.cell.estimate = false; }  // or the next Send would carry the square too
     return;
   }
@@ -1879,7 +1883,7 @@ async function boot() {
       list.innerHTML =
         hits.map((s) => `<li tabindex="0" data-storm="${esc(s.key)}">${esc(s.name)}<small>Disaster · ${esc(s.where)}, ${year(s)}</small></li>`).join("") +
         rows
-          .map((p, i) => `<li tabindex="0" data-i="${i}">${esc(p.short || p.label)}<small>${p.disasters.length ? esc(p.disasters.map(name).join(", ")) : "no disaster photos here yet"}</small></li>`)
+          .map((p, i) => `<li tabindex="0" data-i="${i}">${esc(p.short || p.label)}<small>${p.disasters.length ? esc(p.disasters.map(name).join(", ")) : "Place · see how its buildings would hold up"}</small></li>`)
           .join("") +
         (tail ? `<li class="note">${tail}</li>` : "");
       list.querySelectorAll("li[tabindex]").forEach((li) => {
@@ -1893,7 +1897,7 @@ async function boot() {
           // the selected year's disaster if it has one here, else the newest
           const y = $("year").value;
           const key = p.disasters.find((k) => !y || year(storms.find((x) => x.key === k)) === y) || p.disasters[0];
-          location.search = withYear(`?fit=${p.bbox.map((v) => v.toFixed(4)).join(",")}&place=${encodeURIComponent(p.short || q)}` + (key ? `&storm=${encodeURIComponent(key)}` : ""));
+          location.search = withYear(`?fit=${p.bbox.map((v) => v.toFixed(4)).join(",")}&place=${encodeURIComponent(p.short || q)}` + (key ? `&storm=${encodeURIComponent(key)}` : "") + (p.cc ? `&cc=${encodeURIComponent(p.cc)}` : ""));
         };
         li.addEventListener("click", go);
         li.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); });
@@ -1950,8 +1954,11 @@ async function boot() {
     agentMessage(
       s
         ? `Here's ${place}, with photos from after ${/^(Hurricane|Cyclone|Typhoon)/.test(s.name) ? "" : "the "}${s.name} (${year(s)}). Zoom in and draw a box around the buildings you want checked.`
-        : `Here's ${place}. None of the disasters Landfall covers has photos here yet, so there's nothing to compare. Try another place, or pick a disaster from the menu.`
+        : params.get("cc") && params.get("cc") !== "us"
+        ? `Here's ${place}. Landfall can only estimate damage before a disaster in the United States for now, because that's where it has a record of every building (when and how it was built). It also has no after-disaster photos here. Try a US town or address.`
+        : `Here's ${place}. Click any square on the 1-mile grid to see how its buildings would hold up if a hurricane, tornado, earthquake, flood or wildfire hit. No disaster or photos needed. (Landfall has no after-disaster photos here, so drawing a box to check real damage won't work.)`
     );
+    if (!s && !gridOn && (params.get("cc") || "us") === "us") { userTurned = true; setGrid(true); }
   } else {
     agentMessage("Search for a place or pick a disaster, then draw a box on the map, and I'll show how badly each building in it was damaged.");
   }
