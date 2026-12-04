@@ -646,7 +646,7 @@ function groupColor(v) {
 // what a building is used for, from the structure inventory's occupancy code
 const USE = { RES1: "House", RES2: "Manufactured home", RES3: "Apartment building", RES4: "Hotel", RES5: "Group housing", RES6: "Nursing home", COM: "Business", IND: "Industrial building", AGR: "Farm building", REL: "Church", GOV: "Government building", EDU: "School" };
 function useOf(p) {
-  const o = (p.occupancy || "").toUpperCase();
+  const o = (p.occtype || "").toUpperCase();
   return USE[o.slice(0, 4)] || USE[o.slice(0, 3)] || "Building";
 }
 // plain-language meanings of the terms on the map, for people who don't know them
@@ -732,9 +732,10 @@ function blockCard(b) {
     <p class="tnote">A block is about a quarter mile on each side. Switch to "Each building" to see every building.</p>
   </div>`;
 }
-const OCC_LABEL = { owner: "Owner lives here", rental: "Vacation rental", other: "Second home or rental", vacant: "Possibly vacant" };
+const OCC_LABEL = { owner: "Owner lives here", apartments: "Apartment building", rental: "Vacation rental", other: "Second home or rental", vacant: "Possibly vacant" };
 const OCC_MEANS = {
   owner: "The owner claims it as their main home (homestead exemption on the tax roll).",
+  apartments: "Renters live here year-round: the tax roll lists it as apartments (multi-family).",
   rental: "Licensed by the state as a vacation rental: kept up for guests, often empty between stays.",
   other: "Not the owner's main home and not a licensed vacation rental: a second home, a long-term rental, or empty.",
   vacant: "Not the owner's main home, not a licensed rental, and the street photo shows neglect or no signs of use.",
@@ -790,7 +791,7 @@ function buildingCard(p) {
     ${fact("Foundation", p.foundation || "unknown", "", meaning("foundation", p.foundation))}
     ${fact("Around it", p.green, "", meaning("green", p.green))}
     ${fact("Flood zone", p.flood_zone && p.flood_zone !== "NaN" ? p.flood_zone : "", "", meaning("zone", p.flood_zone))}
-    ${p.occupancy ? fact("Who uses it", OCC_LABEL[p.occupancy], p.occupancy === "rental" ? "state license" : p.occupancy === "owner" ? "tax roll" : "tax roll + photo", OCC_MEANS[p.occupancy]) : ""}
+    ${p.occupancy ? fact("Who uses it", OCC_LABEL[p.occupancy] + (p.occupancy === "apartments" && p.res_units > 1 ? ` · ${p.res_units.toLocaleString()} units` : ""), p.occupancy === "rental" ? "state license" : p.occupancy === "owner" || p.occupancy === "apartments" ? (p.homestead == null ? "structure inventory" : "tax roll") : "tax roll + photo", OCC_MEANS[p.occupancy]) : ""}
     ${upkeepFacts(p, fact)}
     <p class="tnote">Walls, foundation and flood zone from the national structure inventory; green around it from today's satellite photo.${p.upkeep ? ` Upkeep is the AI's read of a street photo from ${monthYear(p.upkeep.photo_date)}.` : ""}</p>
   </div>`;
@@ -912,8 +913,8 @@ function sqPanel() {
         ? `${u.buildings_read.toLocaleString()} of ${N.toLocaleString()} buildings read${when}: <b>${u.run_down.toLocaleString()}</b> look run-down${u.looks_vacant ? `, <b>${u.looks_vacant.toLocaleString()}</b> look vacant` : ""}.`
         : `No building here has been read yet.`;
       const oc = u.occupancy || {};
-      const homes = ["owner", "rental", "other", "vacant"].reduce((t, x) => t + (oc[x] || 0), 0);
-      const occ = homes ? `<div class="occrow">${["owner", "rental", "other", "vacant"].map((x) => `<span title="${esc(OCC_MEANS[x])}"><b>${(oc[x] || 0).toLocaleString()}</b> ${esc(OCC_LABEL[x].toLowerCase())}</span>`).join("")}</div>` : "";
+      const homes = ["owner", "apartments", "rental", "other", "vacant"].reduce((t, x) => t + (oc[x] || 0), 0);
+      const occ = homes ? `<div class="occrow">${["owner", "apartments", "rental", "other", "vacant"].map((x) => `<span title="${esc(OCC_MEANS[x])}"><b>${(oc[x] || 0).toLocaleString()}</b> ${esc(OCC_LABEL[x].toLowerCase())}</span>`).join("")}</div>` : "";
       return `${occ}<p class="gnote">${sqs.length > 1 ? `<b>${esc(k)}</b>: ` : ""}${said}${tried}</p>${more ? `<button type="button" class="linkish" data-upkeep="${esc(k)}">${u.buildings_read ? "Read more buildings" : "Read upkeep from street photos"}</button>` : ""}`;
     }).join("");
     if (!rows) return "";

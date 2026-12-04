@@ -72,7 +72,7 @@ def bbox_of(ring: list[list[float]]) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-PARCEL_FIELDS = "ACT_YR_BLT,JV_HMSTD,DOR_UC,PHY_ADDR1,PHY_CITY"
+PARCEL_FIELDS = "ACT_YR_BLT,JV_HMSTD,DOR_UC,PHY_ADDR1,PHY_CITY,NO_RES_UNT"
 
 
 def parcels_fl(bbox: tuple[float, float, float, float]) -> list[tuple[list, int, dict]]:
@@ -94,7 +94,7 @@ def parcels_fl(bbox: tuple[float, float, float, float]) -> list[tuple[list, int,
             g, a = f.get("geometry") or {}, f.get("properties") or {}
             y = a.get("ACT_YR_BLT")
             facts = {"homestead": (a.get("JV_HMSTD") or 0) > 0, "land_use": (a.get("DOR_UC") or "").strip(),
-                     "address": (a.get("PHY_ADDR1") or "").strip(), "city": (a.get("PHY_CITY") or "").strip()}
+                     "address": (a.get("PHY_ADDR1") or "").strip(), "city": (a.get("PHY_CITY") or "").strip(), "res_units": int(a.get("NO_RES_UNT") or 0)}
             rings = [g["coordinates"][0]] if g.get("type") == "Polygon" else [p[0] for p in g.get("coordinates", [])] if g.get("type") == "MultiPolygon" else []
             for ring in rings:
                 out.append((ring, int(y), facts))
@@ -209,12 +209,12 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
             "material": MATERIAL.get(p.get("bldgtype")),
             "foundation": FOUNDATION.get(p.get("found_type")),
             "stories": p.get("num_story"),
-            "occupancy": p.get("occtype"),
+            "occtype": p.get("occtype"),  # the structure inventory's use code (RES1 house, RES3 apartments...)
             "flood_zone": p.get("firmzone"),
             # what it would cost to rebuild the structure (not the land or contents), national structure inventory
             "value": round(p["val_struct"]) if p.get("val_struct") else None,
             # who uses it (landfall/occupancy.py); the address is only used to look up rental licenses
-            **({"homestead": facts["homestead"], "land_use": facts["land_use"], "_addr": facts["address"], "_city": facts["city"]} if facts else {}),
+            **({"homestead": facts["homestead"], "land_use": facts["land_use"], "res_units": facts["res_units"], "_addr": facts["address"], "_city": facts["city"]} if facts else {}),
             **({"_units": len(cu), "_hmst_units": sum(cu)} if facts and (cu := condo.get(f"{facts['city'].upper()}|{norm(facts['address'])}")) else {}),
         })
     for r, g in zip(rows, green_at([(r["lon"], r["lat"]) for r in rows])):
@@ -367,9 +367,9 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
         "looks_vacant": sum(1 for r in rows if (r.get("upkeep") or {}).get("looks_vacant") == "yes"),
         "photo_dates": sorted({r["upkeep"]["photo_date"][:7] for r in read if r["upkeep"].get("photo_date")}),
         "just_read": new_reads,
-        "occupancy": {k: sum(1 for r in rows if r.get("occupancy") == k) for k in ("owner", "rental", "other", "vacant")},
+        "occupancy": {k: sum(1 for r in rows if r.get("occupancy") == k) for k in ("owner", "apartments", "rental", "other", "vacant")},
         "occupancy_labels": __import__("landfall.occupancy", fromlist=["LABELS"]).LABELS,
-        "occupancy_means": "Florida only, from today's records: homestead exemption (tax roll), state vacation-rental licenses (DBPR) and the street-photo upkeep read. "
+        "occupancy_means": "Florida only, from today's records: homestead exemption and multi-family land use with unit counts (tax roll), state vacation-rental licenses (DBPR) and the street-photo upkeep read. "
                            "Long-term rentals have no public list, so they count as second home or rental.",
         "occupancy_unknown": sum(1 for r in rows if r.get("occupancy") is None),
         "means": "AI read of street photos (Mapillary): neglect points 0-4 from overgrowth, roof wear, wall wear, sagging and yard junk. "

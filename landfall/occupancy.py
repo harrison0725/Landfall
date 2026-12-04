@@ -14,8 +14,12 @@ free official records get most of the way in Florida:
 * Street-photo upkeep (landfall/upkeep.py): a non-homestead, unlicensed home
   that looks run-down or empty is "possibly vacant".
 
-Long-term rentals have no public registry, so they share a label with second
-homes. In Cedar Key after Helene, homes labelled possibly vacant were badly
+* Apartments (tax-roll land use 003 multi-family 10+ units, 008 two to nine
+  units not owner-lived, or shops with apartments above, with the roll's unit
+  count; the structure inventory's RES3 elsewhere): renters' year-round homes.
+
+Long-term rentals in houses and condos have no public registry, so they share a
+label with second homes. In Cedar Key after Helene, homes labelled possibly vacant were badly
 damaged six times as often as homes the owner lives in (33% vs 5%), with a
 similar share in the surge zone (eval/vacancy_check.md). Both the homestead
 list and the license list are today's, not the year of a past storm.
@@ -38,16 +42,20 @@ RENTAL_TYPES = {"2006", "2007"}  # resort condominium, resort dwelling: vacation
 CACHE = Path(os.environ.get("LANDFALL_DATA", "data")) / "cache" / "dbpr"
 MAX_AGE_S = 7 * 24 * 3600
 RESIDENTIAL = {f"00{i}" for i in range(1, 10)}  # DOR land use codes 001-009
+MULTI_FAMILY = {"003", "008"}  # 10 or more units; 2 to 9 units
+MIXED_USE = {"011", "012"}  # stores, or stores and offices, often with apartments above
 _lock = threading.Lock()
 
 LABELS = {
     "owner": "Owner lives here",
+    "apartments": "Apartment building",
     "rental": "Vacation rental",
     "other": "Second home or rental",
     "vacant": "Possibly vacant",
 }
 MEANS = {
     "owner": "The owner claims it as their main home (homestead exemption on the tax roll).",
+    "apartments": "Renters live here year-round: the tax roll lists it as apartments (multi-family) with its number of units.",
     "rental": "Licensed by the state as a vacation rental, so it's kept up for guests but often empty between stays.",
     "other": "Not the owner's main home and not a licensed vacation rental: a second home, a long-term rental, or empty.",
     "vacant": "Not the owner's main home, not a licensed rental, and the street photo shows neglect or no signs of use.",
@@ -163,10 +171,19 @@ def mark(rows: list[dict]) -> None:
 
 
 def label(r: dict) -> str | None:
-    """owner / rental / other / vacant, or None when it isn't a home or
-    there's no tax-roll record for it."""
-    if r.get("homestead") is None or r.get("land_use") not in RESIDENTIAL:
-        return None
+    """owner / apartments / rental / other / vacant, or None when it isn't a
+    home or there's no tax-roll record for it."""
+    lu, units = r.get("land_use"), r.get("res_units") or 0
+    occtype = (r.get("occtype") or "").upper()
+    if r.get("homestead") is None:
+        # no Florida tax roll: the structure inventory still knows apartment buildings
+        return "apartments" if occtype.startswith("RES3") else None
+    # apartments: a whole building of renters' year-round homes, never "second home" or
+    # "vacant" from one street photo. Duplexes to 9 units the owner lives in stay "owner".
+    if lu == "003" or (lu in MIXED_USE and units >= 2) or (lu == "008" and not r["homestead"] and not r.get("vacation_rental")):
+        return "apartments"
+    if lu not in RESIDENTIAL:
+        return "apartments" if occtype.startswith("RES3") and lu != "004" else None
     if r.get("vacation_rental"):
         return "rental"
     if r["homestead"]:
