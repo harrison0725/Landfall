@@ -389,7 +389,7 @@ def terrain(rings: list[list[list[float]]]) -> dict:
 
     xs = [x for r in rings for x, _y in r]
     ys = [y for r in rings for _x, y in r]
-    pad = 0.002
+    pad = 0.012  # about 1 km past the squares, so the water reads as a flood and not a box
     w, s, e, n = min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
     key = tuple(round(v, 4) for v in (w, s, e, n))
     if key in _DEM:

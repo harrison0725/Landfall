@@ -256,7 +256,7 @@ async function loadSquare(sq) {
     const r = await fetch("/api/sim/buildings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: sq.label, polygons: sq.polygons }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.detail || "couldn't list the buildings");
-    sq.points = d.points.map(([x, y, yr]) => [+x.toFixed(5), +y.toFixed(5), yr || null]);
+    sq.points = d.points.map(([x, y, yr, st]) => [+x.toFixed(5), +y.toFixed(5), yr || null, st || null]);
     sq.count = d.buildings;
   } catch (e) { sq.error = e.message; }
   sq.loading = false;
@@ -303,10 +303,38 @@ function squaresAlongPath() {
     add.sort((x, y) => far(x) - far(y));
     add.splice(4);  // the closest few: shaking and water are strongest there
   }
-  const room = SIM_MAX_SQUARES - sim.squares.length;
-  add.slice(0, room).forEach((f) => toggleSquare(f));
-  if (!add.length) sim.error = `No squares on screen ${moves ? "along the path" : "near it"}. Zoom out a little so the grid shows, or tap squares yourself.`;
-  else if (add.length > room) sim.error = `The path crosses ${add.length} squares; the first ${room} are picked (up to ${SIM_MAX_SQUARES} at a time).`;
+  if (!add.length) { sim.error = `No squares on screen ${moves ? "along the path" : "near it"}. Zoom out a little so the grid shows, or tap squares yourself.`; render(); return; }
+  pickWithBuildings(add);
+}
+// check the squares in order and keep the first ones that have buildings: a path drawn in from
+// the sea crosses many squares of open water first (those answer quickly, with nothing in them)
+async function pickWithBuildings(cands) {
+  const job = { total: Math.min(cands.length, 80), checked: 0, empty: 0 };
+  sim.finding = job; sim.error = null; sim.pickNote = null; render();
+  const queue = cands.slice(0, 80);
+  const worker = async () => {
+    while (queue.length && sim.finding === job && sim.squares.length < SIM_MAX_SQUARES) {
+      const f = queue.shift();
+      if (sim.squares.some((s) => s.label === f.label)) { job.checked++; continue; }
+      let d = null;
+      try {
+        const r = await fetch("/api/sim/buildings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: f.label, polygons: f.polygons }) });
+        d = r.ok ? await r.json() : null;
+      } catch (e) { d = null; }
+      job.checked++;
+      if (sim.finding !== job) return;
+      if (d && d.buildings > 0 && sim.squares.length < SIM_MAX_SQUARES) {
+        sim.squares.push({ label: f.label, polygons: f.polygons, count: d.buildings, skip: new Set(), points: d.points.map(([x, y, yr, st]) => [+x.toFixed(5), +y.toFixed(5), yr || null, st || null]) });
+        clearResult(); drawSquares();
+      } else if (d) job.empty++;
+      render();
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  if (sim.finding !== job) return;
+  sim.finding = null;
+  if (!sim.squares.length) sim.error = `None of the ${job.checked} squares ${SIM_KIND[sim.kind].moves ? "along the path" : "near it"} has buildings on record (it's water or empty land there). Draw it over a town, or tap squares in a town yourself.`;
+  else if (job.empty) sim.pickNote = `Picked ${sim.squares.length} square${sim.squares.length === 1 ? "" : "s"} with buildings; skipped ${job.empty} with none (water or empty land).`;
   render();
 }
 
@@ -378,7 +406,7 @@ function render() {
   const k = sim.kind;
   const counted = sim.squares.reduce((t, s) => t + (s.count ? s.count - s.skip.size : 0), 0);
   const need = k && SIM_KIND[k].moves ? 2 : 1;
-  const ready = k && sim.path.length >= need && sim.squares.length && sim.squares.every((s) => s.count != null || s.error);
+  const ready = k && !sim.finding && sim.path.length >= need && sim.squares.length && sim.squares.every((s) => s.count != null || s.error);
   simPanel.innerHTML = `<div class="ghead"><b>Make your own disaster</b><button type="button" class="linkish simmini" id="sim-mini" aria-expanded="${!sim.mini}">${sim.mini ? "Show panel" : "Show map"}</button><button type="button" class="close" id="sim-close" aria-label="Close">×</button></div>
     <div class="simstep"><h4><span>1</span>Pick a disaster</h4>
       <div class="simkinds" role="group" aria-label="Disaster">${Object.entries(SIM_KIND).map(([id, d]) => `<button type="button" data-kind="${id}" class="${id === k ? "on" : ""}" aria-pressed="${id === k}">${d.name}</button>`).join("")}</div>
@@ -391,12 +419,15 @@ function render() {
       ${kindSettings()}</div>
     <div class="simstep"><h4><span>3</span>Pick the buildings to test</h4>
       <p class="hint">${sim.mode === "squares" ? "Tap squares on the 1-mile grid. Tap a building's dot to leave it out; tap a picked square again to remove it." : "Switch to “Tap picks squares” above, or let the path pick them."}</p>
-      ${sim.path.length ? `<button type="button" class="tool" id="sim-along">Pick the squares ${SIM_KIND[k].moves ? "along the path" : "nearest to it"}</button>` : ""}
+      ${sim.finding ? `<p class="simsum" role="status">Finding squares with buildings… checked ${sim.finding.checked} of ${sim.finding.total}${sim.finding.empty ? `, ${sim.finding.empty} empty so far` : ""}.</p>` : ""}
+      ${sim.path.length && !sim.finding ? `<button type="button" class="tool" id="sim-along">Pick the squares ${SIM_KIND[k].moves ? "along the path" : "nearest to it"}</button>` : ""}
+      ${sim.pickNote ? `<p class="hint">${esc(sim.pickNote)}</p>` : ""}
       ${sim.squares.length ? `<ul class="simpicked">${sim.squares.map((s, i) => `<li><b>${esc(s.label)}</b><span>${s.loading ? "finding buildings…" : s.error ? esc(s.error) : `${(s.count - s.skip.size).toLocaleString()} buildings${s.skip.size ? ` (${s.skip.size} left out)` : ""}`}</span><button type="button" class="linkish" data-unpick="${i}" aria-label="Remove ${esc(s.label)}">Remove</button></li>`).join("")}</ul>` : ""}
       ${builtBlock()}
       ${timeBlock()}</div>
     <div class="simstep"><button type="button" class="send simgo" id="sim-run" ${ready && !sim.running && counted ? "" : "disabled"}>${sim.running ? "Running…" : `Run the ${SIM_KIND[k].name.toLowerCase()}${counted ? ` on ${counted.toLocaleString()} buildings` : ""}`}</button>
-      ${!ready && !sim.running ? `<p class="hint">${sim.path.length < need ? (need === 2 ? "Needs at least two path points." : "Needs a spot on the map.") : !sim.squares.length ? "Needs at least one square of buildings." : "Waiting for the buildings in your squares…"}</p>` : ""}</div>` : ""}
+      ${ready && !counted && !sim.running ? `<p class="simerr">The squares you picked have no buildings on record (water or empty land). Remove them and pick squares in a town.</p>` : ""}
+      ${!ready && !sim.running ? `<p class="hint">${sim.finding ? "Finding squares with buildings first…" : sim.path.length < need ? (need === 2 ? "Needs at least two path points." : "Needs a spot on the map.") : !sim.squares.length ? "Needs at least one square of buildings." : "Waiting for the buildings in your squares…"}</p>` : ""}</div>` : ""}
     ${sim.error ? `<p class="simerr" role="alert">${esc(sim.error)}</p>` : ""}
     ${resultBlock()}`;
   wire();
@@ -406,7 +437,7 @@ function wire() {
   $("sim-mini").addEventListener("click", () => { sim.mini = !sim.mini; simPanel.classList.toggle("mini", sim.mini); render(); });
   simPanel.querySelectorAll("[data-kind]").forEach((b) => b.addEventListener("click", () => {
     if (sim.kind === b.dataset.kind) return;
-    sim.kind = b.dataset.kind; sim.path = []; sim.sel = 0; sim.mode = "path"; sim.error = null;
+    sim.kind = b.dataset.kind; sim.path = []; sim.sel = 0; sim.mode = "path"; sim.error = null; sim.finding = null;
     clearResult(); drawPath(); render();
   }));
   simPanel.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
@@ -431,7 +462,7 @@ function wire() {
   live("sp-reach", (v) => { sim.reach = v; }, () => `${sim.reach} miles`);
   const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
   on("sim-undo", () => { sim.path.pop(); sim.sel = Math.max(0, sim.path.length - 1); changed(); });
-  on("sim-clearpath", () => { sim.path = []; sim.sel = 0; changed(); });
+  on("sim-clearpath", () => { sim.path = []; sim.sel = 0; sim.finding = null; changed(); });
   on("sim-along", () => { if (!gridOn) { setGrid(true); setTimeout(squaresAlongPath, 1200); } else squaresAlongPath(); });
   on("sim-run", () => runSim());
   on("sim-play", () => (simPlay ? stopPlay(true) : play()));
