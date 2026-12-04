@@ -232,3 +232,29 @@ def test_what_if_and_2050_in_the_simulation(monkeypatch):
     assert hot["expected_damaged"] >= base["expected_damaged"] and hot["rise_ft"] > 0
     q = simulate.run({**body, "kind": "earthquake", "what_if": ["hip"], "climate_2050": True})
     assert "as_built" not in q  # neither applies to an earthquake
+
+
+def test_one_building_moment_by_moment_ends_where_the_run_does(town):
+    path = [{"lon": -83.3, "lat": 28.7, "mph": 150}, {"lon": -83.035, "lat": 29.135, "mph": 140}, {"lon": -82.9, "lat": 29.5, "mph": 100}]
+    body = {"kind": "hurricane", "path": path, "squares": _sq()}
+    r = simulate.run(body)
+    for p in r["points"]:
+        st = simulate.building_story({**body, "building": {"square": 0, "lon": p["lon"], "lat": p["lat"]}})
+        s = st["steps"]
+        assert st["unit"] == "hours" and 10 < len(s) <= simulate.STORY_STEPS + 2
+        assert [x["t"] for x in s] == sorted(x["t"] for x in s)
+        assert all(a["damaged"] <= b["damaged"] for a, b in zip(s, s[1:]))  # damage done stays done
+        assert max(x["gust_mph"] for x in s) == pytest.approx(p["hit"]["gust_mph"], abs=2)
+        assert s[-1]["damaged"] == pytest.approx(p["chance_damaged"], abs=0.02)
+        assert s[0]["damaged"] < s[-1]["damaged"]
+
+
+def test_one_building_in_a_tornado(town):
+    path = [{"lon": -83.04, "lat": 29.12, "mph": 190, "width_yd": 200}, {"lon": -83.04, "lat": 29.15, "mph": 190, "width_yd": 200}]
+    body = {"kind": "tornado", "path": path, "squares": _sq()}
+    r = simulate.run(body)
+    p = next(q for q in r["points"] if not q["hit"].get("outside"))
+    st = simulate.building_story({**body, "building": {"square": 0, "lon": p["lon"], "lat": p["lat"]}})
+    assert st["steps"][0]["damaged"] == 0 and st["steps"][-1]["damaged"] == pytest.approx(p["chance_damaged"], abs=0.02)
+    with pytest.raises(ValueError):
+        simulate.building_story({**body, "building": {"square": 0, "lon": -80.0, "lat": 29.0}})

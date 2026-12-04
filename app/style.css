@@ -505,3 +505,39 @@ body.hel-open #legend, body.hel-open .around-note { display: none; }
 .simswitch span { font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
 .simswitch.on { border-color: var(--accent); background: var(--soft); box-shadow: inset 0 0 0 1px var(--accent); }
 .simswitch.on b::before { content: "✓ "; color: var(--accent); }
+/* one building, moment by moment (tap a dot in a disaster's result) */
+.simpin { position: absolute; left: 12px; top: 150px; z-index: 610; width: min(320px, calc(100% - 410px)); max-height: calc(100% - 300px); overflow: auto; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px 12px; font-size: 0.8rem; display: grid; gap: 8px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.22); }
+.simpin[hidden] { display: none; }
+.simpin .ghead { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.simpin .ghead b { font-size: 0.95rem; flex: 1; }
+.simpin .close { position: static; }
+.simpin .hint, .simpin .gnote { margin: 0; color: var(--muted); font-size: 0.74rem; line-height: 1.35; }
+.simpin-when { margin: 0; font-weight: 600; font-size: 0.82rem; }
+.simpin .pts { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 6px; margin-bottom: 4px; }
+.simpin .pt { border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; display: grid; }
+.simpin .pt span { font-size: 0.68rem; color: var(--muted); }
+.simpin .pt b { font-size: 0.92rem; }
+.simpin .pt small { font-size: 0.64rem; color: var(--muted); }
+.simpinchart { width: 100%; height: auto; display: block; overflow: visible; }
+.simpinchart .cl { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.simpinchart .cl.wind { stroke: #c1121f; }
+.simpinchart .cl.water { stroke: #1f6fbf; }
+.simpinchart .cl.bad { stroke: #7a1030; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.simpinchart .ca { fill: #f4a261; opacity: 0.55; }
+.simpinchart .cz { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.simpinchart .cc { stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.simpinchart .ck { font-size: 9px; fill: #c1121f; font-family: inherit; }
+.simpinchart .ck .cw { fill: #1f6fbf; }
+.simpinchart g:last-of-type .ck { fill: #b35c00; }
+.simpinchart .ck .cb { fill: #7a1030; }
+.simpin input[type="range"] { width: 100%; margin: 0; }
+.simpin-end { font-size: 0.76rem; }
+@media (max-width: 860px) {
+  /* on a phone the building takes the disaster panel's place at the bottom, so the map stays in view */
+  .simpin { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 52%; z-index: 1300; gap: 6px; padding: 8px 10px 10px; }
+  .simpin > .hint:not(.simpin-facts) { display: none; }
+  body.sim-pinned .simpanel { display: none; }
+  body.sim-pinned .map-tools { display: none; }
+}
+.simpin .trow { grid-template-columns: 100px 1fr 52px; }
+.simpin .ghead { position: sticky; top: -10px; background: var(--panel); z-index: 1; padding-top: 2px; }

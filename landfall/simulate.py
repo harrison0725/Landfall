@@ -186,7 +186,7 @@ def onshore_share(on: np.ndarray) -> np.ndarray:
     return np.clip((on + 0.2) / 0.9, 0.0, 1.0)
 
 
-def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray):
+def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray, series: dict | None = None):
     """Peak gust at each building (mph), the storm's strongest wind (kt)
     while near the coast and close enough to push water at it, and the
     hour of the peak gust; plus the sampled track for the replay."""
@@ -232,6 +232,11 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
         pk = v.argmax(1)
         peak[i0:i0 + 200] = pk
         gust[i0:i0 + 200] = v[np.arange(len(pk)), pk] * MPH_PER_KT * climate.GUST * climate.LAND
+        if series is not None and i0 == 0:  # the first building, step by step (for one building's story)
+            series["hour"] = s / max(forward_mph, 1e-6)
+            series["gust"] = v[0] * MPH_PER_KT * climate.GUST * climate.LAND
+            series["miles"] = r[0] / nm
+            series["push"] = np.zeros(len(s))
         if SURGE_BY_DIRECTION:
             # wind at the building: around the eye counterclockwise, turned in toward it
             rr = np.maximum(r, 1e-6)
@@ -242,11 +247,15 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
             push = np.where(pushes, kt[None, :] * onshore_share(on), 0.0)
             pk2 = push.argmax(1)
             surge_kt[i0:i0 + 200] = push[np.arange(len(pk2)), pk2]
+            if series is not None and i0 == 0:
+                series["push"] = push[0]
             onshore[i0:i0 + 200] = np.where(push.max(1) > 0, on[np.arange(len(pk2)), pk2], np.nan)
         else:
             right = (hx[None, :] * ey - hy[None, :] * ex) < 0
             pushes = ((r <= rm) | (right & (r <= climate.SURGE_REACH_NM))) & near_coast[None, :] & (kt[None, :] >= 34)
             surge_kt[i0:i0 + 200] = np.where(pushes, kt[None, :], 0).max(1)
+            if series is not None and i0 == 0:
+                series["push"] = np.where(pushes, kt[None, :], 0)[0]
     hours = s[peak] / max(forward_mph, 1e-6)
     # how far out the storm's own winds reach, from the same wind profile as above (for drawing its size)
     vm = np.maximum(kt - 0.5 * vt, 0.0)
@@ -518,6 +527,28 @@ def square_all(rings: list[list[list[float]]]) -> dict:
     return {"state": first["state"], "buildings": rows, "site": first.get("site") or {}}
 
 
+def _as_tested(req: dict, g: dict, keep: list[dict]) -> list[dict]:
+    """The buildings as the user's test has them: built in the year they picked
+    and with the changes they switched on."""
+    kind = req["kind"]
+    if req["built_year"]:
+        from .structures import code_era
+
+        y = req["built_year"]
+        keep = [{**b, "year_built": y, "year_source": "your pick", "real_year_built": b.get("year_built"),
+                 "code_era": code_era(y, g["state"], "hurricane" if kind == "tornado" else kind)} for b in keep]
+    if req["what_if"]:
+        from .structures import code_era
+
+        sets = {}
+        for w in hazards.WHAT_IF:
+            if w["id"] in req["what_if"]:
+                sets.update(w["set"])
+        keep = [{**b, **sets, **({"real_year_built": b.get("real_year_built", b.get("year_built")), "year_source": "built to today's code",
+                                  "code_era": code_era(sets["year_built"], g["state"], "hurricane")} if "year_built" in sets else {})} for b in keep]
+    return keep
+
+
 def run(body: dict) -> dict:
     req = clean(body)
     kind, path = req["kind"], req["path"]
@@ -528,22 +559,7 @@ def run(body: dict) -> dict:
     states = []
     for k, g in enumerate(got):
         skip = req["squares"][k]["skip"]  # buildings the user took out of the test
-        keep = [b for b in g["buildings"] if (round(b["lon"], 5), round(b["lat"], 5)) not in skip]
-        if req["built_year"]:
-            from .structures import code_era
-
-            y = req["built_year"]
-            keep = [{**b, "year_built": y, "year_source": "your pick", "real_year_built": b.get("year_built"),
-                     "code_era": code_era(y, g["state"], "hurricane" if kind == "tornado" else kind)} for b in keep]
-        if req["what_if"]:
-            from .structures import code_era
-
-            sets = {}
-            for w in hazards.WHAT_IF:
-                if w["id"] in req["what_if"]:
-                    sets.update(w["set"])
-            keep = [{**b, **sets, **({"real_year_built": b.get("real_year_built", b.get("year_built")), "year_source": "built to today's code",
-                                      "code_era": code_era(sets["year_built"], g["state"], "hurricane")} if "year_built" in sets else {})} for b in keep]
+        keep = _as_tested(req, g, [b for b in g["buildings"] if (round(b["lon"], 5), round(b["lat"], 5)) not in skip])
         rows += keep
         square_of += [k] * len(keep)
         states.append(g["state"])
@@ -1054,3 +1070,102 @@ def _safe_cell(i: int, j: int):
     except Exception as e:  # noqa: BLE001
         log.warning("structure inventory cell %s,%s failed: %s", i, j, e)
         return None
+
+
+# ------------------------------------------------------------------ one building, moment by moment
+
+STORY_STEPS = 120
+
+
+def _thin(n: int) -> np.ndarray:
+    return np.unique(np.linspace(0, n - 1, min(n, STORY_STEPS)).round().astype(int))
+
+
+def building_story(body: dict) -> dict:
+    """One building through the disaster, moment by moment: the wind (and, for a
+    hurricane, the water) at it, how far the storm is, and its chance of damage so
+    far, from the same model as the run. The chance so far uses the strongest wind
+    and deepest water it has had up to then, since damage done stays done."""
+    req = clean(body)
+    want = body.get("building") or {}
+    try:
+        k = int(want.get("square", -1))
+        blon, blat = float(want["lon"]), float(want["lat"])
+    except (TypeError, ValueError, KeyError) as e:
+        raise ValueError("building needs square, lon and lat") from e
+    if not 0 <= k < len(req["squares"]):
+        raise ValueError("no such square")
+    kind, path = req["kind"], req["path"]
+    g = square_all(req["squares"][k]["rings"])
+    blds = _as_tested(req, g, g["buildings"])
+    if not blds:
+        raise ValueError("no buildings in that square")
+    b = min(blds, key=lambda x: (x["lon"] - blon) ** 2 + (x["lat"] - blat) ** 2)
+    if abs(b["lon"] - blon) > 2e-4 or abs(b["lat"] - blat) > 2e-4:
+        raise ValueError("that building isn't in the square")
+    state = g["state"]
+    steps: list[dict] = []
+    if kind == "hurricane":
+        rise_ft = 0.0
+        if req["climate_2050"]:
+            sl = climate.sea_level_2050(b["lon"], b["lat"])
+            rise_ft = sl["med"] * (2050 - hazards.NOW_YEAR) / (2050 - 1992)
+            path = [{**p, "mph": p["mph"] * climate.WIND_2050[1]} for p in path]
+        ser: dict = {}
+        hurricane_field(path, req["forward_mph"], req["size"], np.array([b["lon"]]), np.array([b["lat"]]), series=ser)
+        lv = climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0
+        d1 = (b.get("surge") or (0,))[0]
+        top_g = top_d = 0.0
+        memo: dict = {}
+        gust_all, push_all = ser["gust"], ser["push"]
+        keep = set(_thin(len(gust_all)).tolist()) | {int(gust_all.argmax()), int(push_all.argmax())}
+        for i in range(len(gust_all)):
+            gi = float(gust_all[i])
+            h = climate.surge_level(float(push_all[i]), lv)
+            if rise_ft and h > 0:
+                h += rise_ft
+            depth = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
+            top_g, top_d = max(top_g, gi), max(top_d, depth)
+            if i not in keep:
+                continue
+            key = (round(top_g / 2) * 2, top_d)
+            if key not in memo:
+                memo[key] = hazards.hurricane(key[0], top_d, b, state) if key[0] >= 30 or top_d else (0.0, 0.0, 0.0, 0.0)
+            dmg, bad, _loss, wet = memo[key]
+            steps.append({"t": round(float(ser["hour"][i]), 2), "gust_mph": round(gi), "water_ft": depth, "miles": round(float(ser["miles"][i]), 1),
+                          "damaged": round(float(dmg), 3), "severe": round(float(min(bad, dmg)), 3), "water_inside": round(float(wet), 3)})
+        unit = "hours"
+    elif kind == "tornado":
+        lat0 = b["lat"]
+        sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)
+        seglen = np.hypot(np.diff(sx), np.diff(sy)) if len(sx) > 1 else np.zeros(0)
+        total = float(seglen.sum())
+        n = int(min(2000, max(60, total / 0.01)))  # every ~50 ft
+        s_ = np.linspace(0, total, n)
+        if len(sx) > 1:
+            cum = np.concatenate([[0], np.cumsum(seglen)])
+            seg = np.clip(np.searchsorted(cum, s_, side="right") - 1, 0, len(seglen) - 1)
+            t = (s_ - cum[seg]) / np.maximum(seglen[seg], 1e-9)
+            cx, cy = sx[seg] + t * np.diff(sx)[seg], sy[seg] + t * np.diff(sy)[seg]
+        else:
+            seg, t = np.zeros(n, int), np.zeros(n)
+            cx, cy = np.full(n, sx[0]), np.full(n, sy[0])
+        mph = _at([p["mph"] for p in path], seg, t)
+        half = _at([p["width_yd"] for p in path], seg, t) / 1760 / 2
+        bx, by = _xy([b["lon"]], [b["lat"]], lat0)
+        dist = np.hypot(cx - bx[0], cy - by[0])
+        gust = np.array([tornado_gust(float(m), float(d / max(hw, 1e-6))) for m, d, hw in zip(mph, dist, half)])
+        keep = set(_thin(n).tolist()) | {int(gust.argmax())}
+        top = 0.0
+        for i in range(n):
+            top = max(top, float(gust[i]))
+            if i not in keep:
+                continue
+            g_ = round(top)
+            dmg, bad = hazards.tornado(g_, b) if g_ > 0 else (0.0, 0.0)
+            steps.append({"t": round(float(s_[i] / TORNADO_MPH * 60), 2), "gust_mph": round(float(gust[i])), "miles": round(float(dist[i]), 2),
+                          "damaged": round(float(dmg), 3), "severe": round(float(min(bad, dmg)), 3)})
+        unit = "minutes"
+    else:
+        raise ValueError("moment by moment is for hurricanes and tornadoes; earthquakes and floods hit all at once")
+    return {"kind": kind, "unit": unit, "steps": steps, "lon": b["lon"], "lat": b["lat"]}
