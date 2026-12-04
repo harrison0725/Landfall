@@ -181,3 +181,54 @@ def test_hurricane_track_has_its_size():
     assert last["r74_mi"] < first["r74_mi"]  # weaker storm, smaller hurricane-force area
     big = simulate.hurricane_field(path, 14, "large", np.array([-83.03]), np.array([29.14]))[3][0]
     assert big["r74_mi"] > first["r74_mi"]
+
+
+def test_range_squares_cover_the_storms_reach_not_just_its_line():
+    path = [{"lon": -84.8, "lat": 27.6, "mph": 150}, {"lon": -83.03, "lat": 29.14, "mph": 140}, {"lon": -82.6, "lat": 30.3, "mph": 95}]
+    d = simulate.range_squares({"kind": "hurricane", "path": path, "forward_mph": 14, "size": "average"})
+    reach = max(d["reach_mi"])
+    assert 40 < reach < 80
+    miles = [q["miles"] for q in d["squares"]]
+    assert all(m <= reach + 1 for m in miles)
+    first = miles[:24]
+    assert min(first) < 5 and max(first) > reach / 2  # the first squares tried span the range
+    weak = simulate.range_squares({"kind": "hurricane", "path": [{**p, "mph": 60} for p in path]})
+    assert weak["squares"] == [] and max(weak["reach_mi"]) == 0  # never hurricane force
+    t = simulate.range_squares({"kind": "tornado", "path": [{"lon": -83.055, "lat": 29.128, "mph": 150, "width_yd": 400}, {"lon": -83.02, "lat": 29.146, "mph": 150, "width_yd": 400}]})
+    assert t["squares"] and all(q["miles"] <= 1 for q in t["squares"])
+
+
+def test_range_pick_counts_buildings_per_cell(monkeypatch):
+    # one structure-inventory call per 0.1-degree cell, squares in order, stops at the number wanted
+    calls = []
+
+    def fake_query(box, timeout=60):
+        calls.append(box)
+        w, s, e, n = box
+        # a building in the middle of every cell's south-west square mile only
+        return [{"x": w + 0.02 + 0.008, "y": s + 0.02 + 0.007}]
+
+    monkeypatch.setattr("landfall.structures._query", fake_query)
+    simulate._cell_points.cache_clear()
+    path = [{"lon": -84.8, "lat": 27.6, "mph": 150}, {"lon": -83.03, "lat": 29.14, "mph": 140}, {"lon": -82.6, "lat": 30.3, "mph": 95}]
+    d = simulate.range_squares({"kind": "hurricane", "path": path, "forward_mph": 14, "pick": 5})
+    assert 0 < len(d["squares"]) <= 5 and all(q["count"] == 1 for q in d["squares"])
+    assert len(calls) <= d["checked"]  # far fewer calls than squares checked
+    assert "box" not in d["squares"][0]
+    simulate._cell_points.cache_clear()
+
+
+def test_what_if_and_2050_in_the_simulation(monkeypatch):
+    rows = [{"lon": -83.035, "lat": 29.138, "year_built": 1970, "code_era": "x", "material": "wood", "foundation": "slab", "stories": 1,
+             "flood_zone": "AE", "value": 200000, "v_ult": 150.0, "seismic": None, "green": "lawn or grass", "surge": [6, 9, 12, 15, 18]}] * 5
+    monkeypatch.setattr(simulate, "square_all", lambda rings: {"state": "FL", "buildings": [dict(r) for r in rows], "site": {"surge_checked": True}})
+    x, y = -83.0353, 29.1379
+    ring = [[x - 0.008, y - 0.007], [x + 0.008, y - 0.007], [x + 0.008, y + 0.007], [x - 0.008, y + 0.007], [x - 0.008, y - 0.007]]
+    body = {"kind": "hurricane", "path": [{"lon": -84.0, "lat": 28.4, "mph": 130}, {"lon": -82.6, "lat": 30.3, "mph": 90}], "squares": [{"label": "a", "polygons": [ring]}]}
+    base = simulate.run(body)
+    strong = simulate.run({**body, "what_if": ["hip", "metal", "shutters", "code"]})
+    assert strong["expected_damaged"] < base["expected_damaged"] and strong["as_built"]["expected_damaged"] == base["expected_damaged"]
+    hot = simulate.run({**body, "climate_2050": True})
+    assert hot["expected_damaged"] >= base["expected_damaged"] and hot["rise_ft"] > 0
+    q = simulate.run({**body, "kind": "earthquake", "what_if": ["hip"], "climate_2050": True})
+    assert "as_built" not in q  # neither applies to an earthquake

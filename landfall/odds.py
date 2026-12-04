@@ -180,12 +180,31 @@ def green_at(points: list[tuple[float, float]], z: int = GREEN_ZOOM) -> list[str
 
 def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
     """Every building in a square with its history: year, era, material,
-    foundation, stories, green, and where each fact came from."""
+    foundation, stories, green, and where each fact came from.
+
+    The lookups after the structure inventory (tax roll, green, design wind, seismic level,
+    the coast, surge maps) don't need each other, so they run at the same time."""
+    from . import hazards
+
     bbox = bbox_of(ring)
     nsi = [p for p in _query(bbox, timeout=90) if _inside(p["x"], p["y"], ring)]
     states = [STATE_FIPS.get(str(p.get("cbfips", ""))[:2]) for p in nsi]
     state = max(set(states), key=states.count) if states else None
-    parcels = parcels_fl(bbox) if state == "FL" else []
+    pts = [(round(p["x"], 6), round(p["y"], 6)) for p in nsi]
+    cx, cy = (bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        f_parcels = pool.submit(parcels_fl, bbox) if state == "FL" else None
+        f_green = pool.submit(green_at, pts)
+        f_place = pool.submit(hazards.site, bbox)
+        f_wind = pool.submit(hazards.design_wind, round(cx, 3), round(cy, 3)) if nsi else None
+        f_seis = pool.submit(hazards.seismic_level, round(cx, 2), round(cy, 2)) if nsi and state else None
+        place = f_place.result()
+        f_bands = pool.submit(hazards.surge_bands, bbox, pts) if nsi and place["surge_checked"] else None
+        parcels = f_parcels.result() if f_parcels else []
+        greens = f_green.result()
+        v = f_wind.result() if f_wind else None
+        seismic = f_seis.result() if f_seis else None
+        bands = f_bands.result() if f_bands else None
     # condo units stack on one footprint with one street address: count them per address
     from .occupancy import norm
 
@@ -217,20 +236,14 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
             **({"homestead": facts["homestead"], "land_use": facts["land_use"], "res_units": facts["res_units"], "_addr": facts["address"], "_city": facts["city"]} if facts else {}),
             **({"_units": len(cu), "_hmst_units": sum(cu)} if facts and (cu := condo.get(f"{facts['city'].upper()}|{norm(facts['address'])}")) else {}),
         })
-    for r, g in zip(rows, green_at([(r["lon"], r["lat"]) for r in rows])):
+    for r, g in zip(rows, greens):
         r["green"] = g
-    from . import hazards
-
-    v = hazards.design_wind(round((bbox[0] + bbox[2]) / 2, 3), round((bbox[1] + bbox[3]) / 2, 3)) if rows else None
-    place = hazards.site(bbox)
     if v is None and rows and place["coast_miles"] > hazards.INLAND_DESIGN_MI:
         v = hazards.INLAND_DESIGN_MPH  # ASCE's service down, far inland: the code's speed for the US interior
-    seismic = hazards.seismic_level(round((bbox[0] + bbox[2]) / 2, 2), round((bbox[1] + bbox[3]) / 2, 2)) if rows and state else None
     for r in rows:
         r["v_ult"] = v  # ASCE 7 design wind speed at the square's center
         r["seismic"] = seismic  # ASCE 7 seismic design category there (USGS), for the Hazus design level
     if rows and place["surge_checked"]:
-        bands = hazards.surge_bands(bbox, [(r["lon"], r["lat"]) for r in rows])
         place["surge_map_read"] = bands is not None  # without the live map, the 160 m depth data alone
         cats = list(hazards.SURGE_LAYERS)
         for k, r in enumerate(rows):
