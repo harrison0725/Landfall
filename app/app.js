@@ -200,7 +200,7 @@ async function loadAround() {
     if (old) map.removeLayer(old);
   }
   const month = new Date(a.captured + "T00:00:00Z").toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
-  aroundNote = `Where the storm photos end: satellite photo from ${month}` + (date ? (a.after ? ", after the disaster" : ", from before the disaster") : "");
+  aroundNote = date ? `Where the storm photos end: satellite photo from ${month}` + (a.after ? ", after the disaster" : ", from before the disaster") : `Satellite photo from ${month}`;
   $("around-note").textContent = aroundNote;
   applyLayer();
 }
@@ -1577,7 +1577,7 @@ async function send(e) {
   const text = $("input").value.trim();
   if (!text || state.busy) return;
   if (state.box && !state.upload && (!$("storm").value || $("storm").value === EVENT)) {
-    add(div("msg error", "Which disaster is this? Search for it or pick it from the Disaster menu, then press Send again."));
+    add(div("msg error", "A box checks damage in photos taken after a disaster, so it needs one from the Disaster menu. To see how these buildings would hold up before anything happens, turn on the 1-mile grid and click a square instead."));
     if (state.cell) { state.cell.pending = false; state.cell.estimate = false; }  // or the next Send would carry the square too
     return;
   }
@@ -1883,7 +1883,7 @@ async function boot() {
       list.innerHTML =
         hits.map((s) => `<li tabindex="0" data-storm="${esc(s.key)}">${esc(s.name)}<small>Disaster · ${esc(s.where)}, ${year(s)}</small></li>`).join("") +
         rows
-          .map((p, i) => `<li tabindex="0" data-i="${i}">${esc(p.short || p.label)}<small>${p.disasters.length ? esc(p.disasters.map(name).join(", ")) : "no disaster photos here yet"}</small></li>`)
+          .map((p, i) => `<li tabindex="0" data-i="${i}">${esc(p.short || p.label)}<small>${p.disasters.length ? esc(p.disasters.map(name).join(", ")) : "Place · see how its buildings would hold up"}</small></li>`)
           .join("") +
         (tail ? `<li class="note">${tail}</li>` : "");
       list.querySelectorAll("li[tabindex]").forEach((li) => {
@@ -1897,7 +1897,7 @@ async function boot() {
           // the selected year's disaster if it has one here, else the newest
           const y = $("year").value;
           const key = p.disasters.find((k) => !y || year(storms.find((x) => x.key === k)) === y) || p.disasters[0];
-          location.search = withYear(`?fit=${p.bbox.map((v) => v.toFixed(4)).join(",")}&place=${encodeURIComponent(p.short || q)}` + (key ? `&storm=${encodeURIComponent(key)}` : ""));
+          location.search = withYear(`?fit=${p.bbox.map((v) => v.toFixed(4)).join(",")}&place=${encodeURIComponent(p.short || q)}` + (key ? `&storm=${encodeURIComponent(key)}` : "") + (p.cc ? `&cc=${encodeURIComponent(p.cc)}` : ""));
         };
         li.addEventListener("click", go);
         li.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); });
@@ -1954,8 +1954,11 @@ async function boot() {
     agentMessage(
       s
         ? `Here's ${place}, with photos from after ${/^(Hurricane|Cyclone|Typhoon)/.test(s.name) ? "" : "the "}${s.name} (${year(s)}). Zoom in and draw a box around the buildings you want checked.`
-        : `Here's ${place}. None of the disasters Landfall covers has photos here yet, so there's nothing to compare. Try another place, or pick a disaster from the menu.`
+        : params.get("cc") && params.get("cc") !== "us"
+        ? `Here's ${place}. Landfall can only estimate damage before a disaster in the United States for now, because that's where it has a record of every building (when and how it was built). It also has no after-disaster photos here. Try a US town or address.`
+        : `Here's ${place}. Click any square on the 1-mile grid to see how its buildings would hold up if a hurricane, tornado, earthquake, flood or wildfire hit. No disaster or photos needed. (Landfall has no after-disaster photos here, so drawing a box to check real damage won't work.)`
     );
+    if (!s && !gridOn && (params.get("cc") || "us") === "us") { userTurned = true; setGrid(true); }
   } else {
     agentMessage("Search for a place or pick a disaster, then draw a box on the map, and I'll show how badly each building in it was damaged.");
   }
