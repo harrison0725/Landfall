@@ -435,8 +435,9 @@ def places(q: str) -> list[dict]:
         while not rows and len(parts) > 1:
             parts = parts[1:]
             rows = search(", ".join(parts))[:5]
-    except Exception:
-        raise HTTPException(502, "place search is not answering; try again in a moment")
+    except Exception as e:  # noqa: BLE001
+        log.warning("place search failed for %r: %s", q, e)
+        raise HTTPException(502, "place search is not answering; try again in a moment") from e
     for r in rows:
         r["disasters"] = disasters_at(r["lon"], r["lat"], r["bbox"], ROOT / "cache")
     return rows
