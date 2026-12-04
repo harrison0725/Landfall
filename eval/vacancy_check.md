@@ -51,3 +51,23 @@ Tax roll, homes: homestead 15% damaged vs 34% not homestead; owner mails to Ceda
 * The AI reads were spot-checked by eye on a handful of buildings only (boarded mobile home, Island Hotel
   shuttered for Idalia, store open for business). No human-labelled sample yet.
 * One town, one storm, 416 buildings.
+
+## Who uses each home (added Dec 4, 2026)
+
+Free official records, matched by street address (`landfall/occupancy.py`): homestead exemption on the tax roll
+(owner lives there) and Florida DBPR vacation-rental licenses (public lodging extracts, license types 2006/2007;
+138 licenses in Cedar Key, 46 of 51 addresses matched to the roll). A home that is neither and looks run-down or
+vacant in the 2023 photo is "possibly vacant". Long-term rentals have no public list. Zillow was considered: it
+has no public API (Bridge access is for MLS members and brokers) and its terms forbid automated use.
+
+Cedar Key homes (survey PRJ-6245, overall DS):
+
+| Label | homes | damaged (DS2+) | badly damaged (DS4+) | in VE zone |
+| --- | ---: | ---: | ---: | ---: |
+| Owner lives here | 262 | 20% | 5% | 23% |
+| Vacation rental | 52 | 27% | 12% | 27% |
+| Second home or rental (photo kept up) | 117 | 26% | 9% | 27% |
+| Possibly vacant | 64 | 45% | 33% | 23% |
+| Not homestead, no usable photo | 154 | 25% | 9% | 40% |
+
+Caution: both lists are today's (2026), after the storm; a wrecked house can lose its homestead or license.

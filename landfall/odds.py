@@ -72,8 +72,12 @@ def bbox_of(ring: list[list[float]]) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def parcels_fl(bbox: tuple[float, float, float, float]) -> list[tuple[list, int]]:
-    """Florida parcels in a box with their year built: [(ring, year)]."""
+PARCEL_FIELDS = "ACT_YR_BLT,JV_HMSTD,DOR_UC,PHY_ADDR1,PHY_CITY"
+
+
+def parcels_fl(bbox: tuple[float, float, float, float]) -> list[tuple[list, int, dict]]:
+    """Florida parcels in a box with their year built and tax-roll facts:
+    [(ring, year, {homestead, land_use, address, city})]."""
     import requests
 
     from .cost import CADASTRAL
@@ -82,15 +86,18 @@ def parcels_fl(bbox: tuple[float, float, float, float]) -> list[tuple[list, int]
     while True:
         r = requests.get(CADASTRAL, params=dict(
             geometry=",".join(map(str, bbox)), geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
-            spatialRel="esriSpatialRelIntersects", outFields="ACT_YR_BLT", where="ACT_YR_BLT>0", returnGeometry="true",
+            spatialRel="esriSpatialRelIntersects", outFields=PARCEL_FIELDS, where="ACT_YR_BLT>0", returnGeometry="true",
             geometryPrecision=6, resultOffset=offset, resultRecordCount=2000, f="geojson"), timeout=120)
         r.raise_for_status()
         feats = r.json().get("features", [])
         for f in feats:
-            g, y = f.get("geometry") or {}, (f.get("properties") or {}).get("ACT_YR_BLT")
+            g, a = f.get("geometry") or {}, f.get("properties") or {}
+            y = a.get("ACT_YR_BLT")
+            facts = {"homestead": (a.get("JV_HMSTD") or 0) > 0, "land_use": (a.get("DOR_UC") or "").strip(),
+                     "address": (a.get("PHY_ADDR1") or "").strip(), "city": (a.get("PHY_CITY") or "").strip()}
             rings = [g["coordinates"][0]] if g.get("type") == "Polygon" else [p[0] for p in g.get("coordinates", [])] if g.get("type") == "MultiPolygon" else []
             for ring in rings:
-                out.append((ring, int(y)))
+                out.append((ring, int(y), facts))
         if len(feats) < 2000 or offset > 20000:
             break
         offset += len(feats)
@@ -179,12 +186,19 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
     states = [STATE_FIPS.get(str(p.get("cbfips", ""))[:2]) for p in nsi]
     state = max(set(states), key=states.count) if states else None
     parcels = parcels_fl(bbox) if state == "FL" else []
+    # condo units stack on one footprint with one street address: count them per address
+    from .occupancy import norm
+
+    condo: dict[str, list[bool]] = {}
+    for _ring, _y, f in parcels:
+        if f["land_use"] == "004" and f["address"]:
+            condo.setdefault(f"{f['city'].upper()}|{norm(f['address'])}", []).append(f["homestead"])
     rows = []
     for p in nsi:
-        year, year_src = None, None
-        for pring, y in parcels:
+        year, year_src, facts = None, None, None
+        for pring, y, f in parcels:
             if _inside(p["x"], p["y"], pring):
-                year, year_src = y, "county tax roll"
+                year, year_src, facts = y, "county tax roll", f
                 break
         if year is None and p.get("med_yr_blt"):
             year, year_src = int(p["med_yr_blt"]), "structure inventory (median year for the block)"
@@ -199,6 +213,9 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
             "flood_zone": p.get("firmzone"),
             # what it would cost to rebuild the structure (not the land or contents), national structure inventory
             "value": round(p["val_struct"]) if p.get("val_struct") else None,
+            # who uses it (landfall/occupancy.py); the address is only used to look up rental licenses
+            **({"homestead": facts["homestead"], "land_use": facts["land_use"], "_addr": facts["address"], "_city": facts["city"]} if facts else {}),
+            **({"_units": len(cu), "_hmst_units": sum(cu)} if facts and (cu := condo.get(f"{facts['city'].upper()}|{norm(facts['address'])}")) else {}),
         })
     for r, g in zip(rows, green_at([(r["lon"], r["lat"]) for r in rows])):
         r["green"] = g
@@ -219,9 +236,12 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
         for k, r in enumerate(rows):
             # water above the ground in Category 1..5, whole feet (0: dry)
             r["surge"] = [hazards.surge_depth(c, r["lon"], r["lat"], bands[k][i] if bands else None) for i, c in enumerate(cats)]
-    from . import upkeep
+    from . import occupancy, upkeep
 
+    occupancy.mark(rows)
     upkeep.attach(rows)
+    for r in rows:
+        r["occupancy"] = occupancy.label(r)
     return {"state": state, "buildings": rows, "site": place}
 
 
@@ -333,6 +353,10 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
     new_reads = upkeep.read_square(rows) if read_upkeep and rows else None
     if new_reads:
         upkeep.attach(rows)
+        from . import occupancy
+
+        for r in rows:
+            r["occupancy"] = occupancy.label(r)
     read = [r for r in rows if r.get("upkeep_points") is not None]
     upkeep_info = {
         "buildings_read": len(read),
@@ -343,6 +367,11 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
         "looks_vacant": sum(1 for r in rows if (r.get("upkeep") or {}).get("looks_vacant") == "yes"),
         "photo_dates": sorted({r["upkeep"]["photo_date"][:7] for r in read if r["upkeep"].get("photo_date")}),
         "just_read": new_reads,
+        "occupancy": {k: sum(1 for r in rows if r.get("occupancy") == k) for k in ("owner", "rental", "other", "vacant")},
+        "occupancy_labels": __import__("landfall.occupancy", fromlist=["LABELS"]).LABELS,
+        "occupancy_means": "Florida only, from today's records: homestead exemption (tax roll), state vacation-rental licenses (DBPR) and the street-photo upkeep read. "
+                           "Long-term rentals have no public list, so they count as second home or rental.",
+        "occupancy_unknown": sum(1 for r in rows if r.get("occupancy") is None),
         "means": "AI read of street photos (Mapillary): neglect points 0-4 from overgrowth, roof wear, wall wear, sagging and yard junk. "
                  f"In hurricanes each point above 1 raises the odds of damage {upkeep.ODDS_DAMAGED}x and of bad damage {upkeep.ODDS_SEVERE}x, "
                  "as measured on 404 Cedar Key buildings after Helene; other disasters don't use it yet.",
