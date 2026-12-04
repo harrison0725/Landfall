@@ -916,6 +916,34 @@ def sim_building(body: dict) -> dict:
         raise _sim_error(e) from e
 
 
+@app.get("/api/sim/points")
+def sim_points(w: float, s: float, e: float, n: float) -> dict:
+    """Buildings on record in a box on screen, to tap one."""
+    from . import simulate
+
+    try:
+        return {"points": simulate.points_in(w, s, e, n)}
+    except ValueError as ex:
+        raise HTTPException(400, str(ex)) from ex
+    except Exception as ex:  # noqa: BLE001
+        raise _sim_error(ex) from ex
+
+
+@app.post("/api/sim/one")
+def sim_one(body: dict) -> dict:
+    """One building, picked by a tap: before, after, moment by moment, and built differently."""
+    from . import simulate
+
+    try:
+        return simulate.one_building(body)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
+
+
 @app.post("/api/sim/run")
 def sim_run(body: dict) -> dict:
     from . import simulate

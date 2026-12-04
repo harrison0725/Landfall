@@ -236,6 +236,7 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
             series["hour"] = s / max(forward_mph, 1e-6)
             series["gust"] = v[0] * MPH_PER_KT * climate.GUST * climate.LAND
             series["miles"] = r[0] / nm
+            series["lon"], series["lat"] = clon, clat
             series["push"] = np.zeros(len(s))
         if SURGE_BY_DIRECTION:
             # wind at the building: around the eye counterclockwise, turned in toward it
@@ -261,6 +262,8 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
     vm = np.maximum(kt - 0.5 * vt, 0.0)
     r64 = np.where(vm > 64, np.minimum(rmax_nm * (vm / 64) ** 2, climate.REACH_NM), 0.0) / nm
     r34 = np.where(vm > 34, np.minimum(rmax_nm * (vm / 34) ** 2, climate.REACH_NM), 0.0) / nm
+    if series is not None:
+        series["r74"], series["eye"] = r64, rmax_nm / nm
     k = max(1, steps // 200)
     track = [{"lon": round(float(a), 5), "lat": round(float(b), 5), "mph": round(float(m)), "label": _category(float(m)),
               "hour": round(float(d / max(forward_mph, 1e-6)), 2), "eye_mi": round(float(e), 1), "r74_mi": round(float(h), 1),
@@ -560,6 +563,9 @@ def run(body: dict) -> dict:
     for k, g in enumerate(got):
         skip = req["squares"][k]["skip"]  # buildings the user took out of the test
         keep = _as_tested(req, g, [b for b in g["buildings"] if (round(b["lon"], 5), round(b["lat"], 5)) not in skip])
+        if body.get("_only"):  # one building (by where it is), the rest of its square only setting the scene
+            ox, oy = body["_only"]
+            keep = [b for b in keep if abs(b["lon"] - ox) < 1e-6 and abs(b["lat"] - oy) < 1e-6][:1]
         rows += keep
         square_of += [k] * len(keep)
         states.append(g["state"])
@@ -1133,6 +1139,7 @@ def building_story(body: dict) -> dict:
                 memo[key] = hazards.hurricane(key[0], top_d, b, state) if key[0] >= 30 or top_d else (0.0, 0.0, 0.0, 0.0)
             dmg, bad, _loss, wet = memo[key]
             steps.append({"t": round(float(ser["hour"][i]), 2), "gust_mph": round(gi), "water_ft": depth, "miles": round(float(ser["miles"][i]), 1),
+                          "lon": round(float(ser["lon"][i]), 4), "lat": round(float(ser["lat"][i]), 4), "r74_mi": round(float(ser["r74"][i]), 1), "eye_mi": round(float(ser["eye"][i]), 1),
                           "damaged": round(float(dmg), 3), "severe": round(float(min(bad, dmg)), 3), "water_inside": round(float(wet), 3)})
         unit = "hours"
     elif kind == "tornado":
@@ -1164,8 +1171,94 @@ def building_story(body: dict) -> dict:
             g_ = round(top)
             dmg, bad = hazards.tornado(g_, b) if g_ > 0 else (0.0, 0.0)
             steps.append({"t": round(float(s_[i] / TORNADO_MPH * 60), 2), "gust_mph": round(float(gust[i])), "miles": round(float(dist[i]), 2),
+                          "lon": round(float(cx[i] / (math.cos(math.radians(lat0)) * MI_PER_DEG)), 5), "lat": round(float(cy[i] / MI_PER_DEG), 5),
+                          "half_mi": round(float(half[i]), 3),
                           "damaged": round(float(dmg), 3), "severe": round(float(min(bad, dmg)), 3)})
         unit = "minutes"
     else:
         raise ValueError("moment by moment is for hurricanes and tornadoes; earthquakes and floods hit all at once")
     return {"kind": kind, "unit": unit, "steps": steps, "lon": b["lon"], "lat": b["lat"]}
+
+
+def mile_cell(lon: float, lat: float, lat0: float) -> list[list[float]]:
+    """The square mile around a spot, on the same fixed lines as the squares picked in a storm's range."""
+    d_lat = 1609.344 / 111320
+    d_lon = 1609.344 / (111320 * math.cos(math.radians(round(lat0))))
+    i, j = math.floor(lat / d_lat), math.floor(lon / d_lon)
+    s_, n_, w_, e_ = i * d_lat, (i + 1) * d_lat, j * d_lon, (j + 1) * d_lon
+    return [[w_, s_], [e_, s_], [e_, n_], [w_, n_], [w_, s_]]
+
+
+NEAR_M = 60  # a tap this close to a building picks it
+NEAR_BOX = 0.004  # a building tapped on its own is tested with the buildings in about a quarter mile around it
+
+
+def near_box(lon: float, lat: float) -> list[list[float]]:
+    """About a quarter mile around a spot, on fixed lines (so taps close together share one lookup)."""
+    h = NEAR_BOX / 2
+    cx, cy = round(lon / h) * h, round(lat / h) * h
+    w_, e_, s_, n_ = cx - NEAR_BOX * 0.75, cx + NEAR_BOX * 0.75, cy - NEAR_BOX * 0.75, cy + NEAR_BOX * 0.75
+    return [[w_, s_], [e_, s_], [e_, n_], [w_, n_], [w_, s_]]
+
+
+def points_in(w: float, s: float, e: float, n: float) -> list[list[float]]:
+    """Where the structure inventory has buildings in a box on screen (to tap one)."""
+    from .structures import _query
+
+    if e - w > 0.06 or n - s > 0.06:
+        raise ValueError("zoom in to see the buildings")
+    return [[round(float(p["x"]), 6), round(float(p["y"]), 6)] for p in _query((w, s, e, n), timeout=30)][:6000]
+
+
+def one_building(body: dict) -> dict:
+    """One building in the user's disaster, picked by a tap anywhere: the building as it stands
+    (before), what the disaster does to it (after), moment by moment for a hurricane or tornado,
+    and the same again if it were built differently ("what_if", "built_year"), with the rest of
+    its square mile setting the scene (the local storm surge level) as in a full run."""
+    at = body.get("at") or {}
+    try:
+        lon, lat = float(at["lon"]), float(at["lat"])
+    except (TypeError, ValueError, KeyError) as e:
+        raise ValueError("needs where you tapped: at.lon, at.lat") from e
+    path = body.get("path") or []
+    if not path:
+        raise ValueError("draw the disaster first, then tap a building")
+    lat0 = float(np.mean([float(p["lat"]) for p in path]))
+    sq = body.get("square") or {}
+    polys = sq.get("polygons") or [near_box(lon, lat)]
+    square = {"label": str(sq.get("label") or "the blocks around it")[:80], "polygons": polys}
+    g = square_all(rings_of(square))
+    k = math.cos(math.radians(lat))
+    dist = lambda b: math.hypot((b["lon"] - lon) * k, b["lat"] - lat) * 111320
+    near = min(g["buildings"], key=dist, default=None)
+    if near is None or dist(near) > NEAR_M:
+        raise LookupError("No building on record right there. Tap on a roof (zoom in to see them).")
+    only = [near["lon"], near["lat"]]
+    common = {**body, "squares": [square], "_only": only}
+    common.pop("at", None)
+    common.pop("square", None)
+    common.pop("building", None)
+    base_body = {**common, "what_if": [], "built_year": None}
+    base = run(base_body)
+    changed_body = None
+    if body.get("what_if") or body.get("built_year"):
+        changed_body = common
+    out_changed = run(changed_body) if changed_body else None
+    kind = base["kind"]
+    moving = kind in ("hurricane", "tornado")
+
+    def story(b):
+        if not moving:
+            return None
+        return building_story({**b, "_only": None, "building": {"square": 0, "lon": near["lon"], "lat": near["lat"]}})
+
+    def part(r, b):
+        if not r["points"]:
+            return None
+        p = r["points"][0]
+        return {"point": p, "story": story(b), "reached": _reached(kind, p["hit"])}
+
+    return {"kind": kind, "square": square, "before": {k_: near.get(k_) for k_ in PUBLIC}, "distance_m": round(dist(near)),
+            "after": part(base, base_body), "changed": part(out_changed, changed_body) if out_changed else None,
+            "what_if": list(body.get("what_if") or []), "built_year": body.get("built_year"), "climate_2050": bool(body.get("climate_2050")),
+            "source": base.get("source", "")}

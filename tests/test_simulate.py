@@ -258,3 +258,19 @@ def test_one_building_in_a_tornado(town):
     assert st["steps"][0]["damaged"] == 0 and st["steps"][-1]["damaged"] == pytest.approx(p["chance_damaged"], abs=0.02)
     with pytest.raises(ValueError):
         simulate.building_story({**body, "building": {"square": 0, "lon": -80.0, "lat": 29.0}})
+
+
+def test_one_building_before_after_and_built_differently(town, monkeypatch):
+    monkeypatch.setattr(simulate, "square_all", lambda rings: {"state": "FL", "buildings": [dict(r) for r in town], "site": {"surge_checked": True}})
+    path = [{"lon": -83.3, "lat": 28.7, "mph": 150}, {"lon": -83.035, "lat": 29.135, "mph": 140}, {"lon": -82.9, "lat": 29.5, "mph": 100}]
+    b = town[1]
+    one = simulate.one_building({"kind": "hurricane", "path": path, "at": {"lon": b["lon"] + 0.0002, "lat": b["lat"]}})
+    assert one["before"]["lon"] == b["lon"] and one["changed"] is None
+    after = one["after"]["point"]
+    assert 0 < after["chance_damaged"] <= 1 and one["after"]["story"]["steps"][-1]["damaged"] == pytest.approx(after["chance_damaged"], abs=0.02)
+    # the same building with shutters and a hip roof does better, and only it is tested
+    alt = simulate.one_building({"kind": "hurricane", "path": path, "at": {"lon": b["lon"], "lat": b["lat"]}, "what_if": ["hip", "shutters"]})
+    assert alt["changed"]["point"]["chance_damaged"] < alt["after"]["point"]["chance_damaged"]
+    assert alt["after"]["point"]["chance_damaged"] == pytest.approx(after["chance_damaged"])
+    with pytest.raises(LookupError):
+        simulate.one_building({"kind": "hurricane", "path": path, "at": {"lon": b["lon"] + 0.01, "lat": b["lat"] + 0.01}})
