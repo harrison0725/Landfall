@@ -181,3 +181,18 @@ def test_hurricane_track_has_its_size():
     assert last["r74_mi"] < first["r74_mi"]  # weaker storm, smaller hurricane-force area
     big = simulate.hurricane_field(path, 14, "large", np.array([-83.03]), np.array([29.14]))[3][0]
     assert big["r74_mi"] > first["r74_mi"]
+
+
+def test_range_squares_cover_the_storms_reach_not_just_its_line():
+    path = [{"lon": -84.8, "lat": 27.6, "mph": 150}, {"lon": -83.03, "lat": 29.14, "mph": 140}, {"lon": -82.6, "lat": 30.3, "mph": 95}]
+    d = simulate.range_squares({"kind": "hurricane", "path": path, "forward_mph": 14, "size": "average"})
+    reach = max(d["reach_mi"])
+    assert 40 < reach < 80
+    miles = [q["miles"] for q in d["squares"]]
+    assert all(m <= reach + 1 for m in miles)
+    first = miles[:24]
+    assert min(first) < 5 and max(first) > reach / 2  # the first squares tried span the range
+    weak = simulate.range_squares({"kind": "hurricane", "path": [{**p, "mph": 60} for p in path]})
+    assert weak["squares"] == [] and max(weak["reach_mi"]) == 0  # never hurricane force
+    t = simulate.range_squares({"kind": "tornado", "path": [{"lon": -83.055, "lat": 29.128, "mph": 150, "width_yd": 400}, {"lon": -83.02, "lat": 29.146, "mph": 150, "width_yd": 400}]})
+    assert t["squares"] and all(q["miles"] <= 1 for q in t["squares"])

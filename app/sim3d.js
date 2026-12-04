@@ -132,8 +132,13 @@ function stormLevel() {
   return lv.length ? Math.round(lv[Math.floor(lv.length / 2)] * 2) / 2 : null;
 }
 async function open3d() {
-  const sqs = sim.squares.filter((s) => s.points && s.points.length);
-  if (!sqs.length) { sim.error = "Pick a square with buildings first."; render(); return; }
+  const all = sim.squares.filter((s) => s.points && s.points.length);
+  if (!all.length) { sim.error = "Pick a square with buildings first."; render(); return; }
+  // squares spread across a storm's range can be miles apart: show the town with the most
+  // buildings and the squares within a few miles of it, so the ground stays sharp
+  const mid = (s) => { const r = s.polygons.flat(); return [r.reduce((t, q) => t + q[1], 0) / r.length, r.reduce((t, q) => t + q[0], 0) / r.length]; };
+  const main = all.reduce((a, b) => (b.points.length > a.points.length ? b : a));
+  const sqs = all.filter((s) => map.distance(mid(s), mid(main)) <= 4 * 1609);
   box3d.hidden = false;
   document.body.classList.add("sim3d-open");
   $("sim3d-card").innerHTML = `<p class="simsum">Getting ground heights from USGS lidar… about 15 seconds.</p><button type="button" class="tool" id="sim3d-close">Back to map</button>`;

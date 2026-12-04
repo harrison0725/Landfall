@@ -871,6 +871,17 @@ def sim_terrain(body: dict) -> dict:
         raise _sim_error(e) from e
 
 
+@app.post("/api/sim/range")
+def sim_range(body: dict) -> dict:
+    """Square miles of land within a hurricane's (or tornado's) damaging range, in the order to look for buildings."""
+    from . import simulate
+
+    try:
+        return simulate.range_squares(body)
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
+
+
 @app.post("/api/sim/predict")
 def sim_predict(body: dict) -> dict:
     """Predicted strength at each point of a drawn path, from its starting strength."""
