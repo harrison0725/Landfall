@@ -517,7 +517,7 @@ def square_all(rings: list[list[list[float]]]) -> dict:
 def run(body: dict) -> dict:
     req = clean(body)
     kind, path = req["kind"], req["path"]
-    with ThreadPoolExecutor(max_workers=min(4, len(req["squares"]))) as pool:
+    with ThreadPoolExecutor(max_workers=min(8, len(req["squares"]))) as pool:
         got = list(pool.map(lambda sq: square_all(sq["rings"]), req["squares"]))
     rows: list[dict] = []
     square_of: list[int] = []
@@ -963,6 +963,64 @@ def range_squares(body: dict, limit: int = 300) -> dict:
         s_, n_ = float(ii[k] * d_lat), float((ii[k] + 1) * d_lat)
         w_, e_ = float(jj[k] * d_lon), float((jj[k] + 1) * d_lon)
         out["squares"].append({"label": f"the square mile at {(s_ + n_) / 2:.4f}, {(w_ + e_) / 2:.4f}",
-                               "miles": round(float(d[k]), 1),
+                               "miles": round(float(d[k]), 1), "box": (w_, s_, e_, n_),
                                "polygons": [[[w_, s_], [e_, s_], [e_, n_], [w_, n_], [w_, s_]]]})
+    pick = int(body.get("pick") or 0)
+    if pick > 0:
+        out["squares"], out["checked"] = _with_buildings(out["squares"], min(pick, MAX_SQUARES))
+    for q in out["squares"]:
+        q.pop("box", None)
     return out
+
+
+CELL_DEG = 0.1  # the structure inventory is asked about this much of the map at a time when picking squares
+
+
+@lru_cache(maxsize=512)
+def _cell_points(i: int, j: int) -> tuple[tuple[float, float], ...]:
+    """Where the structure inventory has buildings in one cell (with a little extra round
+    it, so a square on the cell's edge is counted whole)."""
+    from .structures import _query
+
+    pad = 0.02
+    box = (j * CELL_DEG - pad, i * CELL_DEG - pad, (j + 1) * CELL_DEG + pad, (i + 1) * CELL_DEG + pad)
+    return tuple((float(p["x"]), float(p["y"])) for p in _query(box, timeout=60))
+
+
+def _with_buildings(squares: list[dict], want: int) -> tuple[list[dict], int]:
+    """The first `want` squares, in order, that have buildings on record: one structure
+    inventory call per 0.1-degree cell (many squares each) instead of one per square, a
+    few cells at a time. Each square found gets "count"."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def cell_of(q):
+        w, s, e, n = q["box"]
+        return (math.floor((s + n) / 2 / CELL_DEG), math.floor((w + e) / 2 / CELL_DEG))
+
+    found, pos, checked = [], 0, 0
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        while pos < len(squares) and len(found) < want:
+            chunk = squares[pos:pos + 40]
+            pos += len(chunk)
+            cells = list(dict.fromkeys(cell_of(q) for q in chunk))
+            got = dict(zip(cells, pool.map(lambda c: _safe_cell(*c), cells)))
+            for q in chunk:
+                pts = got.get(cell_of(q))
+                if pts is None:
+                    continue  # the inventory didn't answer for this cell
+                checked += 1
+                w, s, e, n = q["box"]
+                c = sum(1 for x, y in pts if w <= x < e and s <= y < n)
+                if c:
+                    found.append({**q, "count": c})
+                    if len(found) >= want:
+                        break
+    return found, checked
+
+
+def _safe_cell(i: int, j: int):
+    try:
+        return _cell_points(i, j)
+    except Exception as e:  # noqa: BLE001
+        log.warning("structure inventory cell %s,%s failed: %s", i, j, e)
+        return None

@@ -16,6 +16,7 @@ import io
 import functools
 import json
 import logging
+import sys
 import os
 import threading
 import uuid
@@ -1016,3 +1017,18 @@ def _bytes(img) -> bytes:  # pragma: no cover - helper for debugging
     buf = io.BytesIO()
     img.save(buf, "PNG")
     return buf.getvalue()
+
+
+def _warm_caches() -> None:
+    """Florida's vacation-rental list takes a few seconds to read once a day: read it while
+    the server starts, so the first square someone picks isn't the slow one."""
+    try:
+        from . import occupancy
+
+        occupancy.rentals()
+    except Exception as e:  # noqa: BLE001
+        log.warning("couldn't warm the rental list: %s", e)
+
+
+if "pytest" not in sys.modules:
+    threading.Thread(target=_warm_caches, daemon=True).start()

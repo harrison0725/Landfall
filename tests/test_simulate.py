@@ -196,3 +196,23 @@ def test_range_squares_cover_the_storms_reach_not_just_its_line():
     assert weak["squares"] == [] and max(weak["reach_mi"]) == 0  # never hurricane force
     t = simulate.range_squares({"kind": "tornado", "path": [{"lon": -83.055, "lat": 29.128, "mph": 150, "width_yd": 400}, {"lon": -83.02, "lat": 29.146, "mph": 150, "width_yd": 400}]})
     assert t["squares"] and all(q["miles"] <= 1 for q in t["squares"])
+
+
+def test_range_pick_counts_buildings_per_cell(monkeypatch):
+    # one structure-inventory call per 0.1-degree cell, squares in order, stops at the number wanted
+    calls = []
+
+    def fake_query(box, timeout=60):
+        calls.append(box)
+        w, s, e, n = box
+        # a building in the middle of every cell's south-west square mile only
+        return [{"x": w + 0.02 + 0.008, "y": s + 0.02 + 0.007}]
+
+    monkeypatch.setattr("landfall.structures._query", fake_query)
+    simulate._cell_points.cache_clear()
+    path = [{"lon": -84.8, "lat": 27.6, "mph": 150}, {"lon": -83.03, "lat": 29.14, "mph": 140}, {"lon": -82.6, "lat": 30.3, "mph": 95}]
+    d = simulate.range_squares({"kind": "hurricane", "path": path, "forward_mph": 14, "pick": 5})
+    assert 0 < len(d["squares"]) <= 5 and all(q["count"] == 1 for q in d["squares"])
+    assert len(calls) <= d["checked"]  # far fewer calls than squares checked
+    assert "box" not in d["squares"][0]
+    simulate._cell_points.cache_clear()

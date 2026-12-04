@@ -311,36 +311,41 @@ function toggleSquare(found) {
   drawSquares();
   loadSquare(sq);
 }
-// a hurricane or tornado: squares of land all across its damaging range, not only under the eye
+// a hurricane or tornado: squares of land all across its damaging range, not only under the eye.
+// The server finds the first squares with buildings in one go (a quick count from the structure
+// inventory); their full building details then load several at a time while Run is already on.
 async function squaresInRange() {
   const job = { total: 0, checked: 0, empty: 0 };
   sim.finding = job; sim.error = null; sim.pickNote = null; render();
   let d = null;
   try {
     const r = await fetch("/api/sim/range", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ kind: sim.kind, size: sim.size, forward_mph: sim.forward, path: sim.path.map((p) => ({ lon: p.lon, lat: p.lat, mph: p.mph, width_yd: p.width_yd })) }) });
+      body: JSON.stringify({ kind: sim.kind, size: sim.size, forward_mph: sim.forward, pick: SIM_MAX_SQUARES - sim.squares.length,
+        path: sim.path.map((p) => ({ lon: p.lon, lat: p.lat, mph: p.mph, width_yd: p.width_yd })) }) });
     d = r.ok ? await r.json() : null;
   } catch (e) { d = null; }
   if (sim.finding !== job) return;
   sim.finding = null;
   if (!d) { squaresAlongPath(); return; }  // fall back to the squares under the path
-  sim.reach = d.reach_mi;
-  if (!d.squares.length) {
+  const have = new Set(sim.squares.map((s) => s.label));
+  const add = d.squares.filter((q) => !have.has(q.label)).slice(0, SIM_MAX_SQUARES - sim.squares.length);
+  if (!add.length) {
     sim.error = sim.kind === "hurricane" && !Math.max(0, ...d.reach_mi) ? "At this strength its winds never reach hurricane force (74 mph). Make it stronger, or tap squares yourself."
-      : "There's no land within its range. Draw it over or near a town, or tap squares yourself.";
+      : d.squares.length || sim.squares.length ? `Already ${sim.squares.length} squares picked (the most at a time).`
+      : `None of the ${d.checked || 0} squares of land in its range has buildings on record. Draw it over or near a town, or tap squares yourself.`;
     render(); return;
   }
-  const cands = d.squares.map((q) => ({ label: q.label, polygons: q.polygons }));
-  cands.limit = 160;
-  await pickWithBuildings(cands);
-  if (sim.squares.length && !sim.error) {
-    const far = Math.max(...d.squares.filter((q) => sim.squares.some((s) => s.label === q.label)).map((q) => q.miles));
-    const reach = Math.round(Math.max(...d.reach_mi));
-    const n = sim.squares.length;
-    sim.pickNote = `Picked ${n} square${n === 1 ? "" : "s"} with buildings ${far >= 2 ? `spread across its range, from the eye's path out to ${Math.round(far)} miles` : "near the eye's path; the rest of its range had none on record"}` +
-      (sim.kind === "hurricane" ? ` (its hurricane-force winds reach about ${reach} miles out).` : ".") + " Tap a square to take it out, or tap others to add them.";
-    render();
-  }
+  const sqs = add.map((q) => ({ label: q.label, polygons: q.polygons, count: q.count, points: null, skip: new Set() }));
+  sim.squares.push(...sqs);
+  clearResult(); drawSquares();
+  const far = Math.max(...add.map((q) => q.miles)), n = sim.squares.length;
+  const reach = Math.round(Math.max(...d.reach_mi));
+  sim.pickNote = `Picked ${n} square${n === 1 ? "" : "s"} with buildings ${far >= 2 ? `spread across its range, from the eye's path out to ${Math.round(far)} miles` : "near the eye's path; the rest of its range had none on record"}` +
+    (sim.kind === "hurricane" ? ` (its hurricane-force winds reach about ${reach} miles out).` : ".") + " Tap a square to take it out, or tap others to add them.";
+  render();
+  const queue = sqs.slice();
+  const worker = async () => { while (queue.length) { const sq = queue.shift(); if (sim.squares.includes(sq)) await loadSquare(sq); } };
+  await Promise.all(Array.from({ length: 6 }, worker));
 }
 function squaresAlongPath() {
   // a moving disaster: every square its path crosses; an earthquake or flood: the squares nearest

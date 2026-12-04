@@ -279,24 +279,32 @@ def _surge_data(cid: str):
     return np.load(p) if p.exists() else None
 
 
+@lru_cache(maxsize=64)
+def _surge_tile(cid: str, x: int, y: int):
+    """One degree square of the depth data, unpacked once (reading it from the .npz unpacks
+    the whole square every time)."""
+    d = _surge_data(cid)
+    key = f"t{x}_{y}"
+    if d is None or key not in d.files:
+        return None
+    return d[key], float(d["res"][0])
+
+
 def surge_depth(cid: str, lon: float, lat: float, band: int | None) -> int:
     """Water above the ground (whole ft) at a point in a Category 1 to 5
     storm. band is the live 10 m map's band there (None if unread): it says
     whether water reaches the building; the 160 m depth data says how deep,
     kept inside that band."""
-    d = _surge_data(cid)
     depth = 0
-    if d is not None:
-        res = float(d["res"][0])
-        key = f"t{math.floor(lon)}_{math.floor(lat)}"
-        if key in d.files:
-            a = d[key]
-            n = a.shape[0]
-            r = min(n - 1, int((math.floor(lat) + 1 - lat) / res))
-            c = min(n - 1, int((lon - math.floor(lon)) / res))
-            win = a[max(r - 1, 0):r + 2, max(c - 1, 0):c + 2]
-            win = win[(win > 0) & (win < 99)]  # 99: behind a levee
-            depth = int(a[r, c]) if 0 < a[r, c] < 99 else (int(win.max()) if band and win.size else 0)
+    got = _surge_tile(cid, math.floor(lon), math.floor(lat))
+    if got is not None:
+        a, res = got
+        n = a.shape[0]
+        r = min(n - 1, int((math.floor(lat) + 1 - lat) / res))
+        c = min(n - 1, int((lon - math.floor(lon)) / res))
+        win = a[max(r - 1, 0):r + 2, max(c - 1, 0):c + 2]
+        win = win[(win > 0) & (win < 99)]  # 99: behind a levee
+        depth = int(a[r, c]) if 0 < a[r, c] < 99 else (int(win.max()) if band and win.size else 0)
     if band is None:
         return depth
     if not band:
