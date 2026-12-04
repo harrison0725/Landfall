@@ -853,7 +853,7 @@ def sim_buildings(body: dict) -> dict:
     except Exception as e:  # noqa: BLE001
         raise _sim_error(e) from e
     return {"label": str(body.get("label") or "")[:80], "buildings": len(got["buildings"]), "state": got["state"],
-            "points": [[b["lon"], b["lat"]] for b in got["buildings"]]}
+            "points": [[b["lon"], b["lat"], b.get("year_built")] for b in got["buildings"]]}
 
 
 @app.post("/api/sim/run")

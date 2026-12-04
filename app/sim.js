@@ -114,14 +114,96 @@ function drawPath() {
     simLayer.addLayer(m);
   });
 }
+// ---------------------------------------------------------------- the town over time
+// A year slider: only the buildings standing by that year show, colored by when they were
+// built (the building rules they went up under), and with a disaster run, the damage adds up
+// for the town as it was then. Only buildings standing today are on record.
+const ERAS = [[2002, "#2a9d8f", "2002 or later", "today's stronger codes (Florida's statewide code from 2002)"],
+  [1976, "#e9c46a", "1976 to 2001", "after flood-zone rules for raised floors, before today's codes"],
+  [0, "#e76f51", "before 1976", "before flood-zone rules and modern wind codes"]];
+const NO_YEAR = "#9a9a9a";
+const NOW_YEAR = new Date().getFullYear();
+const eraOf = (y) => (y ? ERAS.find(([lo]) => y >= lo) : null);
+const standing = (y) => sim.year == null || !y || y <= sim.year;
+function townPoints() {
+  // [lon, lat, year] of every building in the picked squares that's being tested
+  const out = [];
+  for (const sq of sim.squares) for (const q of sq.points || []) if (!sq.skip.has(`${q[0]},${q[1]}`)) out.push(q);
+  return out;
+}
+function firstYear() {
+  const ys = townPoints().map((q) => q[2]).filter((y) => y && y > 1800);
+  return ys.length ? Math.max(1850, Math.floor(Math.min(...ys) / 10) * 10) : 1900;
+}
+function timeSummary() {
+  const pts = townPoints();
+  const y = sim.year ?? NOW_YEAR;
+  const known = pts.filter((q) => q[2]);
+  const up = known.filter((q) => q[2] <= y);
+  const unknown = pts.length - known.length;
+  const share = (lo) => up.filter((q) => eraOf(q[2])[0] === lo).length;
+  let t = `<b>${y}</b>: ${up.length.toLocaleString()} of the ${known.length.toLocaleString()} buildings with a known year were standing.`;
+  if (up.length) t += ` ${ERAS.filter(([lo]) => share(lo)).map(([lo, , label]) => `${Math.round((100 * share(lo)) / up.length)}% built ${label}`).join(", ")}.`;
+  const r = sim.result;
+  if (r && !sim.stale) {
+    const ps = r.points.filter((p) => p.year_built && p.year_built <= y);
+    const dm = ps.reduce((a, p) => a + p.chance_damaged, 0), bd = ps.reduce((a, p) => a + p.chance_severe, 0);
+    const avg = ps.length ? dm / ps.length : 0;
+    const all = r.points.filter((p) => p.year_built);
+    const today = all.length ? all.reduce((a, p) => a + p.chance_damaged, 0) / all.length : 0;
+    t += ` <span class="simtime-hit">If your ${SIM_KIND[r.kind].name.toLowerCase()} hit the town as it was then: about ${Math.round(dm).toLocaleString()} of them likely damaged (${pctOf(avg)} each on average) and ${Math.round(bd).toLocaleString()} badly.`
+      + (sim.year != null && all.length ? ` Today's buildings: ${pctOf(today)} each on average.` : "") + `</span>`;
+  }
+  if (unknown) t += ` <span class="simtime-unk">${unknown.toLocaleString()} buildings have no year on record; they show at every year, in grey.</span>`;
+  return t;
+}
+function timeBlock() {
+  if (!townPoints().length) return "";
+  const lo = firstYear(), y = sim.year ?? NOW_YEAR;
+  return `<div class="simtime"><h5>The town over time</h5>
+    <p class="hint">Slide back in time: only buildings standing by that year show, colored by when they were built.</p>
+    <div class="simtime-row"><button type="button" class="tool" id="sim-grow" aria-label="${sim.growing ? "Stop" : "Play the town growing"}">${sim.growing ? "■" : "▶"}</button>
+      <input type="range" id="sim-year" min="${lo}" max="${NOW_YEAR}" step="1" value="${Math.max(lo, y)}" aria-label="Year"><b id="sim-year-v">${y}</b></div>
+    <div class="simkey">${ERAS.map(([, c, label]) => `<span><i style="background:${c}"></i>${label}</span>`).join("")}<span><i style="background:${NO_YEAR}"></i>year unknown</span></div>
+    <p class="gnote" id="sim-time-sum">${timeSummary()}</p>
+    <p class="hint">Only buildings still standing today are on record: ones torn down or destroyed before now don't show.</p></div>`;
+}
+function setYear(y) {
+  sim.year = y >= NOW_YEAR ? null : y;
+  const v = $("sim-year-v");
+  if (v) v.textContent = String(sim.year ?? NOW_YEAR);
+  const sl = $("sim-year");
+  if (sl && +sl.value !== y) sl.value = y;
+  const sum = $("sim-time-sum");
+  if (sum) sum.innerHTML = timeSummary();
+  if (sim.result) showSimDots(Infinity); else drawSquares();
+}
+let growTimer = null;
+function grow() {
+  if (growTimer) { clearInterval(growTimer); growTimer = null; sim.growing = false; render(); return; }
+  const lo = firstYear();
+  let y = sim.year == null || sim.year >= NOW_YEAR - 1 ? lo : sim.year;
+  sim.growing = true;
+  render();
+  const step = Math.max(1, Math.round((NOW_YEAR - lo) / 90));  // about 9 seconds start to end
+  setYear(y);
+  growTimer = setInterval(() => {
+    y = Math.min(NOW_YEAR, y + step);
+    setYear(y);
+    if (y >= NOW_YEAR) { clearInterval(growTimer); growTimer = null; sim.growing = false; render(); }
+  }, 100);
+}
+
 function drawSquares() {
   simSqLayer.clearLayers();
   for (const sq of sim.squares) {
     for (const ring of sq.polygons) simSqLayer.addLayer(L.polygon(ring.map(([x, y]) => [y, x]), { color: "#ff9f1c", weight: 3, fill: true, fillOpacity: 0.04, interactive: false }));
     if (sim.result) continue;  // the results' dots take their place
-    for (const [x, y] of sq.points || []) {
+    for (const [x, y, yr] of sq.points || []) {
+      if (!standing(yr)) continue;
       const out = sq.skip.has(`${x},${y}`);
-      const dot = L.circleMarker([y, x], { renderer: pointRenderer, radius: 4, weight: 1.2, color: out ? "#888" : "#111", fillColor: out ? "#fff" : "#f1f1f1", fillOpacity: out ? 0.2 : 0.9 });
+      const era = eraOf(yr);
+      const dot = L.circleMarker([y, x], { renderer: pointRenderer, radius: 4, weight: 1.2, color: out ? "#888" : "#111", fillColor: out ? "#fff" : era ? era[1] : NO_YEAR, fillOpacity: out ? 0.2 : 0.9 });
       dot.on("click", (e) => {
         if (sim.mode !== "squares") return;  // a path point goes here instead (the map's click)
         L.DomEvent.stopPropagation(e);
@@ -148,7 +230,7 @@ async function loadSquare(sq) {
     const r = await fetch("/api/sim/buildings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: sq.label, polygons: sq.polygons }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.detail || "couldn't list the buildings");
-    sq.points = d.points.map(([x, y]) => [+x.toFixed(5), +y.toFixed(5)]);
+    sq.points = d.points.map(([x, y, yr]) => [+x.toFixed(5), +y.toFixed(5), yr || null]);
     sq.count = d.buildings;
   } catch (e) { sq.error = e.message; }
   sq.loading = false;
@@ -280,8 +362,9 @@ function render() {
       ${kindSettings()}</div>
     <div class="simstep"><h4><span>3</span>Pick the buildings to test</h4>
       <p class="hint">${sim.mode === "squares" ? "Tap squares on the 1-mile grid. Tap a building's dot to leave it out; tap a picked square again to remove it." : "Switch to “Tap picks squares” above, or let the path pick them."}</p>
-      ${sim.path.length ? `<button type="button" class="tool" id="sim-along">Pick the squares ${SIM_KIND[k].moves ? "along the path" : "under it"}</button>` : ""}
-      ${sim.squares.length ? `<ul class="simpicked">${sim.squares.map((s, i) => `<li><b>${esc(s.label)}</b><span>${s.loading ? "finding buildings…" : s.error ? esc(s.error) : `${(s.count - s.skip.size).toLocaleString()} buildings${s.skip.size ? ` (${s.skip.size} left out)` : ""}`}</span><button type="button" class="linkish" data-unpick="${i}" aria-label="Remove ${esc(s.label)}">Remove</button></li>`).join("")}</ul>` : ""}</div>
+      ${sim.path.length ? `<button type="button" class="tool" id="sim-along">Pick the squares ${SIM_KIND[k].moves ? "along the path" : "nearest to it"}</button>` : ""}
+      ${sim.squares.length ? `<ul class="simpicked">${sim.squares.map((s, i) => `<li><b>${esc(s.label)}</b><span>${s.loading ? "finding buildings…" : s.error ? esc(s.error) : `${(s.count - s.skip.size).toLocaleString()} buildings${s.skip.size ? ` (${s.skip.size} left out)` : ""}`}</span><button type="button" class="linkish" data-unpick="${i}" aria-label="Remove ${esc(s.label)}">Remove</button></li>`).join("")}</ul>` : ""}
+      ${timeBlock()}</div>
     <div class="simstep"><button type="button" class="send simgo" id="sim-run" ${ready && !sim.running && counted ? "" : "disabled"}>${sim.running ? "Running…" : `Run the ${SIM_KIND[k].name.toLowerCase()}${counted ? ` on ${counted.toLocaleString()} buildings` : ""}`}</button>
       ${!ready && !sim.running ? `<p class="hint">${sim.path.length < need ? (need === 2 ? "Needs at least two path points." : "Needs a spot on the map.") : !sim.squares.length ? "Needs at least one square of buildings." : "Waiting for the buildings in your squares…"}</p>` : ""}</div>` : ""}
     ${sim.error ? `<p class="simerr" role="alert">${esc(sim.error)}</p>` : ""}
@@ -322,6 +405,9 @@ function wire() {
   on("sim-along", () => { if (!gridOn) { setGrid(true); setTimeout(squaresAlongPath, 1200); } else squaresAlongPath(); });
   on("sim-run", () => runSim());
   on("sim-play", () => (simPlay ? stopPlay(true) : play()));
+  on("sim-grow", () => grow());
+  const ys = $("sim-year");
+  if (ys) ys.addEventListener("input", () => setYear(+ys.value));
 }
 function setMode(m) {
   sim.mode = m;
@@ -399,6 +485,7 @@ function showSimDots(upTo) {
   const r = sim.result;
   if (!r) return;
   for (const p of r.points) {
+    if (!standing(p.year_built)) continue;
     const reached = p.when <= upTo;
     const dot = L.circleMarker([p.lat, p.lon], { renderer: pointRenderer, radius: 4.5, weight: 1, color: "#111", fillOpacity: reached ? 0.95 : 0.35, fillColor: reached ? chanceColor(p.chance_damaged) : "#d9d9d9" });
     dot.on("mouseover", (e) => { dot.setStyle({ radius: 8, weight: 2.5, color: "#fff" }).bringToFront(); showCard(simCard(p), e.originalEvent); });

@@ -417,3 +417,11 @@ details.more summary { font-size: 0.74rem; color: var(--muted); cursor: pointer;
   body.sim-open .map-tools, body.sim-open .mapsize, body.sim-open #legend, body.sim-open .around-note, body.sim-open .leaflet-control-scale, body.sim-open .leaflet-control-zoom { display: none; }
   .simkinds button { padding: 6px 2px; font-size: 0.74rem; }
 }
+.simtime { display: grid; gap: 5px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 4px; }
+.simtime h5 { margin: 0; font-size: 0.8rem; }
+.simtime-row { display: grid; grid-template-columns: auto 1fr 3em; gap: 8px; align-items: center; }
+.simtime-row input { width: 100%; accent-color: #2a9d8f; }
+.simtime-row b { font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+.simtime-row .tool { padding: 4px 10px; }
+.simtime-hit { display: block; margin-top: 4px; color: var(--ink); }
+.simtime-unk { display: block; margin-top: 4px; }
