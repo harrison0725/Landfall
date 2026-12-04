@@ -497,6 +497,40 @@ function strongestText(kind, s) {
   if (kind === "earthquake") return `Strongest at the buildings: ${s.shaking} shaking (${s.pga_g.toFixed(2)} g).`;
   return s.water_ft ? `Deepest water at a building: ${s.water_ft} ft above the ground.` : "The water doesn't reach any building you picked.";
 }
+const SIM_ASKS = {
+  hurricane: ["Which buildings should be fixed first?", "Why are some squares hit harder than others?", "What change would save the most buildings?"],
+  tornado: ["Which buildings are most at risk?", "Why do so few buildings get badly damaged?", "Would a safe room or stronger roof help here?"],
+  earthquake: ["Which buildings are most at risk?", "Why does the damage change from square to square?", "What retrofit would help most?"],
+  flood: ["Which buildings get water inside?", "Would raising the floors help?", "Why are some buildings dry?"],
+};
+// what the chat's assistant gets about your disaster when you ask while the panel is open (landfall/session.py)
+function simContext() {
+  const r = sim.result;
+  if (!sim.open || !r || sim.stale) return null;
+  const by = (key) => {
+    const g = {};
+    for (const p of r.points) {
+      const k = p[key] ?? "unknown";
+      const e = (g[k] = g[k] || { buildings: 0, likely_damaged: 0, likely_badly: 0 });
+      e.buildings++; e.likely_damaged += p.chance_damaged; e.likely_badly += p.chance_severe;
+    }
+    return Object.fromEntries(Object.entries(g).map(([k, v]) => [k, { buildings: v.buildings, likely_damaged: Math.round(v.likely_damaged), likely_badly: Math.round(v.likely_badly) }]));
+  };
+  const worst = r.points.slice().sort((a, b) => b.chance_damaged - a.chance_damaged).slice(0, 15).map((p) => ({
+    lat: p.lat, lon: p.lon, square: r.squares[p.square] && r.squares[p.square].label, chance_damaged: p.chance_damaged, chance_badly: p.chance_severe,
+    year_built: p.year_built, code_era: p.code_era, walls: p.material, foundation: p.foundation, stories: p.stories, flood_zone: p.flood_zone,
+    who: p.occupancy, repair_dollars: p.dollars, hit: p.hit }));
+  return {
+    kind: r.kind, settings: r.settings, path: (r.path || []).map((p) => ({ lat: p.lat, lon: p.lon, mph: p.mph, width_yd: p.width_yd, depth_ft: p.depth_ft })),
+    summary: r.summary, totals: { buildings: r.buildings, likely_damaged: r.expected_damaged, damaged_range: r.damaged_range, likely_badly: r.expected_badly,
+      badly_range: r.badly_range, repair_dollars: r.repair_dollars, rebuild_value: r.rebuild_value, water_inside: r.water_inside },
+    strongest: r.strongest, squares: r.squares.map((q) => ({ label: q.label, buildings: q.buildings, likely_damaged: q.expected_damaged, likely_badly: q.expected_badly, repair_dollars: q.repair_dollars })),
+    by_code_era: by("code_era"), by_walls: by("material"), by_foundation: by("foundation"), by_who_lives_there: by("occupancy"),
+    most_likely_damaged: worst,
+    changes: { built_year: r.built_year || null, what_if: r.what_if || [], climate_2050: !!r.climate_2050, compared_with_as_they_are: r.as_built || null },
+    notes: r.notes,
+  };
+}
 function resultBlock() {
   const r = sim.result;
   if (!r) return "";
@@ -510,6 +544,8 @@ function resultBlock() {
     ${changesBlock(r)}
     <p class="gnote">${esc(strongestText(r.kind, r.strongest))}</p>
     ${sqs}
+    <div class="simask"><h5>Ask about it</h5><div class="suggest">${SIM_ASKS[r.kind].map((q) => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <p class="hint">Or type your own question in the chat. The assistant sees this disaster and its result.</p></div>
     <button type="button" class="tool simplay" id="sim-play">${simPlay ? "Stop" : "▶ Watch it happen"}</button>
     <div class="simkey">${[[0.05, "under 10%"], [0.2, "10-30%"], [0.45, "30-60%"], [0.8, "60% or more"]].map(([v, t]) => `<span><i style="background:${chanceColor(v)}"></i>${t}</span>`).join("")}<span>chance of damage, each dot a building</span></div>
     <details class="sqblock"><summary>How this works</summary>${r.notes.map((t) => `<p class="gnote">${esc(t)}</p>`).join("")}
@@ -605,6 +641,12 @@ function wire() {
     bs.addEventListener("input", () => { sim.builtYear = +bs.value; $("sim-built-v").textContent = bs.value; $("sim-built-era").textContent = `Built under: ${eraWords(sim.builtYear)}. The result shows the same disaster on their real years next to it.`; markStale(); });
     bs.addEventListener("change", () => changed());
   }
+  simPanel.querySelectorAll("[data-ask]").forEach((b) => b.addEventListener("click", () => {
+    if (state.busy) return;
+    $("input").value = b.dataset.ask;
+    send();
+    if (window.matchMedia("(max-width: 860px)").matches && document.querySelector(".shell.bigmap")) $("mapsize").click();  // phone: show the chat
+  }));
   simPanel.querySelectorAll("[data-whatif]").forEach((b) => b.addEventListener("click", () => {
     const id = b.dataset.whatif;
     if (sim.whatIf.has(id)) sim.whatIf.delete(id); else sim.whatIf.add(id);
@@ -657,16 +699,20 @@ function clearResult() {
   stopPlay(false);
   sim.result = null; sim.stale = false;
   simDots.clearLayers();
+  unpin();
 }
 
 // ---------------------------------------------------------------- running it
-async function runSim() {
-  if (sim.running) { sim.again = true; return; }
-  sim.running = true; sim.error = null; render();
-  const body = {
+function runBody() {
+  return {
     kind: sim.kind, path: sim.path, forward_mph: sim.forward, size: sim.size, magnitude: sim.magnitude, ground: sim.ground, reach_mi: sim.reach, built_year: sim.builtYear, what_if: [...sim.whatIf], climate_2050: sim.y2050,
     squares: sim.squares.filter((s) => !s.error).map((s) => ({ label: s.label, polygons: s.polygons, skip: [...s.skip].map((k) => k.split(",").map(Number)) })),
   };
+}
+async function runSim() {
+  if (sim.running) { sim.again = true; return; }
+  sim.running = true; sim.error = null; render();
+  const body = runBody();
   try {
     const r = await fetch("/api/sim/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
@@ -677,6 +723,7 @@ async function runSim() {
     sim.scrollToResult = first;
     drawSquares();
     showSimDots(Infinity);
+    repin();
   } catch (e) { sim.error = e.message; sim.stale = false; }
   sim.running = false;
   render();
@@ -723,7 +770,7 @@ function showSimDots(upTo) {
     dot.on("mouseover", (e) => { dot.setStyle({ radius: 8, weight: 2.5, color: "#fff" }).bringToFront(); showCard(simCard(p), e.originalEvent); });
     dot.on("mousemove", (e) => placeCard(e.originalEvent));
     dot.on("mouseout", () => { dot.setStyle({ radius: 4.5, weight: 1, color: "#111" }); hideCard(); });
-    dot.on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(simCard(p), e.originalEvent); });
+    dot.on("click", (e) => { L.DomEvent.stopPropagation(e); hideCard(); pin(p); });
     dot.addTo(simDots);
   }
 }
@@ -742,12 +789,200 @@ function zoomToSquare(k) {
   map.flyToBounds(L.latLngBounds(pts.map((q) => [q.lat, q.lon])), { duration: 1.2, maxZoom: 16, ...(phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.45)] } : { paddingTopLeft: [30, 30], paddingBottomRight: [400, 30] }) });
 }
 
+// ---------------------------------------------------------------- one building, moment by moment
+// Tap a building's dot: its card stays open, and shows the wind (and water) at it and its chance
+// of damage so far at each moment, following the replay or a slider of its own.
+const simPin = document.createElement("section");
+simPin.className = "simpin";
+simPin.hidden = true;
+simPin.setAttribute("aria-label", "One building, moment by moment");
+document.querySelector(".map-wrap").appendChild(simPin);
+const simPinLayer = L.layerGroup().addTo(map);
+let pinned = null;  // { p, story, end, t, key }
+
+function pinKey(p) { return `${p.square}:${p.lon},${p.lat}`; }
+async function pin(p) {
+  const r = sim.result;
+  if (!r) return;
+  const key = pinKey(p);
+  pinned = { p, story: null, end: 0, t: simPlay ? 0 : Infinity, key, error: null };
+  document.body.classList.add("sim-pinned");
+  drawPinMark();
+  drawPin();
+  if (r.kind === "earthquake" || r.kind === "flood") {
+    // these reach each building all at once: nothing before, everything after
+    const end = Math.max(...r.points.map((q) => q.when), 0.01);
+    const at = Math.min(p.when, end);
+    const fin = { damaged: p.chance_damaged, severe: p.chance_severe, water_inside: p.flooded || 0 };
+    const zero = { damaged: 0, severe: 0, water_inside: 0 };
+    pinned.story = { unit: r.replay.unit, instant: true, steps: [{ t: 0, ...zero }, { t: Math.max(0, at - end / 1000), ...zero }, { t: at, ...fin }, { t: end, ...fin }] };
+    pinned.end = end;
+    drawPin();
+    return;
+  }
+  try {
+    const res = await fetch("/api/sim/building", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...runBody(), building: { square: p.square, lon: p.lon, lat: p.lat } }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.detail || "Couldn't follow this building. Try again.");
+    if (!pinned || pinned.key !== key) return;
+    pinned.story = d;
+    pinned.end = Math.max(d.steps.length ? d.steps[d.steps.length - 1].t : 0, ...r.points.map((q) => q.when), r.replay.hours || r.replay.minutes || 0, 0.01);
+  } catch (e) {
+    if (pinned && pinned.key === key) pinned.error = e.message;
+  }
+  drawPin();
+}
+function repin() {
+  if (!pinned || !sim.result) return;
+  const p = sim.result.points.find((q) => pinKey(q) === pinned.key);
+  if (p) pin(p); else unpin();
+}
+function unpin() {
+  const was = !!pinned;
+  pinned = null;
+  document.body.classList.remove("sim-pinned");
+  simPin.hidden = true;
+  simPinLayer.clearLayers();
+  simGhost.clearLayers();
+  if (was && sim.result && !simPlay) showSimDots(Infinity);
+}
+function drawPinMark() {
+  simPinLayer.clearLayers();
+  if (!pinned) return;
+  L.circleMarker([pinned.p.lat, pinned.p.lon], { pane: "simdots", renderer: simDotRenderer, radius: 11, weight: 3, color: "#fff", fill: false, interactive: false }).addTo(simPinLayer);
+  L.circleMarker([pinned.p.lat, pinned.p.lon], { pane: "simdots", renderer: simDotRenderer, radius: 14, weight: 2, color: "#111", fill: false, interactive: false }).addTo(simPinLayer);
+}
+// the moment of the story at time t: the last step at or before it
+function pinStep(t) {
+  const st = pinned && pinned.story && pinned.story.steps;
+  if (!st || !st.length) return null;
+  let lo = 0;
+  for (let i = 0; i < st.length; i++) if (st[i].t <= t) lo = i; else break;
+  return st[lo];
+}
+function pinAt(t) {
+  if (!pinned) return;
+  pinned.t = t;
+  updatePin();
+}
+function timeWords(kind, t, end) {
+  const tt = Math.min(t, end);
+  if (kind === "hurricane") return `Hour ${tt.toFixed(tt < 10 ? 1 : 0)} of ${Math.round(end)}`;
+  if (kind === "tornado") return `Minute ${tt.toFixed(1)} of ${end.toFixed(1)}`;
+  if (kind === "earthquake") return `${tt.toFixed(1)} of ${end.toFixed(1)} seconds after the fault breaks`;
+  return `Water spread ${tt.toFixed(1)} of ${end.toFixed(1)} miles`;
+}
+function pinChart(story, end) {
+  const st = story.steps, W = 300, H = 56, G = 6;
+  const x = (t) => ((Math.min(t, end) / end) * W).toFixed(1);
+  const line = (vals, top) => st.map((q, i) => `${i ? "L" : "M"}${x(q.t)},${(H - (vals(q) / top) * (H - 4)).toFixed(1)}`).join("");
+  const parts = [];
+  if (!story.instant) {
+    const topW = Math.max(60, ...st.map((q) => q.gust_mph || 0)) * 1.1;
+    const topF = Math.max(3, ...st.map((q) => q.water_ft || 0)) * 1.1;
+    const hasWater = st.some((q) => q.water_ft > 0);
+    const peakW = Math.max(...st.map((q) => q.gust_mph || 0)), peakF = Math.max(...st.map((q) => q.water_ft || 0));
+    parts.push(`<g><text x="2" y="10" class="ck">wind gusts, up to ${peakW} mph${hasWater ? ` <tspan class="cw">· water, up to ${peakF} ft</tspan>` : ""}</text>
+      <path d="${line((q) => q.gust_mph || 0, topW)}" class="cl wind"/>${hasWater ? `<path d="${line((q) => q.water_ft || 0, topF)}" class="cl water"/>` : ""}</g>`);
+  }
+  const y0 = story.instant ? 0 : H + G;
+  const area = `M0,${y0 + H}` + st.map((q) => `L${x(q.t)},${(y0 + H - q.damaged * (H - 4)).toFixed(1)}`).join("") + `L${W},${(y0 + H - st[st.length - 1].damaged * (H - 4)).toFixed(1)}L${W},${y0 + H}Z`;
+  const bad = st.map((q, i) => `${i ? "L" : "M"}${x(q.t)},${(y0 + H - q.severe * (H - 4)).toFixed(1)}`).join("");
+  parts.push(`<g><path d="${area}" class="ca"/><path d="${bad}" class="cl bad"/><text x="2" y="${y0 + 10}" class="ck">chance of damage so far <tspan class="cb">· bad damage</tspan></text>
+    <line x1="0" x2="${W}" y1="${y0 + H}" y2="${y0 + H}" class="cz"/></g>`);
+  const h = y0 + H;
+  return `<svg viewBox="0 0 ${W} ${h}" class="simpinchart" aria-hidden="true">${parts.join("")}<line id="simpin-cur" x1="0" x2="0" y1="0" y2="${h}" class="cc"/></svg>`;
+}
+function drawPin() {
+  if (!pinned) { simPin.hidden = true; return; }
+  const r = sim.result, p = pinned.p;
+  const title = [p.material ? p.material.charAt(0).toUpperCase() + p.material.slice(1) : "Building", p.stories ? `${p.stories} stor${p.stories === 1 ? "y" : "ies"}` : ""].filter(Boolean).join(" · ");
+  const built = r.built_year ? `built ${r.built_year} (your pick)` : p.year_built ? `built ${p.year_built}` : "year built unknown";
+  const st = pinned.story;
+  simPin.innerHTML = `<div class="ghead"><b>${esc(title)}</b><button type="button" class="close" id="simpin-x" aria-label="Close">×</button></div>
+    <p class="hint simpin-facts">${esc(built)}${p.code_era ? ` · ${esc(p.code_era)}` : ""}${p.foundation ? ` · ${esc(p.foundation)}` : ""}${p.occupancy ? ` · ${esc(p.occupancy)}` : ""}</p>
+    ${pinned.error ? `<p class="gnote">${esc(pinned.error)}</p>` : !st ? `<p class="gnote">Following this building through the ${SIM_KIND[r.kind].name.toLowerCase()}…</p>` : `
+    <p class="simpin-when" id="simpin-when"></p>
+    <div class="simpin-now" id="simpin-now"></div>
+    ${pinChart(st, pinned.end)}
+    <input type="range" id="simpin-t" min="0" max="1000" step="1" aria-label="Moment">
+    <p class="hint">Drag to any moment, or watch it happen to follow it with the storm.</p>
+    <div class="simpin-end"><b>In the end:</b> ${pctOf(p.chance_damaged)} chance of damage, ${pctOf(p.chance_severe)} of bad damage${p.dollars ? `; likely repairs ${money(p.dollars)} of ${money(p.value)}` : ""}.</div>`}
+    <button type="button" class="tool" id="simpin-play">${simPlay ? "■ Stop" : "▶ Watch it happen"}</button>`;
+  simPin.hidden = false;
+  simPin.querySelector("#simpin-x").addEventListener("click", unpin);
+  simPin.querySelector("#simpin-play").addEventListener("click", () => { if (simPlay) stopPlay(true); else play(); drawPin(); });
+  const sl = simPin.querySelector("#simpin-t");
+  if (sl) sl.addEventListener("input", () => { if (simPlay) stopPlay(true); pinned.t = (+sl.value / 1000) * pinned.end; updatePin(true); });
+  updatePin();
+}
+function updatePin(fromSlider) {
+  if (!pinned || !pinned.story || simPin.hidden) return;
+  const r = sim.result, end = pinned.end, t = Math.min(pinned.t, end);
+  const q = pinStep(t) || pinned.story.steps[0];
+  const when = simPin.querySelector("#simpin-when"), now = simPin.querySelector("#simpin-now");
+  if (!when || !now) return;
+  when.textContent = timeWords(r.kind, t, end);
+  const tile = (k, v, sub) => `<div class="pt"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  const tiles = [];
+  if (pinned.story.instant) {
+    const hit = t >= pinned.p.when;
+    tiles.push(tile(r.kind === "earthquake" ? "Shaking" : "Water", hit ? esc(hitText(r.kind, pinned.p)) : r.kind === "earthquake" ? "not here yet" : "not here yet"));
+  } else {
+    tiles.push(tile("Wind gusts", `${q.gust_mph} mph`));
+    if (r.kind === "hurricane") tiles.push(tile("Storm surge", q.water_ft ? `${q.water_ft} ft` : "none", q.water_ft ? "above the ground" : ""));
+    tiles.push(tile(r.kind === "hurricane" ? "Eye" : "Tornado", `${q.miles < 1 ? q.miles.toFixed(1) : Math.round(q.miles)} mi away`));
+  }
+  const bar = (v) => `<span class="tbar"><i style="width:${Math.max(2, Math.round((v || 0) * 100))}%;background:${chanceColor(v)}"></i></span>`;
+  now.innerHTML = `<div class="pts">${tiles.join("")}</div>
+    <div class="trow"><span>Damage so far</span>${bar(q.damaged)}<b>${pctOf(q.damaged)}</b></div>
+    <div class="trow"><span>Bad damage</span>${bar(q.severe)}<b>${pctOf(q.severe)}</b></div>`;
+  const cur = simPin.querySelector("#simpin-cur");
+  if (cur) { const xx = ((t / end) * 300).toFixed(1); cur.setAttribute("x1", xx); cur.setAttribute("x2", xx); }
+  const sl = simPin.querySelector("#simpin-t");
+  if (sl && !fromSlider) sl.value = Math.round((t / end) * 1000);
+  const pb = simPin.querySelector("#simpin-play");
+  if (pb) pb.textContent = simPlay ? "■ Stop" : "▶ Watch it happen";
+  if (fromSlider) { showSimDots(t); drawGhost(t); }
+  else if (!simPlay) drawGhost(null);
+}
+// where the storm is at a moment picked on the slider (outside the replay)
+const simGhost = L.layerGroup().addTo(map);
+function drawGhost(t) {
+  simGhost.clearLayers();
+  const r = sim.result;
+  if (t == null || !r || !(r.kind === "hurricane" || r.kind === "tornado")) return;
+  const tr = r.replay.track || [];
+  if (!tr.length) return;
+  let at;
+  if (r.kind === "hurricane") {
+    let i = 0;
+    while (i + 1 < tr.length && tr[i + 1].hour <= t) i++;
+    const a = tr[i], b = tr[Math.min(i + 1, tr.length - 1)];
+    const f = b.hour > a.hour ? Math.min(1, (t - a.hour) / (b.hour - a.hour)) : 0;
+    const mix = (k) => (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * f;
+    at = { lat: mix("lat"), lon: mix("lon"), r: mix("r74_mi") * MILE_M, eye: mix("eye_mi") * MILE_M };
+  } else {
+    const ll = tr.map((q) => L.latLng(q.lat, q.lon));
+    const segs = ll.slice(1).map((b, i) => ll[i].distanceTo(b));
+    const total = segs.reduce((x, y) => x + y, 0) || 1;
+    let d = (t / (pinned ? pinned.end : 1)) * total, i = 0;
+    while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; }
+    const f = segs[i] ? Math.min(1, d / segs[i]) : 0, a = tr[i], b = tr[Math.min(i + 1, tr.length - 1)];
+    at = { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, r: (a.width_yd + (b.width_yd - a.width_yd) * f) * 0.9144 / 2, eye: 0 };
+  }
+  if (at.r > 0) L.circle([at.lat, at.lon], { radius: at.r, color: "#c1121f", weight: 2, fillColor: "#c1121f", fillOpacity: 0.14, interactive: false }).addTo(simGhost);
+  if (at.eye > 0) L.circle([at.lat, at.lon], { radius: at.eye, color: "#fff", weight: 2, fill: false, interactive: false }).addTo(simGhost);
+  L.circleMarker([at.lat, at.lon], { radius: 5, color: "#fff", weight: 2, fillColor: "#c1121f", fillOpacity: 1, interactive: false }).addTo(simGhost);
+}
+
 // ---------------------------------------------------------------- the replay
 function stopPlay(redraw) {
   if (simPlay) { cancelAnimationFrame(simPlay.raf); simPlay = null; }
   simAnim.clearLayers();
   if (!map.hasLayer(simLayer)) map.addLayer(simLayer);
   if (redraw && sim.result) { showSimDots(Infinity); render(); }
+  if (pinned) updatePin();
 }
 // the storm drawn to its real size: a spinning cloud for a hurricane, a funnel for a tornado
 const STORM_SVG = `<svg viewBox="-100 -100 200 200" aria-hidden="true">
@@ -863,12 +1098,14 @@ function play() {
     if (!t0) t0 = now;
     const t = Math.min(1, (now - t0) / 1000 / secs) * end;
     draw(t);
+    pinAt(t);
     const shown = Math.floor((t / end) * 60);
     if (shown !== lastShown) { lastShown = shown; showSimDots(t); }
     if (t < end) simPlay.raf = requestAnimationFrame(step);
     else {
       simPlay = null;
       showSimDots(Infinity);
+      pinAt(Infinity);
       setTimeout(() => {
         if (simPlay) return;
         simAnim.clearLayers();
@@ -876,12 +1113,19 @@ function play() {
         render();
         // back to the buildings, to see how each one did
         // (the hardest-hit square, close enough that each dot is its own building)
-        if (moving && sim.open && r.points.length) zoomToSquare(worstSquare(r));
+        // (or the building you're following)
+        if (pinned && sim.open) {
+          const phone = window.matchMedia("(max-width: 860px)").matches;
+          map.flyToBounds(L.latLng(pinned.p.lat, pinned.p.lon).toBounds(300), { duration: 1.2, maxZoom: 17, ...(phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.55)] } : { paddingTopLeft: [350, 30], paddingBottomRight: [400, 30] }) });
+        }
+        else if (moving && sim.open && r.points.length) zoomToSquare(worstSquare(r));
       }, 1500);
     }
   };
   simPlay = { raf: 0 };
+  simGhost.clearLayers();
   showSimDots(-1);
+  pinAt(0);
   render();
   // show the whole path and the storm's reach, then play
   if (moving) {
@@ -918,7 +1162,7 @@ function setSim(on) {
   } else {
     stopPlay(false);
     if (hel.on) setHelene(false);
-    simLayer.clearLayers(); simSqLayer.clearLayers(); simDots.clearLayers();
+    simLayer.clearLayers(); simSqLayer.clearLayers(); simDots.clearLayers(); unpin();
     if (simHidGroups) $("groups").hidden = false;
   }
   setTimeout(() => map.invalidateSize(), 50);

@@ -12,3 +12,4 @@ def test_index_versions_scripts():
     assert '/static/sim.js?v=' in r.text
     assert '/static/helene.js?v=' in r.text
     assert '/static/timeline.js?v=' in r.text
+    assert '/static/timeline.css?v=' in r.text
