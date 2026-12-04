@@ -487,3 +487,6 @@ body.hel-open #legend, body.hel-open .around-note { display: none; }
 .simstorm .lab span { font-weight: 400; opacity: 0.85; font-size: 11px; }
 .simstorm .lab { line-height: 1.35; }
 .leaflet-marker-icon.simstorm .lab { left: 0; top: 26px; transform: translateX(-50%); text-align: center; }
+.simask { display: grid; gap: 6px; }
+.simask h5 { margin: 0; font-size: 0.82rem; }
+.simask .hint { margin: 0; }

@@ -468,6 +468,40 @@ function strongestText(kind, s) {
   if (kind === "earthquake") return `Strongest at the buildings: ${s.shaking} shaking (${s.pga_g.toFixed(2)} g).`;
   return s.water_ft ? `Deepest water at a building: ${s.water_ft} ft above the ground.` : "The water doesn't reach any building you picked.";
 }
+const SIM_ASKS = {
+  hurricane: ["Which buildings should be fixed first?", "Why are some squares hit harder than others?", "What change would save the most buildings?"],
+  tornado: ["Which buildings are most at risk?", "Why do so few buildings get badly damaged?", "Would a safe room or stronger roof help here?"],
+  earthquake: ["Which buildings are most at risk?", "Why does the damage change from square to square?", "What retrofit would help most?"],
+  flood: ["Which buildings get water inside?", "Would raising the floors help?", "Why are some buildings dry?"],
+};
+// what the chat's assistant gets about your disaster when you ask while the panel is open (landfall/session.py)
+function simContext() {
+  const r = sim.result;
+  if (!sim.open || !r || sim.stale) return null;
+  const by = (key) => {
+    const g = {};
+    for (const p of r.points) {
+      const k = p[key] ?? "unknown";
+      const e = (g[k] = g[k] || { buildings: 0, likely_damaged: 0, likely_badly: 0 });
+      e.buildings++; e.likely_damaged += p.chance_damaged; e.likely_badly += p.chance_severe;
+    }
+    return Object.fromEntries(Object.entries(g).map(([k, v]) => [k, { buildings: v.buildings, likely_damaged: Math.round(v.likely_damaged), likely_badly: Math.round(v.likely_badly) }]));
+  };
+  const worst = r.points.slice().sort((a, b) => b.chance_damaged - a.chance_damaged).slice(0, 15).map((p) => ({
+    lat: p.lat, lon: p.lon, square: r.squares[p.square] && r.squares[p.square].label, chance_damaged: p.chance_damaged, chance_badly: p.chance_severe,
+    year_built: p.year_built, code_era: p.code_era, walls: p.material, foundation: p.foundation, stories: p.stories, flood_zone: p.flood_zone,
+    who: p.occupancy, repair_dollars: p.dollars, hit: p.hit }));
+  return {
+    kind: r.kind, settings: r.settings, path: (r.path || []).map((p) => ({ lat: p.lat, lon: p.lon, mph: p.mph, width_yd: p.width_yd, depth_ft: p.depth_ft })),
+    summary: r.summary, totals: { buildings: r.buildings, likely_damaged: r.expected_damaged, damaged_range: r.damaged_range, likely_badly: r.expected_badly,
+      badly_range: r.badly_range, repair_dollars: r.repair_dollars, rebuild_value: r.rebuild_value, water_inside: r.water_inside },
+    strongest: r.strongest, squares: r.squares.map((q) => ({ label: q.label, buildings: q.buildings, likely_damaged: q.expected_damaged, likely_badly: q.expected_badly, repair_dollars: q.repair_dollars })),
+    by_code_era: by("code_era"), by_walls: by("material"), by_foundation: by("foundation"), by_who_lives_there: by("occupancy"),
+    most_likely_damaged: worst,
+    changes: { built_year: r.built_year || null, what_if: r.what_if || [], climate_2050: !!r.climate_2050, compared_with_as_they_are: r.as_built || null },
+    notes: r.notes,
+  };
+}
 function resultBlock() {
   const r = sim.result;
   if (!r) return "";
@@ -480,6 +514,8 @@ function resultBlock() {
     ${builtCompare(r)}
     <p class="gnote">${esc(strongestText(r.kind, r.strongest))}</p>
     ${sqs}
+    <div class="simask"><h5>Ask about it</h5><div class="suggest">${SIM_ASKS[r.kind].map((q) => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join("")}</div>
+      <p class="hint">Or type your own question in the chat. The assistant sees this disaster and its result.</p></div>
     <button type="button" class="tool simplay" id="sim-play">${simPlay ? "Stop" : "▶ Watch it happen"}</button>
     <div class="simkey">${[[0.05, "under 10%"], [0.2, "10-30%"], [0.45, "30-60%"], [0.8, "60% or more"]].map(([v, t]) => `<span><i style="background:${chanceColor(v)}"></i>${t}</span>`).join("")}<span>chance of damage, each dot a building</span></div>
     <details class="sqblock"><summary>How this works</summary>${r.notes.map((t) => `<p class="gnote">${esc(t)}</p>`).join("")}
@@ -568,6 +604,12 @@ function wire() {
     bs.addEventListener("input", () => { sim.builtYear = +bs.value; $("sim-built-v").textContent = bs.value; $("sim-built-era").textContent = `Built under: ${eraWords(sim.builtYear)}. The result shows the same disaster on their real years next to it.`; markStale(); });
     bs.addEventListener("change", () => changed());
   }
+  simPanel.querySelectorAll("[data-ask]").forEach((b) => b.addEventListener("click", () => {
+    if (state.busy) return;
+    $("input").value = b.dataset.ask;
+    send();
+    if (window.matchMedia("(max-width: 860px)").matches && document.querySelector(".shell.bigmap")) $("mapsize").click();  // phone: show the chat
+  }));
   on("sim-helene", () => setHelene(true));
   const ys = $("sim-year");
   if (ys) ys.addEventListener("input", () => setYear(+ys.value));

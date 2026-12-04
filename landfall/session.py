@@ -348,9 +348,18 @@ class Session:
 
     def turn(
         self, text: str, box: tuple[float, float, float, float] | None = None, storm: str | None = None, upload: str | None = None, event: dict | None = None,
-        cell: dict | None = None,
+        cell: dict | None = None, sim: dict | None = None,
     ) -> str:
         with self.lock:
+            if sim:
+                # the "Make your own disaster" panel is open with a result: answer about it
+                text = (f"{text}\n\n[The user is looking at a disaster they made up themselves in the map's \"Make your own disaster\" panel, "
+                        "and its result. It's a model estimate for a pretend event on real buildings (from the national structure inventory and "
+                        "county tax rolls), not something that happened and not photos. If the question is about it (it usually is while the panel is open), answer from it in everyday words, with "
+                        "the numbers it gives; say they're estimates. Don't run the photo or square tools for it unless they ask about real "
+                        "photos. The panel and its \"Change things and see\" switches (hip roofs, metal roofs, shutters, raised floors, today's "
+                        "code, Climate of 2050) and \"When were they built?\" are on screen; you can suggest them. The disaster and result: "
+                        f"{json.dumps(sim, default=str)[:24000]}]")
             if cell is not None:
                 self.cell = cell
                 if cell.get("estimate"):
