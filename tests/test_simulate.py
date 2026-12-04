@@ -216,3 +216,19 @@ def test_range_pick_counts_buildings_per_cell(monkeypatch):
     assert len(calls) <= d["checked"]  # far fewer calls than squares checked
     assert "box" not in d["squares"][0]
     simulate._cell_points.cache_clear()
+
+
+def test_what_if_and_2050_in_the_simulation(monkeypatch):
+    rows = [{"lon": -83.035, "lat": 29.138, "year_built": 1970, "code_era": "x", "material": "wood", "foundation": "slab", "stories": 1,
+             "flood_zone": "AE", "value": 200000, "v_ult": 150.0, "seismic": None, "green": "lawn or grass", "surge": [6, 9, 12, 15, 18]}] * 5
+    monkeypatch.setattr(simulate, "square_all", lambda rings: {"state": "FL", "buildings": [dict(r) for r in rows], "site": {"surge_checked": True}})
+    x, y = -83.0353, 29.1379
+    ring = [[x - 0.008, y - 0.007], [x + 0.008, y - 0.007], [x + 0.008, y + 0.007], [x - 0.008, y + 0.007], [x - 0.008, y - 0.007]]
+    body = {"kind": "hurricane", "path": [{"lon": -84.0, "lat": 28.4, "mph": 130}, {"lon": -82.6, "lat": 30.3, "mph": 90}], "squares": [{"label": "a", "polygons": [ring]}]}
+    base = simulate.run(body)
+    strong = simulate.run({**body, "what_if": ["hip", "metal", "shutters", "code"]})
+    assert strong["expected_damaged"] < base["expected_damaged"] and strong["as_built"]["expected_damaged"] == base["expected_damaged"]
+    hot = simulate.run({**body, "climate_2050": True})
+    assert hot["expected_damaged"] >= base["expected_damaged"] and hot["rise_ft"] > 0
+    q = simulate.run({**body, "kind": "earthquake", "what_if": ["hip"], "climate_2050": True})
+    assert "as_built" not in q  # neither applies to an earthquake

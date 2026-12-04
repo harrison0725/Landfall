@@ -479,7 +479,11 @@ def clean(body: dict) -> dict:
             "ground": body.get("ground") if body.get("ground") in GROUND_VS30 else "firm",
             "reach_mi": _num(body.get("reach_mi"), 0.1, 10, 2.0),
             # "what if every picked building had been built in this year?" (None: their real years)
-            "built_year": None if body.get("built_year") in (None, "", "real") else int(_num(body.get("built_year"), 1900, hazards.NOW_YEAR, hazards.NOW_YEAR))}
+            "built_year": None if body.get("built_year") in (None, "", "real") else int(_num(body.get("built_year"), 1900, hazards.NOW_YEAR, hazards.NOW_YEAR)),
+            # "what if they were built differently?" switches (hazards.WHAT_IF ids), as in the square panel
+            "what_if": [w["id"] for w in hazards.WHAT_IF if w["id"] in set(body.get("what_if") or []) and kind in w["only_for"]],
+            # 2050's higher seas and stronger hurricane winds (climate.py), hurricanes only
+            "climate_2050": bool(body.get("climate_2050")) and kind == "hurricane"}
 
 
 def likely_range(ps: list[float], sd: float) -> list[int] | None:
@@ -531,6 +535,15 @@ def run(body: dict) -> dict:
             y = req["built_year"]
             keep = [{**b, "year_built": y, "year_source": "your pick", "real_year_built": b.get("year_built"),
                      "code_era": code_era(y, g["state"], "hurricane" if kind == "tornado" else kind)} for b in keep]
+        if req["what_if"]:
+            from .structures import code_era
+
+            sets = {}
+            for w in hazards.WHAT_IF:
+                if w["id"] in req["what_if"]:
+                    sets.update(w["set"])
+            keep = [{**b, **sets, **({"real_year_built": b.get("real_year_built", b.get("year_built")), "year_source": "built to today's code",
+                                      "code_era": code_era(sets["year_built"], g["state"], "hurricane")} if "year_built" in sets else {})} for b in keep]
         rows += keep
         square_of += [k] * len(keep)
         states.append(g["state"])
@@ -552,12 +565,25 @@ def run(body: dict) -> dict:
     out = np.zeros((n, 4))  # damaged, badly, repair share, water above first floor
     has_repair, has_wet = False, False
 
+    rise_ft = 0.0
+    if req["climate_2050"]:
+        # stronger winds (median of Knutson et al. 2020 scaled to 2041-2060) and the sea level rise
+        # still to come between now and 2050 (NOAA 2022 Intermediate at the nearest tide gauge, the
+        # straight-line share of its rise since 1992)
+        sl = climate.sea_level_2050(float(np.mean(lon)), float(np.mean(lat)))
+        rise_ft = round(sl["med"] * (2050 - hazards.NOW_YEAR) / (2050 - 1992), 2)
+        path = [{**p, "mph": p["mph"] * climate.WIND_2050[1]} for p in path]
+        notes.append(f"In 2050's climate: the storm's winds are {round(100 * (climate.WIND_2050[1] - 1), 1)}% stronger all along its path "
+                     f"(the middle estimate for warming by then) and the sea is {rise_ft:g} ft higher than today ({sl['where']}, "
+                     "NOAA's intermediate scenario), so the same storm pushes water that much higher.")
     if kind == "hurricane":
         gust, surge_kt, hours, track, duration, onshore = hurricane_field(path, req["forward_mph"], req["size"], lon, lat)
         level1 = {k: climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0 for k, g in enumerate(got)}
         for i, b in enumerate(rows):
             lv = level1[square_of[i]]
             h = climate.surge_level(float(surge_kt[i]), lv)
+            if rise_ft and h > 0:
+                h += rise_ft
             d1 = (b.get("surge") or (0,))[0]
             depth = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
             g = round(float(gust[i]) / 2) * 2
@@ -689,10 +715,14 @@ def run(body: dict) -> dict:
         sq_out.append({"label": s["label"], **totals(ps), "strongest": _strongest(kind, [p["hit"] for p in ps])})
     allt = totals(pts)
     extra = {}
-    if req["built_year"]:
-        # the same disaster on the same buildings at their real years, to compare with
-        base = run({**body, "built_year": None})
-        extra = {"built_year": req["built_year"], "as_built": {k: base[k] for k in ("expected_damaged", "damaged_range", "expected_badly", "badly_range", "repair_dollars", "water_inside")},
+    if req["what_if"]:
+        names = [w["label"].lower() for w in hazards.WHAT_IF if w["id"] in req["what_if"]]
+        notes.append("Built differently: " + ", ".join(names) + " on every building you picked. " +
+                     " ".join(w["source"][0].upper() + w["source"][1:] + "." for w in hazards.WHAT_IF if w["id"] in req["what_if"]))
+    if req["built_year"] or req["what_if"] or req["climate_2050"]:
+        # the same disaster on the same buildings as they really are, in today's climate, to compare with
+        base = run({**body, "built_year": None, "what_if": [], "climate_2050": False})
+        extra = {"built_year": req["built_year"], "what_if": req["what_if"], "climate_2050": req["climate_2050"], "rise_ft": rise_ft, "as_built": {k: base[k] for k in ("expected_damaged", "damaged_range", "expected_badly", "badly_range", "repair_dollars", "water_inside")},
                  "as_built_squares": [{k: q.get(k) for k in ("expected_damaged", "expected_badly", "repair_dollars")} for q in base["squares"]]}
         if kind == "tornado":
             notes.append("Tornado damage in this model doesn't change with the year a building went up, so the year you pick changes nothing here.")
