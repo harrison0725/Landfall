@@ -166,7 +166,8 @@ function timeBlock() {
       <input type="range" id="sim-year" min="${lo}" max="${NOW_YEAR}" step="1" value="${Math.max(lo, y)}" aria-label="Year"><b id="sim-year-v">${y}</b></div>
     <div class="simkey">${ERAS.map(([, c, label]) => `<span><i style="background:${c}"></i>${label}</span>`).join("")}<span><i style="background:${NO_YEAR}"></i>year unknown</span></div>
     <p class="gnote" id="sim-time-sum">${timeSummary()}</p>
-    <p class="hint">Only buildings still standing today are on record: ones torn down or destroyed before now don't show.</p></div>`;
+    <p class="hint">Only buildings still standing today are on record: ones torn down or destroyed before now don't show.</p></div>
+    <button type="button" class="tool sim3dbtn" id="sim-3d">See them in 3D with rising water</button>`;
 }
 function setYear(y) {
   sim.year = y >= NOW_YEAR ? null : y;
@@ -406,6 +407,7 @@ function wire() {
   on("sim-run", () => runSim());
   on("sim-play", () => (simPlay ? stopPlay(true) : play()));
   on("sim-grow", () => grow());
+  on("sim-3d", () => set3d(true));
   const ys = $("sim-year");
   if (ys) ys.addEventListener("input", () => setYear(+ys.value));
 }

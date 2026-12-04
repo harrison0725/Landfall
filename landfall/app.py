@@ -156,7 +156,7 @@ def _versioned_page() -> str:
     """index.html with ?v=<file stamp> on app.js and style.css, so a browser
     that saved an older copy of either loads the new one after a deploy."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    for name in ("app.js", "sim.js", "style.css"):
+    for name in ("app.js", "sim.js", "sim3d.js", "style.css"):
         f = STATIC / name
         if f.exists():
             page = page.replace(f'"/static/{name}"', f'"/static/{name}?v={int(f.stat().st_mtime)}-{f.stat().st_size}"')
@@ -853,7 +853,21 @@ def sim_buildings(body: dict) -> dict:
     except Exception as e:  # noqa: BLE001
         raise _sim_error(e) from e
     return {"label": str(body.get("label") or "")[:80], "buildings": len(got["buildings"]), "state": got["state"],
-            "points": [[b["lon"], b["lat"], b.get("year_built")] for b in got["buildings"]]}
+            "points": [[b["lon"], b["lat"], b.get("year_built"), b.get("stories")] for b in got["buildings"]]}
+
+
+@app.post("/api/sim/terrain")
+def sim_terrain(body: dict) -> dict:
+    """Ground heights over the picked squares, for the 3D view's rising water."""
+    from . import simulate
+
+    rings = [r for sq in (body.get("squares") or [])[: simulate.MAX_SQUARES] for r in simulate.rings_of(sq)]
+    if not rings:
+        raise HTTPException(400, "pick at least one square first")
+    try:
+        return simulate.terrain(rings)
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
 
 
 @app.post("/api/sim/run")

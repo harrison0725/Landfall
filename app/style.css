@@ -425,3 +425,19 @@ details.more summary { font-size: 0.74rem; color: var(--muted); cursor: pointer;
 .simtime-row .tool { padding: 4px 10px; }
 .simtime-hit { display: block; margin-top: 4px; color: var(--ink); }
 .simtime-unk { display: block; margin-top: 4px; }
+/* 3D view with rising water (sim3d.js) */
+.sim3dbtn { justify-self: start; margin-top: 2px; }
+.sim3d { position: absolute; inset: 0; z-index: 1600; background: var(--bg); }
+.sim3d[hidden] { display: none; }
+#sim3d-map { position: absolute; inset: 0; }
+.sim3d-card { position: absolute; right: 12px; top: 12px; width: min(372px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto; z-index: 2; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 0.8rem; display: grid; gap: 8px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.2); }
+.sim3d-card .ghead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.sim3d-card .simrow { flex-wrap: wrap; gap: 6px; }
+.sim3d-card .simslider { grid-template-columns: 6.5em 1fr; }
+.sim3d .maplibregl-ctrl-top-right { top: 0; right: 392px; }
+@media (max-width: 860px) {
+  /* no inner scrolling on phones: a scrolling card over the WebGL map left a blank patch in Chromium */
+  .sim3d-card { top: auto; bottom: 8px; left: 8px; right: 8px; width: auto; max-height: none; overflow: visible; gap: 6px; padding: 8px 10px; }
+  .sim3d .maplibregl-ctrl-top-right { right: 0; }
+  body.sim3d-open .simpanel { display: none; }
+}

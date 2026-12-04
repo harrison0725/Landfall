@@ -318,6 +318,59 @@ def ground_ft(points: list[tuple[float, float]]) -> list[float | None]:
     return [_GROUND.get(k) for k in keys]
 
 
+# ------------------------------------------------------------------ ground heights for the 3D view
+
+DEM_EXPORT = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage"
+DEM_CELL_M = 20.0
+DEM_MAX = 256
+_DEM: OrderedDict[tuple, dict] = OrderedDict()
+
+
+def terrain(rings: list[list[list[float]]]) -> dict:
+    """Ground heights (ft above average sea level, NAVD88) on a grid of about 20 m cells over the
+    picked squares, from USGS 3DEP lidar in one call. Rows run north to south. Kept for a while."""
+    import io
+
+    import requests
+    from PIL import Image
+
+    xs = [x for r in rings for x, _y in r]
+    ys = [y for r in rings for _x, y in r]
+    pad = 0.002
+    w, s, e, n = min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
+    key = tuple(round(v, 4) for v in (w, s, e, n))
+    if key in _DEM:
+        _DEM.move_to_end(key)
+        return _DEM[key]
+    k = math.cos(math.radians((s + n) / 2))
+    width_m, height_m = (e - w) * 111320 * k, (n - s) * 111320
+    cell = max(DEM_CELL_M, width_m / DEM_MAX, height_m / DEM_MAX)
+    gw, gh = max(2, round(width_m / cell)), max(2, round(height_m / cell))
+    for attempt in range(3):
+        try:
+            r = requests.get(DEM_EXPORT, params={"bbox": f"{w},{s},{e},{n}", "bboxSR": 4326, "imageSR": 4326, "size": f"{gw},{gh}",
+                                                 "format": "tiff", "pixelType": "F32", "interpolation": "RSP_BilinearInterpolation",
+                                                 "f": "image"}, timeout=90)
+            r.raise_for_status()
+            a = np.array(Image.open(io.BytesIO(r.content)), dtype=float)
+            break
+        except Exception:  # noqa: BLE001
+            if attempt == 2:
+                raise RuntimeError("couldn't read ground heights from the USGS elevation service. Try again in a minute.") from None
+    a[(a < -1000) | (a > 9000) | ~np.isfinite(a)] = np.nan  # no-data cells come back as huge numbers
+    ft = a / 0.3048
+    if np.isfinite(ft).any():  # a lone spike where no-data blends into a cell
+        ft[ft > np.nanpercentile(ft, 99.5) + 50] = np.nan
+    out = {"bbox": [w, s, e, n], "w": int(ft.shape[1]), "h": int(ft.shape[0]), "cell_m": round(cell, 1),
+           # tenths of a foot, so the grid stays small; null where there's no reading
+           "dft": [None if not np.isfinite(v) else int(round(v * 10)) for v in ft.ravel()],
+           "source": "USGS 3DEP lidar (1 m where flown), resampled to the grid; feet above NAVD88 (about average sea level)"}
+    _DEM[key] = out
+    while len(_DEM) > 24:
+        _DEM.popitem(last=False)
+    return out
+
+
 # ------------------------------------------------------------------ the run
 
 
