@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -142,3 +143,16 @@ def test_picking_a_year_built_reruns_on_those_years(town):
     assert new["expected_badly"] < old["expected_badly"]  # today's code holds up better than pre-1976 buildings
     assert "built_year" not in real
     assert simulate.clean({"kind": "hurricane", "path": path, "squares": _sq(), "built_year": 1500})["built_year"] == 1900
+
+
+def test_seaward_points_to_open_water():
+    # Miami Beach faces east, Cedar Key and Fort Myers Beach face the Gulf (south to southwest)
+    s = simulate.seaward(np.array([-80.13, -83.035, -81.95]), np.array([25.79, 29.137, 26.45]))
+    assert s[0][0] > 0.9
+    assert s[1][1] < -0.8 and s[2][1] < -0.8
+
+
+def test_surge_needs_wind_blowing_in_off_the_water():
+    assert simulate.onshore_share(np.array([1.0]))[0] == 1.0
+    assert simulate.onshore_share(np.array([-0.5]))[0] == 0.0
+    assert 0 < simulate.onshore_share(np.array([0.0]))[0] < 0.5

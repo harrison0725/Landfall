@@ -56,6 +56,8 @@ MPH_PER_KT = hazards.MPH_PER_KT
 SIZE = {"small": 0.6, "average": 1.0, "large": 1.6}  # times the usual radius of strongest wind for its strength
 GROUND_VS30 = {"rock": 760.0, "firm": 400.0, "soft": 250.0}  # m/s in the top 30 m
 COAST_SURGE_MI = 40  # the eye farther inland than this pushes no surge
+INFLOW_DEG = 20.0  # hurricane winds near the ground spiral in toward the eye by about this much
+SURGE_BY_DIRECTION = True  # surge only from wind blowing in off the water (False: the older right-of-track rule)
 TORNADO_MPH = 30.0  # how fast a tornado moves along its path, for the replay only
 QUAKE_KM_S = 3.5  # shear waves, for the replay only
 
@@ -151,6 +153,39 @@ def _category(mph: float) -> str:
     return f"Category {c}" if c else ("tropical storm" if kt >= 34 else "tropical depression")
 
 
+@lru_cache(maxsize=1)
+def _coast_segments():
+    from shapely import STRtree
+    from shapely.geometry import LineString
+
+    segs = [(a, b) for line in hazards._table("coast.json")["lines"] for a, b in zip(line, line[1:])]
+    return segs, STRtree([LineString(sg) for sg in segs])
+
+
+def seaward(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
+    """Unit vectors (east, north) from each building toward open water: the side of
+    the nearest coastline the sea is on (Natural Earth draws coasts with the land on
+    the left)."""
+    from shapely.geometry import Point
+
+    segs, tree = _coast_segments()
+    out = np.zeros((len(lon), 2))
+    for i, (x, y) in enumerate(zip(lon, lat)):
+        (ax, ay), (bx, by) = segs[int(tree.nearest(Point(float(x), float(y))))]
+        k = math.cos(math.radians(float(y)))
+        dx, dy = (bx - ax) * k, by - ay
+        n = math.hypot(dx, dy) or 1.0
+        out[i] = (dy / n, -dx / n)
+    return out
+
+
+def onshore_share(on: np.ndarray) -> np.ndarray:
+    """How much of a storm's push on the water reaches a building, by how straight
+    the wind blows in off the water: 1 = straight onshore (or within about 45
+    degrees of it), about a fifth along the shore, none blowing out to sea."""
+    return np.clip((on + 0.2) / 0.9, 0.0, 1.0)
+
+
 def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray):
     """Peak gust at each building (mph), the storm's strongest wind (kt)
     while near the coast and close enough to push water at it, and the
@@ -182,6 +217,9 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
     weak = kt < 34
     gust = np.zeros(len(bx))
     surge_kt = np.zeros(len(bx))
+    onshore = np.zeros(len(bx))  # how straight onshore the wind was when it pushed the most water here
+    sea = seaward(lon, lat) if SURGE_BY_DIRECTION else None
+    ca, sa = math.cos(math.radians(INFLOW_DEG)), math.sin(math.radians(INFLOW_DEG))
     peak = np.zeros(len(bx), int)
     for i0 in range(0, len(bx), 200):  # a few hundred buildings at a time keeps memory small
         ex = (bx[i0:i0 + 200, None] - cx[None, :]) * nm  # [building, step], nm
@@ -194,14 +232,26 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
         pk = v.argmax(1)
         peak[i0:i0 + 200] = pk
         gust[i0:i0 + 200] = v[np.arange(len(pk)), pk] * MPH_PER_KT * climate.GUST * climate.LAND
-        right = (hx[None, :] * ey - hy[None, :] * ex) < 0
-        pushes = ((r <= rm) | (right & (r <= climate.SURGE_REACH_NM))) & near_coast[None, :] & (kt[None, :] >= 34)
-        surge_kt[i0:i0 + 200] = np.where(pushes, kt[None, :], 0).max(1)
+        if SURGE_BY_DIRECTION:
+            # wind at the building: around the eye counterclockwise, turned in toward it
+            rr = np.maximum(r, 1e-6)
+            wx, wy = ca * (-ey / rr) - sa * (ex / rr), ca * (ex / rr) - sa * (ey / rr)
+            sv = sea[i0:i0 + 200]
+            on = -(wx * sv[:, 0:1] + wy * sv[:, 1:2])  # +1: blowing straight in off the water
+            pushes = (r <= climate.SURGE_REACH_NM) & near_coast[None, :] & (kt[None, :] >= 34)
+            push = np.where(pushes, kt[None, :] * onshore_share(on), 0.0)
+            pk2 = push.argmax(1)
+            surge_kt[i0:i0 + 200] = push[np.arange(len(pk2)), pk2]
+            onshore[i0:i0 + 200] = np.where(push.max(1) > 0, on[np.arange(len(pk2)), pk2], np.nan)
+        else:
+            right = (hx[None, :] * ey - hy[None, :] * ex) < 0
+            pushes = ((r <= rm) | (right & (r <= climate.SURGE_REACH_NM))) & near_coast[None, :] & (kt[None, :] >= 34)
+            surge_kt[i0:i0 + 200] = np.where(pushes, kt[None, :], 0).max(1)
     hours = s[peak] / max(forward_mph, 1e-6)
     track = [{"lon": round(float(a), 5), "lat": round(float(b), 5), "mph": round(float(m)), "label": _category(float(m)),
               "hour": round(float(d / max(forward_mph, 1e-6)), 2)} for a, b, m, d in
              zip(clon[:: max(1, steps // 200)], clat[:: max(1, steps // 200)], mph[:: max(1, steps // 200)], s[:: max(1, steps // 200)])]
-    return gust, surge_kt, hours, track, total / max(forward_mph, 1e-6)
+    return gust, surge_kt, hours, track, total / max(forward_mph, 1e-6), onshore
 
 
 # ------------------------------------------------------------------ tornado
@@ -497,7 +547,7 @@ def run(body: dict) -> dict:
     has_repair, has_wet = False, False
 
     if kind == "hurricane":
-        gust, surge_kt, hours, track, duration = hurricane_field(path, req["forward_mph"], req["size"], lon, lat)
+        gust, surge_kt, hours, track, duration, onshore = hurricane_field(path, req["forward_mph"], req["size"], lon, lat)
         level1 = {k: climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0 for k, g in enumerate(got)}
         for i, b in enumerate(rows):
             lv = level1[square_of[i]]
@@ -510,6 +560,8 @@ def run(body: dict) -> dict:
                 memo[key] = hazards.hurricane(g, depth, b, state_of(i)) if g >= 30 or depth else (0.0, 0.0, 0.0, 0.0)
             out[i] = memo[key]
             hits[i] = {"gust_mph": int(g), "water_ft": depth}
+            if d1 and onshore[i] == onshore[i]:  # in the surge zone, and the storm pushed water here
+                hits[i]["wind_in"] = "straight in" if onshore[i] > 0.5 else "along the shore" if onshore[i] > -0.2 else "out to sea"
         when = hours
         has_repair = has_wet = True
         replay = {"track": track, "hours": round(duration, 1), "unit": "hours"}
@@ -518,7 +570,10 @@ def run(body: dict) -> dict:
                      f"the strongest you set is {round(top)} mph ({_category(top)}). The storm moves at {round(req['forward_mph'])} mph and is "
                      f"{req['size']} for its strength. Gusts at the buildings are lower than the top wind: they're on land and usually off to the side of the eye.")
         notes.append("Storm surge counts only while the eye is within 40 miles of the coast, and is a share of the National Hurricane Center's "
-                     "worst case for the square, by how strong the storm was near it.")
+                     "worst case for the square, by how strong the storm was near it and which way its wind blew there. Hurricane winds turn "
+                     "counterclockwise around the eye: wind blowing straight in off the water piles it up on shore, wind along the shore "
+                     "pushes about a fifth as much, and wind blowing out to sea pushes none. So where the eye passes, and which way it moves, "
+                     "changes the water.")
     elif kind == "tornado":
         lat0 = float(np.mean(lat))
         sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)

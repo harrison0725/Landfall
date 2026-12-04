@@ -499,7 +499,10 @@ async function runSim() {
 }
 function hitText(kind, p) {
   const h = p.hit || {};
-  if (kind === "hurricane") return `Gusts here: ${h.gust_mph} mph${h.water_ft ? `; storm surge ${h.water_ft} ft above the ground` : ""}`;
+  if (kind === "hurricane") {
+    const why = { "straight in": "the wind blew in off the water", "along the shore": "the wind blew along the shore", "out to sea": "the wind blew out to sea" }[h.wind_in];
+    return `Gusts here: ${h.gust_mph} mph${h.water_ft ? `; storm surge ${h.water_ft} ft above the ground${why ? ` (${why})` : ""}` : why === "the wind blew out to sea" ? "; no storm surge: the wind blew out to sea" : ""}`;
+  }
   if (kind === "tornado") return h.outside ? "Outside the tornado's path" : `Gusts here: ${h.gust_mph} mph`;
   if (kind === "earthquake") return `${h.shaking[0].toUpperCase() + h.shaking.slice(1)} shaking (${h.pga_g.toFixed(2)} g), ${h.miles} miles from the fault`;
   return h.water_ft ? `Water ${h.water_ft} ft above the ground here` : h.ground_ft == null ? "Ground height unknown" : "Water doesn't reach this building";
