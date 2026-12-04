@@ -414,7 +414,7 @@ details.more summary { font-size: 0.74rem; color: var(--muted); cursor: pointer;
   .simpanel.mini > :not(.ghead) { display: none; }
   .simmini { display: inline; }
   /* the map needs the room for drawing: the panel's × closes it */
-  body.sim-open .map-tools, body.sim-open .mapsize, body.sim-open #legend, body.sim-open .around-note, body.sim-open .leaflet-control-scale, body.sim-open .leaflet-control-zoom { display: none; }
+  body.sim-open:not(.sim-look) .map-tools, body.sim-open .mapsize, body.sim-open #legend, body.sim-open .around-note, body.sim-open .leaflet-control-scale, body.sim-open .leaflet-control-zoom { display: none; }
   .simkinds button { padding: 6px 2px; font-size: 0.74rem; }
 }
 .simtime { display: grid; gap: 5px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 4px; }
@@ -487,3 +487,6 @@ body.hel-open #legend, body.hel-open .around-note { display: none; }
 .simstorm .lab span { font-weight: 400; opacity: 0.85; font-size: 11px; }
 .simstorm .lab { line-height: 1.35; }
 .leaflet-marker-icon.simstorm .lab { left: 0; top: 26px; transform: translateX(-50%); text-align: center; }
+/* "Tap to look" opened the square panel where the disaster panel sits: the way back */
+.simback { position: fixed; z-index: 1200; right: 16px; bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 2px 10px rgb(0 0 0 / 0.25); }
+@media (max-width: 860px) { .simback { left: 16px; right: 16px; bottom: 28px; } }
