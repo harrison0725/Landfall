@@ -219,6 +219,9 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
         for k, r in enumerate(rows):
             # water above the ground in Category 1..5, whole feet (0: dry)
             r["surge"] = [hazards.surge_depth(c, r["lon"], r["lat"], bands[k][i] if bands else None) for i, c in enumerate(cats)]
+    from . import upkeep
+
+    upkeep.attach(rows)
     return {"state": state, "buildings": rows, "site": place}
 
 
@@ -317,7 +320,7 @@ def range_sd() -> dict:
     return {"hurricane": hurricane, "other": max(0.5, hurricane)}
 
 
-def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", scenario: str | None = None) -> dict:
+def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", scenario: str | None = None, read_upkeep: bool = False) -> dict:
     """Group the buildings in a square and give each group's odds in one
     disaster scenario (a type and category, hazards.SCENARIOS), plus every
     scenario's odds for each kind of building so the map can switch."""
@@ -325,6 +328,25 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
 
     got = buildings_in(ring, kind)
     rows, state = got["buildings"], got["state"]
+    from . import upkeep
+
+    new_reads = upkeep.read_square(rows) if read_upkeep and rows else None
+    if new_reads:
+        upkeep.attach(rows)
+    read = [r for r in rows if r.get("upkeep_points") is not None]
+    upkeep_info = {
+        "buildings_read": len(read),
+        "run_down": sum(1 for r in read if r["upkeep_points"] >= 3),
+        "unread": sum(1 for r in rows if not r.get("upkeep") and not r.get("upkeep_tried")),
+        "no_photo": sum(1 for r in rows if r.get("upkeep_tried")),
+        "unclear": sum(1 for r in rows if r.get("upkeep") and r.get("upkeep_points") is None),
+        "looks_vacant": sum(1 for r in rows if (r.get("upkeep") or {}).get("looks_vacant") == "yes"),
+        "photo_dates": sorted({r["upkeep"]["photo_date"][:7] for r in read if r["upkeep"].get("photo_date")}),
+        "just_read": new_reads,
+        "means": "AI read of street photos (Mapillary): neglect points 0-4 from overgrowth, roof wear, wall wear, sagging and yard junk. "
+                 f"In hurricanes each point above 1 raises the odds of damage {upkeep.ODDS_DAMAGED}x and of bad damage {upkeep.ODDS_SEVERE}x, "
+                 "as measured on 404 Cedar Key buildings after Helene; other disasters don't use it yet.",
+    }
     sid = scenario if scenario in hazards.scenario_ids() else hazards.default_scenario(kind)
     t, cid = sid.split(":")
     place = got.get("site") or {}
@@ -430,6 +452,7 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
         "range_sd_log": range_sd(),
         "outlook": outlook,
         "what_if": what_if,
+        "upkeep": upkeep_info,
         "range_means": "90% 'likely between' range for counts: chance from building to building plus how far off Landfall was at 7 surveyed "
                        "hurricane places (eval/research); other disasters are untested, so their range is wider",
         "expected_repair_cost_share_of_value": (round(sum(classes[i]["odds"][sid][2] for i in index) / len(index), 3)

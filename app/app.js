@@ -732,6 +732,24 @@ function blockCard(b) {
     <p class="tnote">A block is about a quarter mile on each side. Switch to "Each building" to see every building.</p>
   </div>`;
 }
+const SIGN_NAME = { overgrowth: "overgrown", openings: "boarded or broken windows", roof: "worn roof", walls: "worn walls", structure: "sagging", debris: "junk in the yard" };
+function monthYear(d) {
+  if (!d) return "";
+  const [y, m] = d.split("-");
+  return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m) - 1] || ""} ${y}`.trim();
+}
+// what the street photo showed about upkeep, and whether it looks lived in
+function upkeepFacts(p, fact) {
+  const u = p.upkeep;
+  if (!u) return "";
+  if (u.points == null) return fact("Upkeep", "can't tell", `street photo ${monthYear(u.photo_date)}`, "The photo doesn't show the building clearly, or shows fresh storm damage.");
+  const signs = u.signs.filter((s) => s !== "openings").map((s) => SIGN_NAME[s] || s);
+  const word = { good: "Good", fair: "Fair", poor: "Poor", derelict: "Falling apart" }[u.condition] || u.condition;
+  const why = u.points >= 2 ? "Run-down buildings were damaged more often in hurricanes, so its odds are raised." : u.points === 0 ? "Well kept, so its hurricane odds are a little lower." : "";
+  const vac = { yes: "Looks vacant", maybe: "Maybe vacant", no: "Looks lived in or used" }[u.looks_vacant];
+  return fact("Upkeep", `${word}${signs.length ? ` (${signs.join(", ")})` : ""}`, "AI", why)
+    + fact("Lived in?", vac, "AI", u.looks_vacant === "no" && u.lived_in.length ? u.lived_in.join(", ") : u.looks_vacant !== "no" ? "A guess from the photo, not a utility or mail record." : "");
+}
 // a hover card for one building: what could happen, then what we know about it
 function buildingCard(p) {
   const { t, c, type, cat } = scenarioParts();
@@ -763,7 +781,8 @@ function buildingCard(p) {
     ${fact("Foundation", p.foundation || "unknown", "", meaning("foundation", p.foundation))}
     ${fact("Around it", p.green, "", meaning("green", p.green))}
     ${fact("Flood zone", p.flood_zone && p.flood_zone !== "NaN" ? p.flood_zone : "", "", meaning("zone", p.flood_zone))}
-    <p class="tnote">Walls, foundation and flood zone from the national structure inventory; green around it from today's satellite photo.</p>
+    ${upkeepFacts(p, fact)}
+    <p class="tnote">Walls, foundation and flood zone from the national structure inventory; green around it from today's satellite photo.${p.upkeep ? ` Upkeep is the AI's read of a street photo from ${monthYear(p.upkeep.photo_date)}.` : ""}</p>
   </div>`;
 }
 // the building card floats above everything (map controls and panels too),
@@ -867,6 +886,27 @@ function sqPanel() {
   };
   const listOf = (xs) => (xs.length < 3 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
   const wiPicked = wiOn.filter((w) => sqWhatIf.has(w.id));
+  // upkeep read from street photos: run-down buildings get higher hurricane odds
+  const upkeepBlock = (() => {
+    const rows = sqs.map(([k, sq]) => {
+      const u = sq.ev.upkeep;
+      if (!u) return "";
+      const N = sq.ev.points.length;
+      const when = u.photo_dates && u.photo_dates.length ? ` (photos from ${u.photo_dates.map(monthYear).join(", ")})` : "";
+      const just = u.just_read;
+      const tried = (just ? (just.read ? ` Just read ${just.read.toLocaleString()} more.` : " No new photos to read.") : "")
+        + (u.unclear ? ` ${u.unclear.toLocaleString()} couldn't be judged (not in view, or fresh storm damage).` : "")
+        + (u.no_photo ? ` ${u.no_photo.toLocaleString()} have no street photo nearby.` : "");
+      const more = u.unread > 0;
+      const said = u.buildings_read
+        ? `${u.buildings_read.toLocaleString()} of ${N.toLocaleString()} buildings read${when}: <b>${u.run_down.toLocaleString()}</b> look run-down${u.looks_vacant ? `, <b>${u.looks_vacant.toLocaleString()}</b> look vacant` : ""}.`
+        : `No building here has been read yet.`;
+      return `<p class="gnote">${sqs.length > 1 ? `<b>${esc(k)}</b>: ` : ""}${said}${tried}</p>${more ? `<button type="button" class="linkish" data-upkeep="${esc(k)}">${u.buildings_read ? "Read more buildings" : "Read upkeep from street photos"}</button>` : ""}`;
+    }).join("");
+    if (!rows) return "";
+    return `<div class="subsec upkeep"><h5>Upkeep from street photos</h5>${rows}
+      <details class="more"><summary>What this means</summary><p class="gnote">The AI looks at the newest street photo of each building (Mapillary) for an overgrown yard, a worn or rusted roof, peeling or rotted walls, a sagging porch and junk in the yard. Run-down buildings were damaged more often in Hurricane Helene: in Cedar Key, 61% of buildings that looked poor a year before were damaged, against 23% that looked good. So in hurricanes each sign of neglect raises a building's odds of damage (1.26x per point, 1.30x for bad damage). "Looks vacant" is the AI's guess from the photo, not a utility or mail record. Up to 150 buildings are read per click, about two minutes.</p></details></div>`;
+  })();
   const wiBlock = wiOn.length
     ? `<div class="whatif"><h5>What if they were built differently?</h5>
         <div class="chips" role="group" aria-label="What if">${wiOn.map((w) => `<button type="button" data-wi="${esc(w.id)}" class="${sqWhatIf.has(w.id) ? "on" : ""}" aria-pressed="${sqWhatIf.has(w.id)}" title="${esc(w.means)}">${esc(w.label)}</button>`).join("")}</div>
@@ -998,7 +1038,7 @@ function sqPanel() {
   if (!tabs.some(([v]) => v === sqTab)) sqTab = "now";
   const body = {
     now: `${sqMenu.length ? `<div class="sqscen"><label>Disaster <select id="sq-type">${typeOpts}</select></label><label>Strength <select id="sq-cat"${curType && curType.categories.length < 2 ? " disabled" : ""}>${catOpts}</select></label></div>${curType ? `<p class="gnote">${strength}${esc(curType.note.charAt(0).toUpperCase() + curType.note.slice(1))}.</p>` : ""}` : ""}
-      ${wiBlock}${sqs.map(card).join("")}${compare}`,
+      ${wiBlock}${upkeepBlock}${sqs.map(card).join("")}${compare}`,
     years,
     water: waterBlock(water),
     map: `<div class="chips" role="group" aria-label="Odds">${chips(["chance", "severe", "loss", "flooded"])}</div>
@@ -1025,6 +1065,15 @@ function sqPanel() {
   }
   panel.querySelectorAll("button[data-by]").forEach((bt) => bt.addEventListener("click", () => { sqColorBy = bt.dataset.by; rescore(); }));
   panel.querySelectorAll("button[data-view]").forEach((bt) => bt.addEventListener("click", () => { sqView = bt.dataset.view; rescore(); }));
+  panel.querySelectorAll("button[data-upkeep]").forEach((bt) => bt.addEventListener("click", () => {
+    if (state.busy) { bt.textContent = "Still answering. Click again when it's done."; return; }
+    const ev = SQ[bt.dataset.upkeep].ev;
+    state.cell = { label: ev.square, polygon: ev.polygon, pending: true, estimate: true, upkeep: true };
+    bt.disabled = true;
+    bt.textContent = "Reading street photos… about two minutes";
+    $("input").value = `Read how well the buildings in ${ev.square} are kept up from street photos, and estimate the damage again with it.`;
+    send();
+  }));
   panel.querySelectorAll("button[data-wi]").forEach((bt) => bt.addEventListener("click", () => { const id = bt.dataset.wi; if (sqWhatIf.has(id)) sqWhatIf.delete(id); else sqWhatIf.add(id); sqPanel(); }));
   panel.querySelectorAll("button[data-years]").forEach((bt) => bt.addEventListener("click", () => { outlookYears = Number(bt.dataset.years); sqPanel(); }));
   panel.querySelectorAll("button[data-climate]").forEach((bt) => bt.addEventListener("click", () => { outlookClimate = bt.dataset.climate; sqPanel(); }));
@@ -1528,8 +1577,8 @@ async function send(e) {
     // no code: the server replays the nearest finished example instead (mock mode, no AI calls)
   }
   const storm = $("storm").value === EVENT ? null : $("storm").value || null;
-  const cell = state.cell && state.cell.pending ? { label: state.cell.label, polygon: state.cell.polygon, storm: $("storm").value || "", estimate: !!state.cell.estimate } : null;
-  if (state.cell) { state.cell.pending = false; state.cell.estimate = false; }
+  const cell = state.cell && state.cell.pending ? { label: state.cell.label, polygon: state.cell.polygon, storm: $("storm").value || "", estimate: !!state.cell.estimate, upkeep: !!state.cell.upkeep } : null;
+  if (state.cell) { state.cell.pending = false; state.cell.estimate = false; state.cell.upkeep = false; }
   const body = { text, cell, lang: lang(), box: state.box, storm: state.box ? storm : null, access_code: code, upload: state.box && state.upload ? state.upload.id : null, event: state.box && state.upload ? state.upload.event : null };
   if (state.box) { outlines.clearLayers(); state.features = {}; }
   if (state.box && state.upload && !state.findUpload) {

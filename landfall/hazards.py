@@ -646,9 +646,26 @@ def hurricane(gust: float, depth: float, b: dict, state: str | None) -> tuple[fl
     The last number is the chance of water above the first floor."""
     wd, ws, wl = wind(gust, b, state)
     if not depth:
-        return wd, ws, wl, 0.0
-    fd, fs, fl, wet = flood_at([depth], b, surge=True, state=state)
-    return 1 - (1 - wd) * (1 - fd), 1 - (1 - ws) * (1 - fs), combine_losses(wl, fl), wet
+        d, s, loss, wet = wd, ws, wl, 0.0
+    else:
+        fd, fs, fl, wet = flood_at([depth], b, surge=True, state=state)
+        d, s, loss = 1 - (1 - wd) * (1 - fd), 1 - (1 - ws) * (1 - fs), combine_losses(wl, fl)
+    d, s, loss = _upkeep(d, s, loss, b)
+    return d, s, loss, wet
+
+
+def _upkeep(d: float, s: float, loss: float | None, b: dict) -> tuple[float, float, float | None]:
+    """A run-down building (seen in street photos) is weaker: odds measured after Helene with
+    flood zone, first floor and era held fixed (landfall/upkeep.py). Repair cost moves with the
+    chance of damage. Hurricanes only: no survey yet for other disasters."""
+    pts = b.get("upkeep_points")
+    if pts is None:
+        return d, s, loss
+    from .upkeep import adjust
+
+    d2 = adjust(d, pts)
+    s2 = min(adjust(s, pts, severe=True), d2)
+    return d2, s2, (loss * d2 / d if d > 0 and loss is not None else loss)
 
 
 # ---------------------------------------------------------------- tornado (Enhanced Fujita scale)
@@ -822,7 +839,8 @@ def class_key(b: dict, state: str | None) -> tuple:
     y = b.get("year_built")
     return (wind_key(b, state), tuple(b.get("surge") or ()), b.get("flood_zone"), "manufactured" in (b.get("material") or ""), quake_model(b, state), b.get("foundation"), (b.get("stories") or 1) >= 2,
             b.get("material"), b.get("green"), code_era(y, state, "hurricane"), code_era(y, state, "wildfire"),
-            (y or 0) >= 2002, 1976 <= (y or 0) < 2002)  # the calibration's build eras
+            (y or 0) >= 2002, 1976 <= (y or 0) < 2002,  # the calibration's build eras
+            b.get("upkeep_points"))  # neglect seen in street photos (landfall/upkeep.py)
 
 
 def odds_table(buildings: list[dict], state: str | None, place: dict | None = None) -> tuple[list[dict], list[int]]:
@@ -965,9 +983,10 @@ def what_if(buildings: list[dict], state: str | None, place: dict | None = None)
                         memo[kf] = flood_at([depth], changed(b, fm), surge=True, state=state)
                     fd, fs, fl, wet = memo[kf]
                 acc = out[f"hurricane:{cid}"]
-                acc[0] += (1 - (1 - wd) * (1 - fd)) * n
-                acc[1] += (1 - (1 - ws) * (1 - fs)) * n
-                acc[2] += (combine_losses(wl, fl) if depth else wl) * value
+                hd, hs, hl = _upkeep(1 - (1 - wd) * (1 - fd), 1 - (1 - ws) * (1 - fs), combine_losses(wl, fl) if depth else wl, b)
+                acc[0] += hd * n
+                acc[1] += hs * n
+                acc[2] += hl * value
                 acc[3] += wet * n
             for cid, _l, x in floods:
                 kf = ("f", gi, fm, x)
