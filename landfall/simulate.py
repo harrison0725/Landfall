@@ -248,9 +248,15 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
             pushes = ((r <= rm) | (right & (r <= climate.SURGE_REACH_NM))) & near_coast[None, :] & (kt[None, :] >= 34)
             surge_kt[i0:i0 + 200] = np.where(pushes, kt[None, :], 0).max(1)
     hours = s[peak] / max(forward_mph, 1e-6)
+    # how far out the storm's own winds reach, from the same wind profile as above (for drawing its size)
+    vm = np.maximum(kt - 0.5 * vt, 0.0)
+    r64 = np.where(vm > 64, np.minimum(rmax_nm * (vm / 64) ** 2, climate.REACH_NM), 0.0) / nm
+    r34 = np.where(vm > 34, np.minimum(rmax_nm * (vm / 34) ** 2, climate.REACH_NM), 0.0) / nm
+    k = max(1, steps // 200)
     track = [{"lon": round(float(a), 5), "lat": round(float(b), 5), "mph": round(float(m)), "label": _category(float(m)),
-              "hour": round(float(d / max(forward_mph, 1e-6)), 2)} for a, b, m, d in
-             zip(clon[:: max(1, steps // 200)], clat[:: max(1, steps // 200)], mph[:: max(1, steps // 200)], s[:: max(1, steps // 200)])]
+              "hour": round(float(d / max(forward_mph, 1e-6)), 2), "eye_mi": round(float(e), 1), "r74_mi": round(float(h), 1),
+              "r39_mi": round(float(g), 1)} for a, b, m, d, e, h, g in
+             zip(clon[::k], clat[::k], mph[::k], s[::k], rmax_nm[::k] / nm, r64[::k], r34[::k])]
     return gust, surge_kt, hours, track, total / max(forward_mph, 1e-6), onshore
 
 

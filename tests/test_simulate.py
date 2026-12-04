@@ -171,3 +171,13 @@ def test_predicted_hurricane_holds_over_water_and_fades_over_land():
 def test_on_land():
     assert simulate.on_land(-82.32, 29.65) and simulate.on_land(-80.3, 25.8)  # Gainesville, Miami
     assert not simulate.on_land(-84.0, 28.5) and not simulate.on_land(-79.5, 25.8)  # Gulf, Atlantic
+
+
+def test_hurricane_track_has_its_size():
+    path = [{"lon": -85, "lat": 27.5, "mph": 150}, {"lon": -83.0, "lat": 31.0, "mph": 80}]
+    track = simulate.hurricane_field(path, 14, "average", np.array([-83.03]), np.array([29.14]))[3]
+    first, last = track[0], track[-1]
+    assert 0 < first["eye_mi"] < first["r74_mi"] < first["r39_mi"]
+    assert last["r74_mi"] < first["r74_mi"]  # weaker storm, smaller hurricane-force area
+    big = simulate.hurricane_field(path, 14, "large", np.array([-83.03]), np.array([29.14]))[3][0]
+    assert big["r74_mi"] > first["r74_mi"]

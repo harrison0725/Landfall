@@ -70,6 +70,7 @@ function predictPath(now) {
         if (i > 0 && p.auto && d.mph[i] != null && p.mph !== d.mph[i]) { p.mph = d.mph[i]; moved = true; }
       });
       sim.predictNote = d.note || null;
+      sim.landfall = d.landfall || null;
       if (moved) changed(); else render();
     } catch (e) { /* keep the strengths as they are */ }
   }, now ? 0 : 350);
@@ -325,6 +326,15 @@ function squaresAlongPath() {
     };
     add.sort((x, y) => far(x) - far(y));
     add.splice(4);  // the closest few: shaking and water are strongest there
+  }
+  if (moves && sim.landfall && add.length > 1) {
+    // a path drawn in from the sea: start looking where it comes ashore, then go on inland, then back out
+    const c = (f) => { const ring = f.polygons.flat(); return ring.reduce((t, [x, y]) => [t[0] + x / ring.length, t[1] + y / ring.length], [0, 0]); };
+    const [lx, ly] = sim.landfall;
+    let k = 0, best = Infinity;
+    add.forEach((f, i) => { const [x, y] = c(f), d = map.distance([y, x], [ly, lx]); if (d < best) { best = d; k = i; } });
+    k = Math.max(0, k - 2);
+    add.splice(0, add.length, ...add.slice(k), ...add.slice(0, k).reverse());
   }
   if (!add.length) { sim.error = `No squares on screen ${moves ? "along the path" : "near it"}. Zoom out a little so the grid shows, or tap squares yourself.`; render(); return; }
   pickWithBuildings(add);
@@ -605,55 +615,155 @@ function showSimDots(upTo) {
 function stopPlay(redraw) {
   if (simPlay) { cancelAnimationFrame(simPlay.raf); simPlay = null; }
   simAnim.clearLayers();
+  if (!map.hasLayer(simLayer)) map.addLayer(simLayer);
   if (redraw && sim.result) { showSimDots(Infinity); render(); }
+}
+// the storm drawn to its real size: a spinning cloud for a hurricane, a funnel for a tornado
+const STORM_SVG = `<svg viewBox="-100 -100 200 200" aria-hidden="true">
+  <defs><radialGradient id="sgCloud"><stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.55" stop-color="#eef3f8" stop-opacity="0.6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+  <g class="spin">
+    <circle r="96" fill="url(#sgCloud)" opacity="0.55"/>
+    ${[0, 72, 144, 216, 288].map((r) => `<path transform="rotate(${r})" d="M 8 -6 C 40 -30 80 -10 96 30 C 70 0 40 -12 10 6 Z" fill="#fff" opacity="0.8"/>`).join("")}
+    <circle r="16" fill="none" stroke="#fff" stroke-width="9" opacity="0.95"/>
+  </g>
+  <circle r="7" fill="#1d3557" opacity="0.65"/>
+</svg>`;
+const FUNNEL_SVG = `<svg viewBox="-50 -50 100 100" aria-hidden="true"><g class="spin">
+  <circle r="46" fill="rgb(230 230 230 / 0.35)" stroke="#fff" stroke-width="4" stroke-dasharray="12 8"/>
+  <circle r="31" fill="rgb(90 90 90 / 0.55)" stroke="#eee" stroke-width="4" stroke-dasharray="16 6"/>
+  <circle r="15" fill="#2b2b2b" stroke="#fff" stroke-width="2"/>
+  ${[0, 90, 180, 270].map((r) => `<rect transform="rotate(${r}) translate(38 -4)" width="9" height="7" fill="#8a5a2b" stroke="#fff" stroke-width="1"/>`).join("")}
+</g></svg>`;
+const QUAKE_M_S = 3500;  // shaking spreads about 3.5 km a second
+const metersPx = (lat, lon, m) => {
+  // how many screen pixels a distance in meters is, here and at this zoom
+  const a = map.latLngToContainerPoint([lat, lon]), b = map.latLngToContainerPoint([lat + m / 111320, lon]);
+  return Math.abs(a.y - b.y);
+};
+function sizeIcon(marker, px) {
+  const el = marker.getElement();
+  if (!el) return;
+  el.style.width = el.style.height = `${px}px`;
+  el.style.marginLeft = el.style.marginTop = `${-px / 2}px`;
 }
 function play() {
   const r = sim.result;
   if (!r) return;
   stopPlay(false);
   const track = r.replay.track || [];
+  if (!track.length) return;
   const end = Math.max(...r.points.map((p) => p.when), r.replay.hours || r.replay.minutes || r.replay.seconds || 0, 0.01);
-  const secs = 9;
-  const t0 = performance.now();
-  const marker = L.marker([track[0].lat, track[0].lon], { icon: L.divIcon({ className: "simstorm", html: `<span class="eye"></span><span class="lab"></span>`, iconSize: [30, 30], iconAnchor: [15, 15] }), interactive: false, zIndexOffset: 2000 });
-  let ring = null;
-  if (r.kind === "hurricane" || r.kind === "tornado") marker.addTo(simAnim);
-  else ring = L.circle([track[0].lat, track[0].lon], { radius: 1, color: r.kind === "flood" ? "#3f7fbf" : "#6a4c93", weight: 2, fillOpacity: 0.08, interactive: false }).addTo(simAnim);
-  // where the storm is at time t, along the track (hurricane: by hour; tornado: by share of the path)
-  const along = (t) => {
+  const secs = r.kind === "hurricane" ? 12 : 9;
+  const moving = r.kind === "hurricane" || r.kind === "tornado";
+  // the plotted points step aside so the storm itself is what you see
+  map.removeLayer(simLayer);
+  const ll = track.map((q) => [q.lat, q.lon]);
+  const parts = {};
+  if (moving) {
+    L.polyline(ll, { color: "#fff", weight: 2, opacity: 0.7, dashArray: "6 6", interactive: false }).addTo(simAnim);
     if (r.kind === "hurricane") {
-      let i = 0;
+      parts.gale = L.circle(ll[0], { radius: 1, color: "#f4a261", weight: 1.5, dashArray: "5 5", fillColor: "#f4a261", fillOpacity: 0.1, interactive: false }).addTo(simAnim);
+      parts.trail = L.polygon([], { stroke: false, fillColor: "#c1121f", fillOpacity: 0.22, interactive: false }).addTo(simAnim);
+      if (track[0].r74_mi) L.circle(ll[0], { radius: track[0].r74_mi * MILE_M, stroke: false, fillColor: "#c1121f", fillOpacity: 0.22, interactive: false }).addTo(simAnim);
+      parts.hurr = L.circle(ll[0], { radius: 1, color: "#c1121f", weight: 2, fillColor: "#c1121f", fillOpacity: 0.16, interactive: false }).addTo(simAnim);
+      parts.wall = L.circle(ll[0], { radius: 1, color: "#fff", weight: 2, fill: false, interactive: false }).addTo(simAnim);
+    } else {
+      parts.trail = L.polygon([], { color: "#fff", weight: 1.5, fillColor: "#c1121f", fillOpacity: 0.4, interactive: false }).addTo(simAnim);
+    }
+    parts.icon = L.marker(ll[0], { icon: L.divIcon({ className: `simvortex ${r.kind}`, html: r.kind === "hurricane" ? STORM_SVG : FUNNEL_SVG, iconSize: [60, 60] }), interactive: false, zIndexOffset: 1900 }).addTo(simAnim);
+    parts.lab = L.marker(ll[0], { icon: L.divIcon({ className: "simstorm", html: `<span class="lab"></span>`, iconSize: [0, 0] }), interactive: false, zIndexOffset: 2000 }).addTo(simAnim);
+  } else if (r.kind === "earthquake") {
+    if (ll.length > 1) L.polyline(ll, { color: "#6a4c93", weight: 5, opacity: 0.9, interactive: false }).addTo(simAnim);
+    parts.felt = L.circle(ll[0], { radius: 1, stroke: false, fillColor: "#6a4c93", fillOpacity: 0.12, interactive: false }).addTo(simAnim);
+    parts.waves = [0, 1, 2].map(() => L.circle(ll[0], { radius: 1, color: "#6a4c93", weight: 3, fill: false, interactive: false }).addTo(simAnim));
+  } else {
+    parts.water = ll.map((q) => L.circle(q, { radius: 1, color: "#1f6fbf", weight: 2, fillColor: "#3f7fbf", fillOpacity: 0.3, interactive: false }).addTo(simAnim));
+  }
+  // where the storm is at time t (hurricane: by hour; tornado: by share of the path)
+  const segs = track.slice(1).map((b, i) => map.distance(ll[i], [b.lat, b.lon]));
+  const total = segs.reduce((x, y) => x + y, 0) || 1;
+  const along = (t) => {
+    let i = 0, f = 0;
+    if (r.kind === "hurricane") {
       while (i + 1 < track.length && track[i + 1].hour <= t) i++;
       const a = track[i], b = track[Math.min(i + 1, track.length - 1)];
-      const f = b.hour > a.hour ? Math.min(1, (t - a.hour) / (b.hour - a.hour)) : 0;
-      return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, text: `Hour ${Math.round(t)} · ${Math.round(a.mph + (b.mph - a.mph) * f)} mph` };
+      f = b.hour > a.hour ? Math.min(1, (t - a.hour) / (b.hour - a.hour)) : 0;
+    } else {
+      let d = (t / end) * total;
+      while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; }
+      f = segs[i] ? Math.min(1, d / segs[i]) : 0;
     }
-    const segs = track.slice(1).map((b, i) => map.distance([track[i].lat, track[i].lon], [b.lat, b.lon]));
-    let d = (t / end) * segs.reduce((x, y) => x + y, 0), i = 0;
-    while (i < segs.length - 1 && d > segs[i]) { d -= segs[i]; i++; }
-    const a = track[i], b = track[i + 1], f = segs[i] ? Math.min(1, d / segs[i]) : 0;
-    return { lat: a.lat + (b.lat - a.lat) * f, lon: a.lon + (b.lon - a.lon) * f, text: `${Math.round(a.mph + (b.mph - a.mph) * f)} mph` };
+    const a = track[i], b = track[Math.min(i + 1, track.length - 1)], mix = (k) => (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * f;
+    return { i, lat: mix("lat"), lon: mix("lon"), mph: mix("mph"), eye: mix("eye_mi"), r74: mix("r74_mi"), r39: mix("r39_mi"), width: mix("width_yd") };
   };
-  let lastShown = -1;
-  const step = (now) => {
-    const t = Math.min(1, (now - t0) / 1000 / secs) * end;
-    if (r.kind === "hurricane" || r.kind === "tornado") {
-      const at = along(t);
-      marker.setLatLng([at.lat, at.lon]);
-      const lab = marker.getElement() && marker.getElement().querySelector(".lab");
-      if (lab) lab.textContent = at.text;
-    } else if (ring) {
-      // shaking spreads out from the fault; water spreads from where it starts
-      ring.setRadius(Math.max(1, r.kind === "earthquake" ? t * 3500 : t * MILE_M));
+  const draw = (t) => {
+    const at = along(t), here = [at.lat, at.lon];
+    if (r.kind === "hurricane") {
+      const done = track.slice(0, at.i + 1).concat([{ lat: at.lat, lon: at.lon, r74_mi: at.r74 }]);
+      parts.trail.setLatLngs(done.length > 1 ? bandPolygon(done, done.map((q) => q.r74_mi)) : []);
+      parts.gale.setLatLng(here).setRadius(Math.max(1, at.r39 * MILE_M));
+      parts.hurr.setLatLng(here).setRadius(Math.max(1, at.r74 * MILE_M));
+      parts.wall.setLatLng(here).setRadius(Math.max(1, at.eye * MILE_M));
+      parts.icon.setLatLng(here);
+      sizeIcon(parts.icon, Math.max(44, Math.min(2400, 2 * metersPx(at.lat, at.lon, Math.max(at.r74, at.eye * 2) * MILE_M))));
+      parts.lab.setLatLng(here);
+      const lab = parts.lab.getElement() && parts.lab.getElement().querySelector(".lab");
+      if (lab) lab.innerHTML = `Hour ${Math.round(t)} · <b>${Math.round(at.mph)} mph</b> ${esc((levelOf("hurricane", at.mph) || [])[1] || "")}<br><span>Hurricane-force wind ${Math.round(at.r74)} mi out · strong wind ${Math.round(at.r39)} mi</span>`;
+    } else if (r.kind === "tornado") {
+      const done = track.slice(0, at.i + 1).concat([{ lat: at.lat, lon: at.lon, width_yd: at.width }]);
+      parts.trail.setLatLngs(done.length > 1 ? bandPolygon(done, done.map((q) => q.width_yd / 1760 / 2)) : []);
+      parts.icon.setLatLng(here);
+      sizeIcon(parts.icon, Math.max(46, Math.min(600, metersPx(at.lat, at.lon, at.width * 0.9144) * 1.15)));
+      parts.lab.setLatLng(here);
+      const lab = parts.lab.getElement() && parts.lab.getElement().querySelector(".lab");
+      const ef = (levelOf("tornado", at.mph) || [])[1] || "";
+      if (lab) lab.innerHTML = `<b>${Math.round(at.mph)} mph</b> ${esc(ef)}<br><span>${Math.round(at.width)} yards wide</span>`;
+    } else if (r.kind === "earthquake") {
+      const m = t * QUAKE_M_S;
+      parts.felt.setRadius(Math.max(1, m));
+      parts.waves.forEach((w, k) => { const rad = m - k * 6 * QUAKE_M_S; w.setRadius(Math.max(1, rad)).setStyle({ opacity: rad > 0 ? 0.9 - k * 0.25 : 0 }); });
+    } else {
+      const reach = (r.replay.reach_mi || 1) * MILE_M, f = Math.min(1, t / end);
+      parts.water.forEach((c) => c.setRadius(Math.max(1, f * reach)));
     }
+  };
+  let lastShown = -1, t0 = 0;
+  const step = (now) => {
+    if (!t0) t0 = now;
+    const t = Math.min(1, (now - t0) / 1000 / secs) * end;
+    draw(t);
     const shown = Math.floor((t / end) * 60);
     if (shown !== lastShown) { lastShown = shown; showSimDots(t); }
     if (t < end) simPlay.raf = requestAnimationFrame(step);
-    else { simPlay = null; setTimeout(() => { simAnim.clearLayers(); render(); }, 900); showSimDots(Infinity); }
+    else {
+      simPlay = null;
+      showSimDots(Infinity);
+      setTimeout(() => {
+        if (simPlay) return;
+        simAnim.clearLayers();
+        if (!map.hasLayer(simLayer)) map.addLayer(simLayer);
+        render();
+        // back to the buildings, to see how each one did
+        if (moving && sim.open && r.points.length) {
+          const phone = window.matchMedia("(max-width: 860px)").matches;
+          map.flyToBounds(L.latLngBounds(r.points.map((q) => [q.lat, q.lon])), { duration: 1.2, maxZoom: 15, ...(phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.45)] } : { paddingTopLeft: [30, 30], paddingBottomRight: [400, 30] }) });
+        }
+      }, 1500);
+    }
   };
-  simPlay = { raf: requestAnimationFrame(step) };
+  simPlay = { raf: 0 };
   showSimDots(-1);
   render();
+  // show the whole path and the storm's reach, then play
+  if (moving) {
+    const pad = (q) => (r.kind === "hurricane" ? (q.r74_mi || 0) * 1609 : 400);
+    let bounds = L.latLngBounds(ll);
+    for (const q of track) bounds = bounds.extend(L.latLng(q.lat, q.lon).toBounds(2 * pad(q)));
+    const phone = window.matchMedia("(max-width: 860px)").matches;
+    map.fitBounds(bounds, phone ? { paddingTopLeft: [16, 16], paddingBottomRight: [16, Math.round(innerHeight * 0.45)], animate: false } : { paddingTopLeft: [30, 30], paddingBottomRight: [400, 30], animate: false });
+  }
+  draw(0);
+  simPlay.raf = requestAnimationFrame(step);
 }
 
 // ---------------------------------------------------------------- opening and the map
