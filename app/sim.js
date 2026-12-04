@@ -518,6 +518,7 @@ function resultBlock() {
   </div>`;
 }
 function render() {
+  lookMode();
   if (!sim.open) return;
   if (hel.on) { simPanel.innerHTML = heleneHtml(); wireHelene(); return; }
   const k = sim.kind;
@@ -530,7 +531,8 @@ function render() {
       ${k ? `<p class="hint">${SIM_KIND[k].blurb}</p>` : `<p class="gnote">Wildfires aren't here yet: there's no model of how a fire spreads between houses.</p>`}
       <button type="button" class="tool simreal" id="sim-helene">Or watch a real one: Hurricane Helene at Cedar Key, step by step</button></div>
     ${k ? `<div class="simstep"><h4><span>2</span>${SIM_KIND[k].moves ? "Draw its path" : "Put it on the map"}</h4>
-      <div class="seg simseg" role="group" aria-label="What a tap on the map does"><button type="button" data-mode="path" class="${sim.mode === "path" ? "on" : ""}" aria-pressed="${sim.mode === "path"}">Tap adds ${SIM_KIND[k].moves ? "path points" : "spots"}</button><button type="button" data-mode="squares" class="${sim.mode === "squares" ? "on" : ""}" aria-pressed="${sim.mode === "squares"}">Tap picks squares</button></div>
+      <div class="seg simseg" role="group" aria-label="What a tap on the map does"><button type="button" data-mode="path" class="${sim.mode === "path" ? "on" : ""}" aria-pressed="${sim.mode === "path"}">Tap adds ${SIM_KIND[k].moves ? "path points" : "spots"}</button><button type="button" data-mode="squares" class="${sim.mode === "squares" ? "on" : ""}" aria-pressed="${sim.mode === "squares"}">Tap picks squares</button><button type="button" data-mode="look" class="${sim.mode === "look" ? "on" : ""}" aria-pressed="${sim.mode === "look"}">Tap to look</button></div>
+      ${sim.mode === "look" ? `<p class="hint">Taps work like the rest of the map: a building opens its card, a grid square opens its panel (if it hits, over the years, warmer seas), and the search, menus and photo buttons all work. Your disaster stays as it is.</p>` : ""}
       <div class="simpts">${pointRows()}</div>
       ${SIM_KIND[k].moves && sim.path.length > 1 && sim.predictNote ? `<p class="gnote">${esc(sim.predictNote)} Drag any point's slider to set it yourself.</p>` : ""}
       ${sim.path.length ? `<div class="simrow"><button type="button" class="linkish" id="sim-undo">Undo last point</button><button type="button" class="linkish" id="sim-clearpath">Clear</button></div>` : ""}
@@ -619,8 +621,28 @@ function wire() {
 function setMode(m) {
   sim.mode = m;
   if (m === "squares" && !gridOn) { userTurned = true; setGrid(true); }
+  lookMode();
   render();
 }
+// "Tap to look": the rest of the app's map taps (building cards, the grid square panel) and tools
+// work while the disaster stays put. The square panel opens where this panel is, so this one steps
+// aside until it closes.
+function lookMode() {
+  const look = sim.open && sim.mode === "look";
+  state.sim = sim.open && !look;
+  document.body.classList.toggle("sim-look", look);
+}
+const simBack = document.createElement("button");
+simBack.type = "button"; simBack.className = "tool simback"; simBack.hidden = true; simBack.textContent = "← Back to your disaster";
+document.body.appendChild(simBack);
+simBack.addEventListener("click", () => { $("groups").hidden = true; });
+new MutationObserver(() => {
+  const groupsOpen = !$("groups").hidden;
+  if (!sim.open) { simBack.hidden = true; return; }
+  simPanel.hidden = groupsOpen;
+  simBack.hidden = !groupsOpen;
+  if (!groupsOpen) setTimeout(() => map.invalidateSize(), 50);
+}).observe($("groups"), { attributes: true, attributeFilter: ["hidden"] });
 function markStale() {
   if (sim.result && !sim.stale) { sim.stale = true; const el = simPanel.querySelector(".simres"); if (el) el.classList.add("stale"); }
 }
@@ -877,7 +899,7 @@ function play() {
 let simHidGroups = false;
 function setSim(on) {
   sim.open = on;
-  state.sim = on;
+  lookMode();
   simPanel.hidden = !on;
   simBtn.classList.toggle("on", on);
   simBtn.setAttribute("aria-pressed", String(on));
@@ -906,7 +928,7 @@ simBtn.addEventListener("click", () => {
   if (sim.open) { drawPath(); drawSquares(); if (sim.result) showSimDots(Infinity); }
 });
 map.on("click", (e) => {
-  if (!sim.open || !sim.kind || hel.on) return;
+  if (!sim.open || !sim.kind || hel.on || sim.mode === "look" || state.drawing) return;
   const t = e.originalEvent && e.originalEvent.target;
   if (t && t.closest && t.closest(".leaflet-marker-icon, .leaflet-popup, .leaflet-control")) return;
   if (sim.mode === "squares") {
