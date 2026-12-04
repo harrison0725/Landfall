@@ -473,7 +473,7 @@ map.on("click", (e) => {
 });
 
 const GROUP_COLORS = ["#4cc9f0", "#f72585", "#b5e48c", "#ffd166", "#9b5de5", "#06d6a0", "#ff8c42", "#f1f1f1"];
-const FACTOR_NAME = { chance: "Damage", severe: "Bad damage", loss: "Repair cost", flooded: "Water inside", all: "All three", age: "Building code era", construction: "How it was built", green: "Green around it" };
+const FACTOR_NAME = { chance: "Damage", severe: "Bad damage", loss: "Repair cost", flooded: "Water inside", all: "All three", age: "Building code era", construction: "How it was built", green: "Green around it", occupancy: "Who uses it" };
 // Each square estimated stays on the map, split into 16 blocks of about a
 // quarter mile, each shaded by its buildings' average chance of damage, so
 // blocks and squares can be compared at a glance. The panel lists every
@@ -514,7 +514,7 @@ function chanceColor(c) {
   return "rgb(128,15,47)";
 }
 function factorsOf(p) {
-  return { age: p.code_era || "year built unknown", construction: (p.material || p.foundation) ? `${p.material || "unknown material"} on ${p.foundation || "unknown foundation"}` : "construction unknown", green: p.green || "green unknown" };
+  return { age: p.code_era || "year built unknown", construction: (p.material || p.foundation) ? `${p.material || "unknown material"} on ${p.foundation || "unknown foundation"}` : "construction unknown", green: p.green || "green unknown", occupancy: OCC_LABEL[p.occupancy] || "Not a home, or no record" };
 }
 function mostCommon(list) { const c = {}; let best = null; for (const v of list) { c[v] = (c[v] || 0) + 1; if (!best || c[v] > c[best]) best = v; } return [best, best ? c[best] : 0]; }
 function showSquare(ev) {
@@ -732,6 +732,14 @@ function blockCard(b) {
     <p class="tnote">A block is about a quarter mile on each side. Switch to "Each building" to see every building.</p>
   </div>`;
 }
+const OCC_LABEL = { owner: "Owner lives here", rental: "Vacation rental", other: "Second home or rental", vacant: "Possibly vacant" };
+const OCC_MEANS = {
+  owner: "The owner claims it as their main home (homestead exemption on the tax roll).",
+  rental: "Licensed by the state as a vacation rental: kept up for guests, often empty between stays.",
+  other: "Not the owner's main home and not a licensed vacation rental: a second home, a long-term rental, or empty.",
+  vacant: "Not the owner's main home, not a licensed rental, and the street photo shows neglect or no signs of use.",
+  "Not a home, or no record": "A business or other building, or no tax-roll record matched it.",
+};
 const SIGN_NAME = { overgrowth: "overgrown", openings: "boarded or broken windows", roof: "worn roof", walls: "worn walls", structure: "sagging", debris: "junk in the yard" };
 function monthYear(d) {
   if (!d) return "";
@@ -781,6 +789,7 @@ function buildingCard(p) {
     ${fact("Foundation", p.foundation || "unknown", "", meaning("foundation", p.foundation))}
     ${fact("Around it", p.green, "", meaning("green", p.green))}
     ${fact("Flood zone", p.flood_zone && p.flood_zone !== "NaN" ? p.flood_zone : "", "", meaning("zone", p.flood_zone))}
+    ${p.occupancy ? fact("Who uses it", OCC_LABEL[p.occupancy], p.occupancy === "rental" ? "state license" : p.occupancy === "owner" ? "tax roll" : "tax roll + photo", OCC_MEANS[p.occupancy]) : ""}
     ${upkeepFacts(p, fact)}
     <p class="tnote">Walls, foundation and flood zone from the national structure inventory; green around it from today's satellite photo.${p.upkeep ? ` Upkeep is the AI's read of a street photo from ${monthYear(p.upkeep.photo_date)}.` : ""}</p>
   </div>`;
@@ -901,11 +910,14 @@ function sqPanel() {
       const said = u.buildings_read
         ? `${u.buildings_read.toLocaleString()} of ${N.toLocaleString()} buildings read${when}: <b>${u.run_down.toLocaleString()}</b> look run-down${u.looks_vacant ? `, <b>${u.looks_vacant.toLocaleString()}</b> look vacant` : ""}.`
         : `No building here has been read yet.`;
-      return `<p class="gnote">${sqs.length > 1 ? `<b>${esc(k)}</b>: ` : ""}${said}${tried}</p>${more ? `<button type="button" class="linkish" data-upkeep="${esc(k)}">${u.buildings_read ? "Read more buildings" : "Read upkeep from street photos"}</button>` : ""}`;
+      const oc = u.occupancy || {};
+      const homes = ["owner", "rental", "other", "vacant"].reduce((t, x) => t + (oc[x] || 0), 0);
+      const occ = homes ? `<div class="occrow">${["owner", "rental", "other", "vacant"].map((x) => `<span title="${esc(OCC_MEANS[x])}"><b>${(oc[x] || 0).toLocaleString()}</b> ${esc(OCC_LABEL[x].toLowerCase())}</span>`).join("")}</div>` : "";
+      return `${occ}<p class="gnote">${sqs.length > 1 ? `<b>${esc(k)}</b>: ` : ""}${said}${tried}</p>${more ? `<button type="button" class="linkish" data-upkeep="${esc(k)}">${u.buildings_read ? "Read more buildings" : "Read upkeep from street photos"}</button>` : ""}`;
     }).join("");
     if (!rows) return "";
-    return `<div class="subsec upkeep"><h5>Upkeep from street photos</h5>${rows}
-      <details class="more"><summary>What this means</summary><p class="gnote">The AI looks at the newest street photo of each building (Mapillary) for an overgrown yard, a worn or rusted roof, peeling or rotted walls, a sagging porch and junk in the yard. Run-down buildings were damaged more often in Hurricane Helene: in Cedar Key, 61% of buildings that looked poor a year before were damaged, against 23% that looked good. So in hurricanes each sign of neglect raises a building's odds of damage (1.26x per point, 1.30x for bad damage). "Looks vacant" is the AI's guess from the photo, not a utility or mail record. Up to 150 buildings are read per click, about two minutes.</p></details></div>`;
+    return `<div class="subsec upkeep"><h5>Who lives here and upkeep</h5>${rows}
+      <details class="more"><summary>What this means</summary><p class="gnote">The AI looks at the newest street photo of each building (Mapillary) for an overgrown yard, a worn or rusted roof, peeling or rotted walls, a sagging porch and junk in the yard. Run-down buildings were damaged more often in Hurricane Helene: in Cedar Key, 61% of buildings that looked poor a year before were damaged, against 23% that looked good. So in hurricanes each sign of neglect raises a building's odds of damage (1.26x per point, 1.30x for bad damage). "Looks vacant" is the AI's guess from the photo, not a utility or mail record. Who uses each home comes from today's Florida records: the homestead exemption on the tax roll (the owner lives there) and the state's vacation-rental licenses; a home that is neither, and looks run-down or empty in the photo, is "possibly vacant". Long-term rentals have no public list, so they count as "second home or rental". In Cedar Key after Helene, possibly vacant homes were badly damaged 33% of the time, against 5% of homes the owner lives in. Up to 150 buildings are read per click, about two minutes.</p></details></div>`;
   })();
   const wiBlock = wiOn.length
     ? `<div class="whatif"><h5>What if they were built differently?</h5>
@@ -1029,7 +1041,8 @@ function sqPanel() {
   } else {
     const vals = new Set();
     for (const [, sq] of sqs) for (const p of sq.ev.points) vals.add(factorsOf(p)[sqColorBy]);
-    const why = (v) => (sqColorBy === "age" ? meaning("era", v) : sqColorBy === "green" ? meaning("green", v)
+    const occKey = (v) => Object.keys(OCC_LABEL).find((x) => OCC_LABEL[x] === v) || v;
+    const why = (v) => (sqColorBy === "occupancy" ? OCC_MEANS[occKey(v)] || "" : sqColorBy === "age" ? meaning("era", v) : sqColorBy === "green" ? meaning("green", v)
       : v.split(" on ").map((x, k) => meaning(k ? "foundation" : "material", x)).filter(Boolean).join(" "));
     legend = [...vals].map((v) => `<div class="grow"><i style="background:${groupColor(v)}"></i><span>${esc(v)}${why(v) ? `<small>${esc(why(v))}</small>` : ""}</span></div>`).join("") + `<p class="gnote">${sqView === "blocks" ? "Each block shows its most common kind and what share of its buildings that is." : "Each building colored by its own kind."}</p>`;
   }
@@ -1042,7 +1055,7 @@ function sqPanel() {
     years,
     water: waterBlock(water),
     map: `<div class="chips" role="group" aria-label="Odds">${chips(["chance", "severe", "loss", "flooded"])}</div>
-      <div class="chips quiet" role="group" aria-label="Building facts">${chips(["age", "construction", "green"])}</div>
+      <div class="chips quiet" role="group" aria-label="Building facts">${chips(["age", "construction", "green", "occupancy"])}</div>
       <div class="sqview" role="group" aria-label="Show">${[["blocks", "Blocks"], ["buildings", "Each building"]].map(([v, t]) => `<button type="button" data-view="${v}" class="${v === sqView ? "on" : ""}" aria-pressed="${v === sqView}">${t}</button>`).join("")}</div>
       <div>${legend}</div>`,
   }[sqTab];
