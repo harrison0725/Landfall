@@ -560,3 +560,16 @@ body.hel-open #legend, body.hel-open .around-note { display: none; }
 .simpin-btns .tool { flex: 1; }
 .simseg[aria-label="What a tap on the map does"] { flex-wrap: wrap; } .simseg[aria-label="What a tap on the map does"] button { flex: 1 1 45%; }
 .simtaphint span { display: inline-block; transform: translate(-50%, -50%); white-space: nowrap; background: rgb(0 0 0 / 0.7); color: #fff; padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; }
+/* several buildings picked: numbered on the map and listed on the card */
+.simpick span { position: absolute; transform: translate(-50%, -50%); min-width: 20px; height: 20px; padding: 0 3px; border-radius: 10px; border: 2px solid #fff; box-shadow: 0 0 0 1.5px #111; color: #111; font: 700 11px/16px var(--sans); text-align: center; cursor: pointer; }
+.simpick.on span { min-width: 26px; height: 26px; line-height: 22px; font-size: 13px; box-shadow: 0 0 0 2.5px #111, 0 2px 8px rgb(0 0 0 / 0.4); }
+.simpicks { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 190px; overflow: auto; }
+.simpicks li { display: flex; align-items: center; gap: 4px; border-radius: 6px; }
+.simpicks li.on { background: rgba(127, 127, 127, 0.14); }
+.simpick-row { flex: 1; display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px; color: inherit; font: inherit; font-size: 0.76rem; text-align: left; cursor: pointer; min-width: 0; }
+.simpick-row i, .simpin-which i { flex: none; width: 18px; height: 18px; border-radius: 9px; font: 700 10px/18px var(--sans); font-style: normal; text-align: center; color: #111; }
+.simpick-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.simpick-row em { font-style: normal; white-space: nowrap; }
+.simpick-sum { margin: 2px 0 0; font-size: 0.76rem; }
+.simpin-which { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: 0.86rem; border-top: 1px solid var(--line); padding-top: 8px; }
+.simpin-more { margin: 0; }
