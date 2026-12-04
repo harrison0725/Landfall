@@ -264,3 +264,16 @@ def test_hip_roof_matches_the_surveyed_odds_against_gable():
 def test_shutters_pick_shuttered_hazus_models():
     assert all(".sup.1." in m for m, _ in hazards.wind_configs("wood", 1990, 1, 150, "AE", "35", shutters=True))
     assert all(m.split(".")[7] == "1" for m, _ in hazards.wind_configs("masonry", 1990, 1, 150, "AE", "35", shutters=True))
+
+
+def test_roof_switches_only_move_houses():
+    # the roof shape and cover surveys were of houses, so concrete buildings and mobile homes don't move
+    place = {"gusts": {"cat1": 90, "cat2": 105, "cat3": 120, "cat4": 140, "cat5": 160}}
+    for material in ("concrete", "manufactured (mobile) home"):
+        w = hazards.what_if([_house(material=material, year_built=2005)] * 50, "FL", place)
+        ids = [s["id"] for s in w["switches"]]
+        for sid in ("hip", "metal"):
+            assert w["totals"][str(1 << ids.index(sid))]["hurricane:cat3"] == w["totals"]["0"]["hurricane:cat3"], (material, sid)
+    w = hazards.what_if([_house()] * 50, "FL", place)
+    ids = [s["id"] for s in w["switches"]]
+    assert w["totals"][str(1 << ids.index("hip"))]["hurricane:cat3"][0] < w["totals"]["0"]["hurricane:cat3"][0]

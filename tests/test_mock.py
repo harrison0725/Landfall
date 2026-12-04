@@ -82,3 +82,50 @@ def test_square_button_always_runs_the_estimate(monkeypatch):
     s.turn("Group the buildings in Sec 1 and estimate", cell={"polygon": [[0, 0], [1, 0], [1, 1], [0, 0]], "label": "Sec 1", "estimate": True})
     assert any(k == "groups" for k, _ in events)
     assert "has already run" in seen["text"] and "Don't call group_buildings" in seen["text"]
+
+
+def _button_turn(monkeypatch, estimate):
+    from landfall import odds, session as sess
+
+    monkeypatch.setattr(odds, "estimate", estimate)
+    seen = {}
+
+    class A:
+        text = "ok"
+
+    def fake_run(messages, tools, call, **k):
+        seen["text"] = messages[-1]["content"]
+        return A()
+
+    monkeypatch.setattr(sess, "run_tools", fake_run)
+    events = []
+    s = Session(DEMO, "cedar_key")
+    s.on_event = lambda kind, **f: events.append((kind, f))
+    s.turn("Group the buildings in Sec 1 and estimate", cell={"polygon": [[0, 0], [1, 0], [1, 1], [0, 0]], "label": "Sec 1", "estimate": True})
+    return seen["text"], events
+
+
+def test_square_button_says_when_the_estimate_failed(monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("structure inventory down")
+
+    text, events = _button_turn(monkeypatch, boom)
+    assert not any(k == "groups" for k, _ in events)
+    assert "has already run" not in text and "the map panel shows it" not in text
+    assert "failed" in text and "structure inventory down" in text
+
+
+def test_mock_explains_the_button_estimate_without_running_it_again(monkeypatch):
+    from landfall import mock, odds
+
+    runs = []
+    fake = {"square": "Sec 1", "points": [], "scenario": "hurricane:cat3", "classes": [], "site": {}, "groups": [], "buildings": 3, "history": "Hazus"}
+    monkeypatch.setattr(odds, "estimate", lambda *a, **k: runs.append(1) or fake)
+    monkeypatch.setenv("LANDFALL_MOCK", "1")
+    events = []
+    s = Session(DEMO, "cedar_key")
+    s.on_event = lambda kind, **f: events.append((kind, f))
+    s.turn("Group the buildings in Sec 1 and estimate", cell={"polygon": [[0, 0], [1, 0], [1, 1], [0, 0]], "label": "Sec 1", "estimate": True})
+    assert len(runs) == 1
+    assert sum(k == "groups" for k, _ in events) == 1
+    assert mock.NOTE in s.messages[-1]["content"] and "Sec 1 has 3 buildings" in s.messages[-1]["content"]

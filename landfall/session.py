@@ -357,6 +357,12 @@ class Session:
                     # the map's "estimate damage" button: run the estimate here so the panel always
                     # opens on it, and give the model the result to explain (it once picked group_buildings)
                     out = self.call("estimate_square_damage", {})
+                if cell.get("estimate") and "error" in out:
+                    # it failed (a data service down, say): no panel opened, so don't say it did, and let the model retry
+                    text = (f"{text}\n\n[The user picked the 1-mile grid square {cell.get('label') or 'on the map'}. estimate_square_damage "
+                            f"was tried on it and failed: {str(out['error'])[:500]}. Tell the user it didn't work and why in plain words; "
+                            "you may try estimate_square_damage once more.]")
+                elif cell.get("estimate"):
                     text = (f"{text}\n\n[The user picked the 1-mile grid square {cell.get('label') or 'on the map'} and estimate_square_damage "
                             f"has already run on it; the map panel shows it. Its result: {json.dumps(out, default=str)[:30000]}\n"
                             "Explain this result as the estimate_square_damage instructions say. Don't call group_buildings or estimate_square_damage again.]")

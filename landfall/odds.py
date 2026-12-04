@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 import math
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
@@ -36,6 +37,8 @@ from pathlib import Path
 import numpy as np
 
 from .structures import FOUNDATION, MATERIAL, STATE_FIPS, _inside, _query, code_era
+
+log = logging.getLogger(__name__)
 
 HISTORY = Path(__file__).resolve().parent / "history"
 ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -380,6 +383,7 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
         try:
             what_if = hazards.what_if(rows, state, place)
         except Exception:  # noqa: BLE001  (the square's odds still stand without it)
+            log.exception("what-if totals failed; the panel hides its switches")
             what_if = None
     known = [r["chance_damaged"] for r in rows if r["chance_damaged"] is not None]
     sc = hazards.SCENARIOS[t]

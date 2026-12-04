@@ -78,6 +78,13 @@ def reply(messages: list[dict]) -> dict:
         return _say(_first_report(results))
 
     question = asked.split("\n\n[Current area:")[0].lower()
+    if not results and "estimate_square_damage has already run on it" in asked:
+        # the square button already ran the estimate (session.turn) and put its result here: explain it, don't run it again
+        m = re.search(r"Its result: (\{.*\})\nExplain", asked, re.S)
+        try:
+            return _say(_answer("estimate_square_damage", json.loads(m.group(1))))
+        except (AttributeError, ValueError, KeyError, TypeError):
+            return _say(f"The estimate for this square is in the panel on the map.\n\n_{NOTE}_")
     if not results:
         name, args = _pick(question)
         return _call(name, args, len(called))
