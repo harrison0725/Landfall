@@ -46,10 +46,33 @@ $("grid").after(simBtn);
 function newPoint(ll) {
   const prev = sim.path[sim.path.length - 1];
   const base = { lon: +ll.lng.toFixed(5), lat: +ll.lat.toFixed(5) };
-  if (sim.kind === "hurricane") return { ...base, mph: prev ? prev.mph : 150 };
-  if (sim.kind === "tornado") return { ...base, mph: prev ? prev.mph : 150, width_yd: prev ? prev.width_yd : 400 };
+  if (sim.kind === "hurricane") return { ...base, mph: prev ? prev.mph : 150, auto: !!prev };
+  if (sim.kind === "tornado") return { ...base, mph: prev ? prev.mph : 150, width_yd: prev ? prev.width_yd : 400, auto: !!prev };
   if (sim.kind === "flood") return { ...base, depth_ft: prev ? prev.depth_ft : 5 };
   return base;
+}
+// fill in the predicted strength at every point the user hasn't set themselves, from the
+// first point's strength and where the path goes (landfall weakens a hurricane)
+let predictTimer = null, predictSeq = 0;
+function predictPath(now) {
+  if (!sim.kind || !SIM_KIND[sim.kind].moves || sim.path.length < 2) return;
+  clearTimeout(predictTimer);
+  predictTimer = setTimeout(async () => {
+    const seq = ++predictSeq, kind = sim.kind, path = sim.path.slice();
+    try {
+      const r = await fetch("/api/sim/predict", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind, start_mph: path[0].mph, forward_mph: sim.forward, path: path.map((p) => ({ lon: p.lon, lat: p.lat })) }) });
+      if (!r.ok || seq !== predictSeq || sim.kind !== kind) return;
+      const d = await r.json();
+      let moved = false;
+      path.forEach((p, i) => {
+        if (d.land && d.land.length > i) p.land = d.land[i];
+        if (i > 0 && p.auto && d.mph[i] != null && p.mph !== d.mph[i]) { p.mph = d.mph[i]; moved = true; }
+      });
+      sim.predictNote = d.note || null;
+      if (moved) changed(); else render();
+    } catch (e) { /* keep the strengths as they are */ }
+  }, now ? 0 : 350);
 }
 function strengthText(p) {
   if (sim.kind === "hurricane") return `${p.mph} mph · ${levelOf("hurricane", p.mph)[1]}`;
@@ -109,7 +132,7 @@ function drawPath() {
     const color = sim.kind === "hurricane" || sim.kind === "tornado" ? levelOf(sim.kind, p.mph)[2] : sim.kind === "flood" ? "#3f7fbf" : "#6a4c93";
     const icon = L.divIcon({ className: "simpt", html: `<span class="dot" style="background:${color}">${i + 1}</span>${label ? `<span class="lab">${label}</span>` : ""}`, iconSize: [26, 26], iconAnchor: [13, 13] });
     const m = L.marker([p.lat, p.lon], { icon, draggable: true, keyboard: false, zIndexOffset: 1000, title: `${pointName(i)}: drag to move` });
-    m.on("dragend", () => { const q = m.getLatLng(); p.lat = +q.lat.toFixed(5); p.lon = +q.lng.toFixed(5); changed(); });
+    m.on("dragend", () => { const q = m.getLatLng(); p.lat = +q.lat.toFixed(5); p.lon = +q.lng.toFixed(5); changed(); predictPath(true); });
     m.on("click", () => { sim.sel = i; render(); const row = simPanel.querySelector(`[data-pt="${i}"]`); if (row) row.scrollIntoView({ block: "nearest" }); });
     simLayer.addLayer(m);
   });
@@ -349,7 +372,10 @@ function pointRows() {
     if (sim.kind === "hurricane") ctl = slider(`sp-mph-${i}`, "Top wind", p.mph, 40, 200, 5, strengthText(p));
     if (sim.kind === "tornado") ctl = slider(`sp-mph-${i}`, "Top wind", p.mph, 65, 230, 5, `${p.mph} mph · ${levelOf("tornado", p.mph)[1]}`) + slider(`sp-w-${i}`, "Width", p.width_yd, 50, 2600, 50, `${p.width_yd} yd`);
     if (sim.kind === "flood") ctl = slider(`sp-d-${i}`, "Water", p.depth_ft, 1, 25, 0.5, `${p.depth_ft} ft deep`);
-    return `<div class="simpt-row${i === sim.sel ? " sel" : ""}" data-pt="${i}"><div class="simpt-head"><span class="num">${i + 1}</span><b>${pointName(i)}</b><button type="button" class="linkish" data-del="${i}" aria-label="Remove point ${i + 1}">Remove</button></div>${ctl}</div>`;
+    const tag = i === 0 && SIM_KIND[sim.kind].moves && sim.path.length > 1 ? `<span class="simtag">sets the rest</span>`
+      : p.auto ? `<span class="simtag auto">predicted${p.land === true ? " · over land" : p.land === false ? " · over water" : ""}</span>`
+      : i > 0 && SIM_KIND[sim.kind].moves ? `<button type="button" class="linkish simtag" data-repredict="${i}">your setting · predict again</button>` : "";
+    return `<div class="simpt-row${i === sim.sel ? " sel" : ""}" data-pt="${i}"><div class="simpt-head"><span class="num">${i + 1}</span><b>${pointName(i)}</b>${tag}<button type="button" class="linkish" data-del="${i}" aria-label="Remove point ${i + 1}">Remove</button></div>${ctl}</div>`;
   }).join("");
 }
 function kindSettings() {
@@ -415,6 +441,7 @@ function render() {
     ${k ? `<div class="simstep"><h4><span>2</span>${SIM_KIND[k].moves ? "Draw its path" : "Put it on the map"}</h4>
       <div class="seg simseg" role="group" aria-label="What a tap on the map does"><button type="button" data-mode="path" class="${sim.mode === "path" ? "on" : ""}" aria-pressed="${sim.mode === "path"}">Tap adds ${SIM_KIND[k].moves ? "path points" : "spots"}</button><button type="button" data-mode="squares" class="${sim.mode === "squares" ? "on" : ""}" aria-pressed="${sim.mode === "squares"}">Tap picks squares</button></div>
       <div class="simpts">${pointRows()}</div>
+      ${SIM_KIND[k].moves && sim.path.length > 1 && sim.predictNote ? `<p class="gnote">${esc(sim.predictNote)} Drag any point's slider to set it yourself.</p>` : ""}
       ${sim.path.length ? `<div class="simrow"><button type="button" class="linkish" id="sim-undo">Undo last point</button><button type="button" class="linkish" id="sim-clearpath">Clear</button></div>` : ""}
       ${kindSettings()}</div>
     <div class="simstep"><h4><span>3</span>Pick the buildings to test</h4>
@@ -443,7 +470,7 @@ function wire() {
   simPanel.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
   simPanel.querySelectorAll("[data-size]").forEach((b) => b.addEventListener("click", () => { sim.size = b.dataset.size; changed(); }));
   simPanel.querySelectorAll("[data-ground]").forEach((b) => b.addEventListener("click", () => { sim.ground = b.dataset.ground; changed(); }));
-  simPanel.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { sim.path.splice(+b.dataset.del, 1); sim.sel = Math.max(0, sim.path.length - 1); changed(); }));
+  simPanel.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { sim.path.splice(+b.dataset.del, 1); sim.sel = Math.max(0, sim.path.length - 1); changed(); predictPath(true); }));
   simPanel.querySelectorAll("[data-unpick]").forEach((b) => b.addEventListener("click", () => { sim.squares.splice(+b.dataset.unpick, 1); clearResult(); drawSquares(); render(); }));
   simPanel.querySelectorAll("[data-pt]").forEach((row) => row.addEventListener("focusin", () => { sim.sel = +row.dataset.pt; }));
   const live = (id, fn, text) => {
@@ -453,11 +480,12 @@ function wire() {
     el.addEventListener("change", () => changed());
   };
   sim.path.forEach((p, i) => {
-    live(`sp-mph-${i}`, (v) => { p.mph = v; }, () => (sim.kind === "tornado" ? `${p.mph} mph · ${levelOf("tornado", p.mph)[1]}` : strengthText(p)));
+    live(`sp-mph-${i}`, (v) => { p.mph = v; if (i > 0) p.auto = false; else predictPath(); }, () => (sim.kind === "tornado" ? `${p.mph} mph · ${levelOf("tornado", p.mph)[1]}` : strengthText(p)));
     live(`sp-w-${i}`, (v) => { p.width_yd = v; }, () => `${p.width_yd} yd`);
     live(`sp-d-${i}`, (v) => { p.depth_ft = v; }, () => `${p.depth_ft} ft deep`);
   });
-  live("sp-fwd", (v) => { sim.forward = v; }, () => `${sim.forward} mph`);
+  live("sp-fwd", (v) => { sim.forward = v; predictPath(); }, () => `${sim.forward} mph`);
+  simPanel.querySelectorAll("[data-repredict]").forEach((b) => b.addEventListener("click", () => { sim.path[+b.dataset.repredict].auto = true; predictPath(true); }));
   live("sp-mag", (v) => { sim.magnitude = v; }, () => `${sim.magnitude.toFixed(1)} · ${QUAKE_WORDS.find(([lo]) => sim.magnitude >= lo)[1]}`);
   live("sp-reach", (v) => { sim.reach = v; }, () => `${sim.reach} miles`);
   const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
@@ -674,6 +702,7 @@ map.on("click", (e) => {
   sim.path.push(newPoint(e.latlng));
   sim.sel = sim.path.length - 1;
   changed();
+  predictPath(true);
   const row = simPanel.querySelector(`[data-pt="${sim.sel}"]`);
   if (row) row.scrollIntoView({ block: "nearest" });
 });

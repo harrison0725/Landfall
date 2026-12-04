@@ -781,3 +781,83 @@ def helene_replay() -> dict:
             "track": track, "landfall": {"h": round(s["t"][s["landfall"][0]] - off, 2), "lon": s["lon"][s["landfall"][0]], "lat": s["lat"][s["landfall"][0]],
                                           "mph": round(s["kt"][s["landfall"][0]] * 1.15078 / 5) * 5, "where": "Big Bend coast near Perry, FL"},
             "buildings": out}
+
+
+# ---- Predicted strength along a drawn path ----
+
+def on_land(lon: float, lat: float) -> bool:
+    """Is this spot on land? The side of the nearest Gulf/Atlantic coastline it's on
+    (Natural Earth draws coasts with the land on the left)."""
+    from shapely.geometry import Point
+
+    segs, tree = _coast_segments()
+    (ax, ay), (bx, by) = segs[int(tree.nearest(Point(lon, lat)))]
+    k = math.cos(math.radians(lat))
+    dx, dy = (bx - ax) * k, by - ay
+    L2 = dx * dx + dy * dy or 1e-12
+    px, py = (lon - ax) * k, lat - ay
+    t = max(0.0, min(1.0, (px * dx + py * dy) / L2))
+    vx, vy = px - t * dx, py - t * dy  # from the coast to the spot
+    return bool(vx * dy - vy * dx < 0)  # left of the coast's direction = land
+
+
+def predict(body: dict) -> dict:
+    """The strength at each point of a drawn path, from the strength at its start.
+
+    Hurricane: holds its wind over water (it can't know about warm or cool water,
+    dry air or wind shear ahead), loses 10% at landfall and then fades over land as
+    Kaplan and DeMaria (1995) measured for US landfalls: toward 27 kt, about 9% an
+    hour at first, faster for faster-moving storms. Back over water it holds again.
+    Tornado: a typical life, not a forecast: it holds its strength through most of
+    its path and weakens over the last fifth as it lifts."""
+    kind = body.get("kind")
+    pts = [(float(p["lon"]), float(p["lat"])) for p in (body.get("path") or [])[:MAX_POINTS]]
+    start = _num(body.get("start_mph"), 20, 260, 120)
+    if len(pts) < 2 or kind not in ("hurricane", "tornado"):
+        return {"mph": [round(start)] * len(pts), "land": []}
+    lat0 = sum(y for _x, y in pts) / len(pts)
+    sx, sy = _xy([x for x, _y in pts], [y for _x, y in pts], lat0)
+    seg = np.hypot(np.diff(sx), np.diff(sy))
+    cum = np.concatenate([[0.0], np.cumsum(seg)])
+    total = float(cum[-1]) or 1e-9
+    if kind == "tornado":
+        f = cum / total
+        mph = [start * (1.0 if x <= 0.8 else 1 - 0.35 * (x - 0.8) / 0.2) for x in f]
+        return {"mph": [int(round(m / 5) * 5) for m in mph], "land": [], "note": "A typical tornado: about as strong through most of its path, weakening over the last fifth as it lifts."}
+    fwd = _num(body.get("forward_mph"), 3, 60, hazards.FORWARD_MPH)
+    step = 1.0  # mile
+    n = int(min(2000, max(2, total / step)))
+    kt = start / MPH_PER_KT
+    over_land, t_land, v0 = False, 0.0, kt
+    out = [round(start)]
+    land_at, land_flags = None, [on_land(*pts[0])]
+    k_seg = 0
+    prev_s = 0.0
+    samples = np.linspace(0, total, n + 1)
+    for s in samples[1:]:
+        while k_seg < len(seg) - 1 and s > cum[k_seg + 1]:
+            k_seg += 1
+        u = (s - cum[k_seg]) / max(seg[k_seg], 1e-9)
+        lon = pts[k_seg][0] + u * (pts[k_seg + 1][0] - pts[k_seg][0])
+        lat = pts[k_seg][1] + u * (pts[k_seg + 1][1] - pts[k_seg][1])
+        land = on_land(lon, lat)
+        if land and not over_land:
+            over_land, t_land, v0 = True, 0.0, kt
+            if land_at is None:
+                land_at = [round(float(lon), 4), round(float(lat), 4)]
+        elif not land:
+            over_land = False
+        if over_land:
+            t_land += (s - prev_s) / max(fwd, 1e-6)
+            kt = hazards.KD_VB_KT + (hazards.KD_R * v0 - hazards.KD_VB_KT) * math.exp(-hazards.KD_ALPHA * t_land)
+        prev_s = s
+        for j in range(1, len(pts)):  # the user's points this sample has reached
+            if len(out) == j and s >= cum[j] - 1e-6:
+                out.append(round(kt * MPH_PER_KT))
+                land_flags.append(land)
+    while len(out) < len(pts):
+        out.append(round(kt * MPH_PER_KT)); land_flags.append(over_land)
+    return {"mph": [int(max(40, round(m / 5) * 5)) for m in out], "land": land_flags, "landfall": land_at,
+            "note": "Predicted from the starting wind: it holds over water and weakens over land the way US hurricanes have "
+                    "(Kaplan and DeMaria 1995), faster when the storm moves slowly over land. Real storms can also strengthen "
+                    "over warm water or weaken from dry air and wind shear, which this doesn't know."}

@@ -871,6 +871,17 @@ def sim_terrain(body: dict) -> dict:
         raise _sim_error(e) from e
 
 
+@app.post("/api/sim/predict")
+def sim_predict(body: dict) -> dict:
+    """Predicted strength at each point of a drawn path, from its starting strength."""
+    from . import simulate
+
+    try:
+        return simulate.predict(body)
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
+
+
 @app.get("/api/sim/helene")
 def sim_helene() -> dict:
     """Replay of Hurricane Helene at Cedar Key: track, tide gauge, rated buildings."""

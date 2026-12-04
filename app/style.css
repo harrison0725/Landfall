@@ -476,3 +476,5 @@ body.hel-open #legend, body.hel-open .around-note { display: none; }
 .simcmp { display: grid; grid-template-columns: 7.5em auto 1fr; gap: 2px 8px; align-items: baseline; font-size: 0.8rem; }
 .simcmp b { font-variant-numeric: tabular-nums; }
 .simcmp small { color: var(--muted); font-size: 0.72rem; }
+.simtag { font-size: 0.68rem; color: var(--muted); margin-left: 6px; }
+.simtag.auto { color: #1f6fbf; }
