@@ -26,6 +26,7 @@ def town(monkeypatch):
     simulate._CACHE.clear()
     monkeypatch.setattr(simulate.rain, "atlas14", lambda lon, lat: None)  # no rain flooding unless a test sets it up
     monkeypatch.setattr(simulate.rain, "soil_groups", lambda rings: None)
+    monkeypatch.setattr(simulate, "basin_dem", lambda bbox: None)
     return rows
 
 
@@ -224,6 +225,7 @@ def test_what_if_and_2050_in_the_simulation(monkeypatch):
     rows = [{"lon": -83.035, "lat": 29.138, "year_built": 1970, "code_era": "x", "material": "wood", "foundation": "slab", "stories": 1,
              "flood_zone": "AE", "value": 200000, "v_ult": 150.0, "seismic": None, "green": "lawn or grass", "surge": [6, 9, 12, 15, 18]}] * 5
     monkeypatch.setattr(simulate, "square_all", lambda rings: {"state": "FL", "buildings": [dict(r) for r in rows], "site": {"surge_checked": True}})
+    monkeypatch.setattr(simulate.rain, "atlas14", lambda lon, lat: None)  # wind and surge only
     x, y = -83.0353, 29.1379
     ring = [[x - 0.008, y - 0.007], [x + 0.008, y - 0.007], [x + 0.008, y + 0.007], [x - 0.008, y + 0.007], [x - 0.008, y - 0.007]]
     body = {"kind": "hurricane", "path": [{"lon": -84.0, "lat": 28.4, "mph": 130}, {"lon": -82.6, "lat": 30.3, "mph": 90}], "squares": [{"label": "a", "polygons": [ring]}]}
@@ -300,26 +302,30 @@ def test_storm_started_over_a_building_still_hits_it():
 
 def test_rain_flooding_fills_the_low_spots(town, monkeypatch):
     # a slow hurricane parked over the town drops a lot of rain; drains carry a 7-inch day. The
-    # middle house sits in a dip 6 ft below the others: the rain the drains can't carry stands there
-    from landfall import rain
+    # middle house sits in a closed dip 6 ft deep on top of a low rise: the runoff the drains can't
+    # carry fills the dip (never past where it spills); the houses on the rise stay dry
+    from landfall import drainage, rain
 
     monkeypatch.setattr(rain, "atlas14", lambda lon, lat: {"24-hr": {5: 7.0}})
+    monkeypatch.setattr(drainage, "_cache", drainage.OrderedDict())
 
-    def ground(rings):
-        w, s_, e, n = -83.06, 29.12, -83.02, 29.15
-        gw, gh = 200, 160
+    def dem(bbox):
+        w, s_, e, n = bbox
+        gw = gh = 160
         xs = np.linspace(w, e, gw)[None, :].repeat(gh, 0)
         ys = np.linspace(n, s_, gh)[:, None].repeat(gw, 1)
-        z = 40 - 6 * np.exp(-(((xs - (-83.036)) * 96000) ** 2 + ((ys - 29.135) * 111000) ** 2) / (2 * 60.0 ** 2))
-        return {"bbox": [w, s_, e, n], "w": gw, "h": gh, "cell_m": 20.0, "dft": [int(round(v * 10)) for v in z.ravel()]}
+        r_m = np.hypot((xs - (-83.036)) * 96000, (ys - 29.135) * 111000)
+        z = 60 - 0.005 * r_m - 6 * np.exp(-(((xs - (-83.036)) * 96000) ** 2 + ((ys - 29.135) * 111000) ** 2) / (2 * 60.0 ** 2))
+        return {"z": z, "bbox": bbox, "cell_m": (e - w) * 96000 / gw}
 
-    monkeypatch.setattr(simulate, "terrain", ground)
+    monkeypatch.setattr(simulate, "basin_dem", dem)
     path = [{"lon": -83.6, "lat": 28.6, "mph": 110}, {"lon": -82.9, "lat": 29.3, "mph": 100}, {"lon": -82.3, "lat": 29.9, "mph": 70}]
     r = simulate.run({"kind": "hurricane", "path": path, "forward_mph": 4, "squares": _sq()})
     by = sorted(r["points"], key=lambda p: p["lon"])
     assert all(p["hit"]["rain_in"] > 10 for p in by)  # slow and close: well over the 7-inch design day
-    assert by[1]["hit"]["water_ft"] > 1 and by[1]["hit"].get("water_from") == "rain"
-    assert by[1]["hit"]["water_ft"] > max(by[0]["hit"]["water_ft"], by[2]["hit"]["water_ft"]) + 1  # the dip gets far more
+    assert by[1]["hit"]["water_ft"] > 1 and by[1]["hit"].get("water_from") == "rain" and by[1]["hit"]["rain_water"] == "dip"
+    assert by[1]["hit"]["water_ft"] <= 6.1  # a dip holds water only up to where it spills
+    assert by[0]["hit"]["water_ft"] == 0 and by[2]["hit"]["water_ft"] == 0
     # its story: the water comes up as the rain adds up
     st = simulate.building_story({"kind": "hurricane", "path": path, "forward_mph": 4, "squares": _sq(), "building": {"square": 0, "lon": by[1]["lon"], "lat": by[1]["lat"]}})
     w = [q["water_ft"] for q in st["steps"]]

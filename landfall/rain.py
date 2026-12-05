@@ -231,9 +231,11 @@ def curve_numbers(b: dict, soils: dict | None) -> list[tuple[float, float]]:
     return [(w, float(CN[cover]["ABCD".index(grp)])) for grp, w in mix.items() if w > 0]
 
 
-def runoff_mix(p_in: float, mix: list[tuple[float, float]]) -> float:
-    """TR-55 runoff (inches) from rain p_in, averaged over the soil groups' shares."""
-    return float(sum(w * runoff_in(p_in, cn) for w, cn in mix))
+def runoff_mix(p_in, mix: list[tuple[float, float]]):
+    """TR-55 runoff (inches) from rain p_in (a number or an array), averaged over the soil
+    groups' shares."""
+    q = sum(w * runoff_in(p_in, cn) for w, cn in mix) if mix else np.zeros_like(np.asarray(p_in, float))
+    return q if np.ndim(q) else float(q)
 
 
 def runoff_in(p_in: float | np.ndarray, cn: float) -> float | np.ndarray:

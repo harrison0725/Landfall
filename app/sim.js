@@ -770,7 +770,7 @@ function hitText(kind, p) {
   if (kind === "hurricane") {
     const why = { "straight in": "the wind blew in off the water", "along the shore": "the wind blew along the shore", "out to sea": "the wind blew out to sea" }[h.wind_in];
     const rainy = h.rain_in != null ? `; ${h.rain_in} in of rain` : "";
-    if (h.water_from === "rain") return `Gusts here: ${h.gust_mph} mph${rainy}; rain water ${h.water_ft} ft deep here, more than the storm drains carry, standing in low ground`;
+    if (h.water_from === "rain") return `Gusts here: ${h.gust_mph} mph${rainy}; ${h.rain_water === "creek" ? `the creek nearby rises with the rain from the ground upstream and stands ${h.water_ft} ft deep here` : `rain water ${h.water_ft} ft deep here, more than the storm drains carry, filling the dip it sits in`}`;
     return `Gusts here: ${h.gust_mph} mph${rainy}${h.water_ft ? `; storm surge ${h.water_ft} ft above the ground${why ? ` (${why})` : ""}` : why === "the wind blew out to sea" ? "; no storm surge: the wind blew out to sea" : ""}`;
   }
   if (kind === "tornado") return h.outside ? "Outside the tornado's path" : `Gusts here: ${h.gust_mph} mph`;
