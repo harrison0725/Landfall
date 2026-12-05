@@ -321,7 +321,7 @@ function simSquareAt(ll) {
 async function loadSquare(sq) {
   sq.loading = true; sq.error = null; render();
   try {
-    const r = await fetch("/api/sim/buildings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: sq.label, polygons: sq.polygons }) });
+    const r = await fetch("/api/sim/buildings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: sq.label, polygons: sq.polygons, kind: sim.kind }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.detail || "couldn't list the buildings");
     sq.points = d.points.map(([x, y, yr, st]) => [+x.toFixed(5), +y.toFixed(5), yr || null, st || null]);
@@ -432,7 +432,7 @@ async function pickWithBuildings(cands) {
       if (sim.squares.some((s) => s.label === f.label)) { job.checked++; continue; }
       let d = null;
       try {
-        const r = await fetch("/api/sim/buildings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: f.label, polygons: f.polygons }) });
+        const r = await fetch("/api/sim/buildings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: f.label, polygons: f.polygons, kind: sim.kind }) });
         d = r.ok ? await r.json() : null;
       } catch (e) { d = null; }
       job.checked++;

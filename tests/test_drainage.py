@@ -49,3 +49,21 @@ def test_creek_flow_follows_the_rain():
 def _lonlat(b, k):
     i, j = divmod(k, b.w)
     return b.w0 + j / (b.w - 1) * (b.e0 - b.w0), b.n0 - i / (b.h - 1) * (b.n0 - b.s0)
+
+
+def test_maps_are_downloaded_once(tmp_path, monkeypatch):
+    """A place's ground heights are kept on disk: after a restart (memory cleared) no new download."""
+    monkeypatch.setattr(drainage, "DISK", tmp_path)
+    monkeypatch.setattr(drainage, "_cache", drainage.OrderedDict())
+    calls = []
+
+    def fetch(bbox):
+        calls.append(bbox)
+        z, cell = _valley(60)
+        return {"z": z, "bbox": bbox, "cell_m": cell}
+
+    a = drainage.basin_for(-82.34, 29.64, fetch)
+    assert drainage.basin_for(-82.341, 29.641, fetch) is a  # a nearby square shares the map
+    drainage._cache.clear()
+    b = drainage.basin_for(-82.34, 29.64, fetch)
+    assert len(calls) == 1 and b is not a and np.allclose(b.z, a.z, atol=0.01)
