@@ -475,7 +475,7 @@ function kindSettings() {
     <div class="seg simseg" role="group" aria-label="Storm size">${["small", "average", "large"].map((s) => `<button type="button" data-size="${s}" class="${s === sim.size ? "on" : ""}" aria-pressed="${s === sim.size}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}</div>
     <p class="hint">Size: how far out its strongest winds reach.</p>
     <div class="seg simseg" role="group" aria-label="How much rain">${[["typical", "Typical rain"], ["wet", "Very wet"], ["record", "Record rain"]].map(([w, t]) => `<button type="button" data-rain="${w}" class="${w === sim.rain ? "on" : ""}" aria-pressed="${w === sim.rain}">${t}</button>`).join("")}</div>
-    <p class="hint">Rain: typical for a storm this strong and fast (the National Hurricane Center's average), very wet like Ian at Orlando (13 in), or record like Milton at St. Petersburg (19 in). Slow storms drop more. Rain that the storm drains can't carry stands in the low ground.</p>`;
+    <p class="hint">Rain: typical for a storm this strong and fast (the middle of 50 measured Florida storm rains), very wet (more than 3 storms in 4, like Ian at Orlando, 13 in), or record (more than 19 in 20, like Milton at St. Petersburg, 19 in). Slow storms drop more. Rain that the storm drains can't carry stands in the low ground.</p>`;
   if (sim.kind === "earthquake") return `${slider("sp-mag", "Magnitude", sim.magnitude, 4.5, 8.5, 0.1, `${sim.magnitude.toFixed(1)} · ${QUAKE_WORDS.find(([lo]) => sim.magnitude >= lo)[1]}`)}
     <div class="seg simseg" role="group" aria-label="Ground">${[["rock", "Rock"], ["firm", "Firm soil"], ["soft", "Soft soil"]].map(([g, t]) => `<button type="button" data-ground="${g}" class="${g === sim.ground ? "on" : ""}" aria-pressed="${g === sim.ground}">${t}</button>`).join("")}</div>
     <p class="hint">Soft ground shakes harder than rock. Each step up in magnitude is about 30 times more energy.</p>`;
@@ -770,7 +770,7 @@ function hitText(kind, p) {
   if (kind === "hurricane") {
     const why = { "straight in": "the wind blew in off the water", "along the shore": "the wind blew along the shore", "out to sea": "the wind blew out to sea" }[h.wind_in];
     const rainy = h.rain_in != null ? `; ${h.rain_in} in of rain` : "";
-    if (h.water_from === "rain") return `Gusts here: ${h.gust_mph} mph${rainy}; rain water ${h.water_ft} ft deep here, more than the storm drains carry, standing in low ground`;
+    if (h.water_from === "rain") return `Gusts here: ${h.gust_mph} mph${rainy}; ${h.rain_water === "creek" ? `the creek nearby rises with the rain from the ground upstream and stands ${h.water_ft} ft deep here` : `rain water ${h.water_ft} ft deep here, more than the storm drains carry, filling the dip it sits in`}`;
     return `Gusts here: ${h.gust_mph} mph${rainy}${h.water_ft ? `; storm surge ${h.water_ft} ft above the ground${why ? ` (${why})` : ""}` : why === "the wind blew out to sea" ? "; no storm surge: the wind blew out to sea" : ""}`;
   }
   if (kind === "tornado") return h.outside ? "Outside the tornado's path" : `Gusts here: ${h.gust_mph} mph`;
