@@ -24,6 +24,7 @@ def town(monkeypatch):
     monkeypatch.setattr(simulate.odds, "buildings_in", lambda ring, kind="hurricane": {"state": "FL", "buildings": [dict(r) for r in rows],
                                                                                       "site": {"surge_checked": True}})
     simulate._CACHE.clear()
+    monkeypatch.setattr(simulate.rain, "atlas14", lambda lon, lat: None)  # no rain flooding unless a test sets it up
     return rows
 
 
@@ -294,3 +295,31 @@ def test_storm_started_over_a_building_still_hits_it():
     gust = simulate.hurricane_field(path, 13.6, "average", np.array([-82.3427]), np.array([29.648]))[0]
     assert gust[0] > 120
 
+
+
+def test_rain_flooding_fills_the_low_spots(town, monkeypatch):
+    # a slow hurricane parked over the town drops a lot of rain; drains carry a 7-inch day. The
+    # middle house sits in a dip 6 ft below the others: the rain the drains can't carry stands there
+    from landfall import rain
+
+    monkeypatch.setattr(rain, "atlas14", lambda lon, lat: {"24-hr": {10: 7.0}})
+
+    def ground(rings):
+        w, s_, e, n = -83.06, 29.12, -83.02, 29.15
+        gw, gh = 200, 160
+        xs = np.linspace(w, e, gw)[None, :].repeat(gh, 0)
+        ys = np.linspace(n, s_, gh)[:, None].repeat(gw, 1)
+        z = 40 - 6 * np.exp(-(((xs - (-83.036)) * 96000) ** 2 + ((ys - 29.135) * 111000) ** 2) / (2 * 60.0 ** 2))
+        return {"bbox": [w, s_, e, n], "w": gw, "h": gh, "cell_m": 20.0, "dft": [int(round(v * 10)) for v in z.ravel()]}
+
+    monkeypatch.setattr(simulate, "terrain", ground)
+    path = [{"lon": -83.6, "lat": 28.6, "mph": 110}, {"lon": -82.9, "lat": 29.3, "mph": 100}, {"lon": -82.3, "lat": 29.9, "mph": 70}]
+    r = simulate.run({"kind": "hurricane", "path": path, "forward_mph": 4, "squares": _sq()})
+    by = sorted(r["points"], key=lambda p: p["lon"])
+    assert all(p["hit"]["rain_in"] > 10 for p in by)  # slow and close: well over the 7-inch design day
+    assert by[1]["hit"]["water_ft"] > 1 and by[1]["hit"].get("water_from") == "rain"
+    assert by[1]["hit"]["water_ft"] > max(by[0]["hit"]["water_ft"], by[2]["hit"]["water_ft"]) + 1  # the dip gets far more
+    # its story: the water comes up as the rain adds up
+    st = simulate.building_story({"kind": "hurricane", "path": path, "forward_mph": 4, "squares": _sq(), "building": {"square": 0, "lon": by[1]["lon"], "lat": by[1]["lat"]}})
+    w = [q["water_ft"] for q in st["steps"]]
+    assert w[0] == 0 and max(w) == pytest.approx(by[1]["hit"]["water_ft"], abs=0.3) and w == sorted(w)
