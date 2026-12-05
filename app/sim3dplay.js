@@ -246,9 +246,18 @@ async function open3dPlay() {
     m.setPadding(phoneView ? { top: 20, bottom: 230, left: 0, right: 0 } : { top: 20, bottom: 20, left: 0, right: 390 });
     m.fitBounds([[bx[0], bx[1]], [bx[2], bx[3]]], { padding: 40, pitch: 45, duration: 0 });
     P3.wide = { center: m.getCenter().toArray(), zoom: m.getZoom() };
-    loadWater(sc);
+    // the storm's water needs the ground's heights (about 15 s the first time): wait for them,
+    // up to 25 s, so the replay doesn't reach the surge before the water can show
+    const water = loadWater(sc);
     frame(0);
-    m.once("idle", () => { if (!box3d.hidden && v3.mode === "play") start3d(); });
+    m.once("idle", async () => {
+      if (P3.needsWater) {
+        const el = $("p3-when");
+        if (el) el.textContent = "Getting ground heights for the water…";
+        await Promise.race([water, new Promise((ok) => setTimeout(ok, 25000))]);
+      }
+      if (!box3d.hidden && v3.mode === "play" && P3.scene === sc && !P3.playing) start3d();
+    });
   });
   card3d();
 }
@@ -256,6 +265,7 @@ async function open3dPlay() {
 // that moment, where the level is the middle of ground + water at the wet buildings
 async function loadWater(sc) {
   const wetB = sc.blds.filter((b) => !b.ctx && (b.steps ? b.steps.some((q) => q.water_ft > 0) : b.water > 0));
+  P3.needsWater = wetB.length > 0;
   if (!wetB.length) return;
   const [cx, cy] = sc.center, d = 0.006, k = Math.cos((cy * Math.PI) / 180);
   const box = [[[cx - d / k, cy - d], [cx + d / k, cy - d], [cx + d / k, cy + d], [cx - d / k, cy + d], [cx - d / k, cy - d]]];
