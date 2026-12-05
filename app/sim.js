@@ -1063,6 +1063,25 @@ function wirePinList() {
   simPin.querySelectorAll("[data-pick]").forEach((el) => el.addEventListener("click", () => { pinned = picks[+el.dataset.pick]; drawPinMark(); drawPin(); }));
   simPin.querySelectorAll("[data-unpick-b]").forEach((el) => el.addEventListener("click", () => removePick(picks[+el.dataset.unpickB])));
 }
+// when a building comes out unharmed, say why in numbers and what would change it
+function whyNone(d, shown) {
+  const p = shown.point, h = p.hit || {};
+  if (p.chance_damaged >= 0.01) return "";
+  const st = shown.story && shown.story.steps;
+  let msg;
+  if (d.kind === "tornado") {
+    const close = st && st.reduce((a, q) => (q.miles < a.miles ? q : a), st[0]);
+    msg = close ? `The tornado passes ${close.miles < 1 ? `${Math.round(close.miles * 1760)} yards` : `${close.miles.toFixed(1)} miles`} from this building, and its path is only about ${Math.round(close.half_mi * 2 * 1760)} yards wide there, so its winds never reach it. Drag the path over the building, or make the tornado wider.`
+      : "The tornado's winds never reach this building. Drag the path over it, or make it wider.";
+  } else if (d.kind === "hurricane") {
+    msg = `Gusts here reach only ${h.gust_mph || 0} mph${h.water_ft ? ` and the water ${h.water_ft} ft` : " and no storm surge reaches it"}. Buildings start to get damaged at about 60 to 70 mph gusts. Make the storm stronger near here, or move its path closer.`;
+  } else if (d.kind === "earthquake") {
+    msg = `The shaking here is ${h.shaking || "too weak"}, too weak to damage this building. Make the earthquake bigger or move it closer.`;
+  } else {
+    msg = h.water_ft ? `The water is ${h.water_ft} ft deep here, not high enough to reach the first floor.` : "The water doesn't reach this building. Make the flood deeper or move it closer.";
+  }
+  return `<p class="simpin-zero">${esc(msg)}</p>`;
+}
 function drawPin() {
   if (!pinned) { simPin.hidden = true; return; }
   const d = pinned.data, b = d && d.before;
@@ -1080,6 +1099,7 @@ function drawPin() {
       <b>Standing, no damage</b>${b.value ? `<small>${money(b.value)} to rebuild</small>` : ""}</div>
       <div class="simba-col"><span class="simba-h">After</span>
       <b style="color:${chanceColor(shown.point.chance_damaged)}">${pctOf(shown.point.chance_damaged)} chance of damage</b><small>${esc(shown.reached ? hitText(d.kind, shown.point) : `Out of the ${kindName}'s damaging reach. ${hitText(d.kind, shown.point)}`)}</small></div></div>
+    ${whyNone(d, shown)}
     ${moving ? `<p class="simpin-when" id="simpin-when"></p>
       <div class="simpin-now" id="simpin-now"></div>
       ${pinChart(shown.story, pinEnd(), d.changed && d.after.story)}

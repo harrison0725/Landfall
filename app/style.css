@@ -573,3 +573,4 @@ body.hel-open #legend, body.hel-open .around-note { display: none; }
 .simpick-sum { margin: 2px 0 0; font-size: 0.76rem; }
 .simpin-which { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: 0.86rem; border-top: 1px solid var(--line); padding-top: 8px; }
 .simpin-more { margin: 0; }
+.simpin-zero { margin: 0; padding: 6px 8px; border-radius: 6px; background: rgba(244, 162, 97, 0.18); font-size: 0.76rem; line-height: 1.35; }

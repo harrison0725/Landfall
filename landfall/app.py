@@ -935,7 +935,14 @@ def sim_one(body: dict) -> dict:
     from . import simulate
 
     try:
-        return simulate.one_building(body)
+        d = simulate.one_building(body)
+        # one line per test, so a surprising number can be traced to the storm that made it
+        pt, path = d["after"]["point"], body.get("path") or []
+        logging.getLogger("uvicorn.error").info("sim one: %s at %s,%s strengths %s -> gust %s mph, water %s ft, chance %.3f",
+                 d["kind"], d["before"].get("lon"), d["before"].get("lat"),
+                 [p.get("mph") or p.get("width_yd") for p in path][:8],
+                 (pt.get("hit") or {}).get("gust_mph"), (pt.get("hit") or {}).get("water_ft"), pt["chance_damaged"])
+        return d
     except LookupError as e:
         raise HTTPException(404, str(e)) from e
     except ValueError as e:

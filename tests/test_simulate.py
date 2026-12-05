@@ -274,3 +274,10 @@ def test_one_building_before_after_and_built_differently(town, monkeypatch):
     assert alt["after"]["point"]["chance_damaged"] == pytest.approx(after["chance_damaged"])
     with pytest.raises(LookupError):
         simulate.one_building({"kind": "hurricane", "path": path, "at": {"lon": b["lon"] + 0.01, "lat": b["lat"] + 0.01}})
+
+
+def test_storm_started_over_a_building_still_hits_it():
+    # a 150 mph hurricane drawn starting right over a town: the town isn't left in the calm eye
+    path = [{"lon": -82.3427, "lat": 29.648, "mph": 150}, {"lon": -82.33, "lat": 29.55, "mph": 130}]
+    gust = simulate.hurricane_field(path, 13.6, "average", np.array([-82.3427]), np.array([29.648]))[0]
+    assert gust[0] > 120

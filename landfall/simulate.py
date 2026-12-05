@@ -186,10 +186,31 @@ def onshore_share(on: np.ndarray) -> np.ndarray:
     return np.clip((on + 0.2) / 0.9, 0.0, 1.0)
 
 
+def _lead_in(path: list[dict], size: str) -> list[dict]:
+    """The storm as drawn starts at full strength, so it came from somewhere: add the stretch it
+    travelled just before the first point (two eye radii back along the first leg, at the first
+    point's strength). Without it, a building under the starting point sits in the calm eye and,
+    on a short path, never feels the eyewall at all (a 150 mph storm started over a town came out
+    at 0% there)."""
+    if len(path) < 2:
+        return path
+    a, b = path[0], path[1]
+    lat0 = float(a["lat"])
+    k = math.cos(math.radians(lat0))
+    dx, dy = (b["lon"] - a["lon"]) * k, b["lat"] - a["lat"]
+    d = math.hypot(dx, dy)
+    if d <= 0:
+        return path
+    lead_deg = 2 * climate.rmw_nm(a["mph"] / MPH_PER_KT, lat0) * SIZE.get(size, 1.0) * 1.15078 / MI_PER_DEG
+    first = {**a, "lon": a["lon"] - dx / d * lead_deg / k, "lat": a["lat"] - dy / d * lead_deg}
+    return [first] + list(path)
+
+
 def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray, series: dict | None = None):
     """Peak gust at each building (mph), the storm's strongest wind (kt)
     while near the coast and close enough to push water at it, and the
     hour of the peak gust; plus the sampled track for the replay."""
+    path = _lead_in(path, size)
     lat0 = float(np.mean([p["lat"] for p in path]))
     sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)
     seglen = np.hypot(np.diff(sx), np.diff(sy))
@@ -226,7 +247,7 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
         ey = (by[i0:i0 + 200, None] - cy[None, :]) * nm
         r = np.hypot(ex, ey)
         v = np.where(r < rm, vmax * r / rm, vmax * np.sqrt(rm / np.maximum(r, 1e-6)))
-        v = v + 0.5 * vt * np.where(r > 0, (hy[None, :] * ex - hx[None, :] * ey) / np.maximum(r, 1e-6), 0.0)
+        v = np.maximum(v + 0.5 * vt * np.where(r > 0, (hy[None, :] * ex - hx[None, :] * ey) / np.maximum(r, 1e-6), 0.0), 0.0)
         v[r > climate.REACH_NM] = 0
         v[:, weak] = np.minimum(v[:, weak], kt[None, weak])
         pk = v.argmax(1)
