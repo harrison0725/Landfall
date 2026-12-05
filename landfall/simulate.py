@@ -36,6 +36,7 @@ import json
 import logging
 import math
 import threading
+import time
 from collections import OrderedDict
 from datetime import datetime
 from functools import lru_cache
@@ -659,7 +660,7 @@ def rain_water(req: dict, rows: list[dict], square_of: list[int], rain_in: np.nd
     src: list = [None] * len(rows)
     sqs = sorted(set(square_of))
     top = {k: max((float(rain_in[i]) for i in range(len(rows)) if square_of[i] == k), default=0.0) for k in sqs}
-    with ThreadPoolExecutor(max_workers=min(4, len(sqs) or 1)) as pool:
+    with ThreadPoolExecutor(max_workers=min(8, len(sqs) or 1)) as pool:
         sites = dict(zip(sqs, pool.map(lambda k: _rain_site(req["squares"][k]["rings"], top[k]), sqs)))
     req["_rain_unknown"] = sum(1 for v in sites.values() if v and v.get("no_ground"))
     req["_rain_partial"] = 0
@@ -677,11 +678,18 @@ def rain_water(req: dict, rows: list[dict], square_of: list[int], rain_in: np.nd
         r, hrs = series[k]
         if not len(r) or r[-1] <= 0:
             continue
-        d, s_, partial = rain_depths(site, b, r * float(rain_in[i]) / r[-1], hrs)
-        j = int(d.argmax())
-        if d[j] > 0:
-            out[i], src[i] = float(d[j]), s_[j]
-            req["_rain_partial"] += int(partial and s_[j] == "creek")
+        sp = site["basin"].spot(b["lon"], b["lat"])
+        if sp is None:
+            continue
+        # its deepest: a dip only fills (deepest at the end), a creek is highest at its biggest flow
+        mix = rain.curve_numbers(b, site.get("soils"))
+        run_in = np.asarray(rain.runoff_mix(r * float(rain_in[i]) / r[-1], mix))
+        excess = max(0.0, float(run_in[-1]) - rain.runoff_mix(site["drain"], mix))
+        q = drainage.creek_flow(run_in, hrs, sp["area_km2"], sp["tc_h"])
+        d, s_ = site["basin"].depth_ft(sp, excess, float(q.max()))
+        if d > 0:
+            out[i], src[i] = d, s_
+            req["_rain_partial"] += int(sp["partial"] and s_ == "creek")
     return out, src
 
 
@@ -733,7 +741,9 @@ def run(body: dict) -> dict:
                      "NOAA's intermediate scenario), so the same storm pushes water that much higher.")
     if kind == "hurricane":
         gust, surge_kt, hours, track, duration, onshore, rain_in = hurricane_field(path, req["forward_mph"], req["size"], lon, lat, wet=rain.WETNESS[req["rain"]])
+        t_rain = time.perf_counter()
         rain_ft, rain_src = rain_water(req, rows, square_of, rain_in)
+        logging.getLogger("uvicorn.error").info("sim run: rain water for %d buildings in %d squares took %.1f s", len(rows), len(req["squares"]), time.perf_counter() - t_rain)
         level1 = {k: climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0 for k, g in enumerate(got)}
         for i, b in enumerate(rows):
             lv = level1[square_of[i]]

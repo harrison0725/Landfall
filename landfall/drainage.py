@@ -26,8 +26,10 @@ from __future__ import annotations
 
 import heapq
 import math
+import os
 import threading
 from collections import OrderedDict
+from pathlib import Path
 
 import numpy as np
 
@@ -274,23 +276,88 @@ def creek_flow(runoff_in: np.ndarray, hours: np.ndarray, area_km2: float, tc_h: 
     return (runoff_in - back) * 0.0254 * area_km2 * 1e6 / (tc_h * 3600)
 
 
+DISK = Path(os.environ.get("LANDFALL_DATA", "data")) / "cache" / "basins"
+DISK_MAX = 600  # ground-height maps kept on disk (about 0.3 MB each)
+_inflight: dict[tuple, threading.Event] = {}
+
+
+def _from_disk(key: tuple) -> dict | None:
+    f = DISK / f"{key[0]:.3f}_{key[1]:.3f}.npz"
+    if not f.exists():
+        return None
+    try:
+        with np.load(f) as d:
+            return {"z": d["z"].astype(float), "bbox": tuple(float(v) for v in d["bbox"]), "cell_m": float(d["cell_m"])}
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def _to_disk(key: tuple, dem: dict) -> None:
+    try:
+        DISK.mkdir(parents=True, exist_ok=True)
+        f = DISK / f"{key[0]:.3f}_{key[1]:.3f}.npz"
+        tmp = f.with_suffix(".tmp.npz")
+        np.savez_compressed(tmp, z=dem["z"].astype(np.float32), bbox=np.array(dem["bbox"]), cell_m=np.array(dem["cell_m"]))
+        tmp.replace(f)
+        old = sorted(DISK.glob("*.npz"), key=lambda p: p.stat().st_mtime)
+        for p in old[:-DISK_MAX]:
+            p.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def basin_for(lon: float, lat: float, fetch) -> Basin | None:
-    """The drainage map around a place, shared by nearby squares. fetch(bbox) -> dem dict."""
+    """The drainage map around a place, shared by nearby squares. fetch(bbox) -> dem dict.
+    Ground heights are kept on disk, so a place's map is downloaded once (about 15 s)."""
     cx = round(lon / SNAP_DEG) * SNAP_DEG
     cy = round(lat / SNAP_DEG) * SNAP_DEG
     key = (round(cx, 3), round(cy, 3))
-    with _lock:
-        if key in _cache:
-            _cache.move_to_end(key)
-            return _cache[key]
-    k = math.cos(math.radians(cy))
-    bbox = (cx - BASIN_DEG / k, cy - BASIN_DEG, cx + BASIN_DEG / k, cy + BASIN_DEG)
-    dem = fetch(bbox)
-    if dem is None:
-        return None
-    b = Basin(dem["z"], dem["bbox"], dem["cell_m"])
-    with _lock:
-        _cache[key] = b
-        while len(_cache) > 24:
-            _cache.popitem(last=False)
-    return b
+    while True:
+        with _lock:
+            if key in _cache:
+                _cache.move_to_end(key)
+                return _cache[key]
+            ev = _inflight.get(key)
+            if ev is None:  # this thread builds it; others asking for the same place wait for it
+                _inflight[key] = threading.Event()
+                break
+        ev.wait(180)
+    try:
+        dem = _from_disk(key)
+        if dem is None:
+            k = math.cos(math.radians(cy))
+            bbox = (cx - BASIN_DEG / k, cy - BASIN_DEG, cx + BASIN_DEG / k, cy + BASIN_DEG)
+            dem = fetch(bbox)
+            if dem is None:
+                return None
+            _to_disk(key, dem)
+        b = Basin(dem["z"], dem["bbox"], dem["cell_m"])
+        with _lock:
+            _cache[key] = b
+            while len(_cache) > 48:
+                _cache.popitem(last=False)
+        return b
+    finally:
+        with _lock:
+            _inflight.pop(key).set()
+
+
+def prefetch(squares: list[list], fetch, soils) -> None:
+    """Get the drainage maps and soils of picked squares ready in the background, while the
+    person looks at the squares, so the run doesn't wait for the downloads."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(rings):
+        xs = [x for r in rings for x, _ in r]
+        ys = [y for r in rings for _, y in r]
+        try:
+            basin_for(float(np.mean(xs)), float(np.mean(ys)), fetch)
+            soils(rings)
+        except Exception:  # noqa: BLE001
+            pass
+
+    def run():
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(one, squares))
+
+    threading.Thread(target=run, daemon=True).start()
