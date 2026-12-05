@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 
 CACHE = Path(os.environ.get("LANDFALL_DATA", "data")) / "cache" / "atlas14.json"
-ATLAS14 = "https://hdsc.nws.noaa.gov/cgi-bin/hdsc/new/fe_text.csv"
+ATLAS14 = "https://hdsc.nws.noaa.gov/cgi-bin/new/fe_text.csv"
 # How wet the storm is, as a multiple of R-CLIPER's average rain. R-CLIPER is an average over
 # many storms and runs low for the wettest ones: Ian (2022) dropped 13.2 in at Orlando
 # International (NWS Melbourne) where it gives 5.5 in from Ian's best track, and Milton (2024)
@@ -73,9 +73,15 @@ def _load() -> None:
     if _mem or not CACHE.exists():
         return
     try:
-        _mem.update(json.loads(CACHE.read_text()))
+        saved = json.loads(CACHE.read_text())
     except (OSError, ValueError):
-        pass
+        return
+    # JSON keeps keys as text: the return periods (years) go back to numbers
+    for key, durs in saved.items():
+        try:
+            _mem[key] = {d: {int(ari): float(v) for ari, v in vals.items()} for d, vals in (durs or {}).items()}
+        except (AttributeError, TypeError, ValueError):
+            continue
 
 
 def atlas14(lon: float, lat: float) -> dict | None:
@@ -106,6 +112,8 @@ def atlas14(lon: float, lat: float) -> dict | None:
         except Exception:  # noqa: BLE001
             if attempt == 1:
                 return None  # not saved: try again next time
+    if not out:
+        return None  # an answer with no rain table (a moved page, an error): not saved, try again next time
     with _lock:
         _mem[key] = out
         try:
@@ -113,7 +121,7 @@ def atlas14(lon: float, lat: float) -> dict | None:
             CACHE.write_text(json.dumps(_mem))
         except OSError:
             pass
-    return out or None
+    return out
 
 
 def design_rain(lon: float, lat: float, hours: float = 24.0) -> float | None:

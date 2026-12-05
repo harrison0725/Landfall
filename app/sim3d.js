@@ -66,7 +66,7 @@ function drawWater() {
   // the water picture only changes with the level, so the map uploads it once per change
   // instead of every frame (keeps phones cool and the map from redrawing nonstop)
   const src = v3.map && v3.map.getSource("water");
-  if (src) { src.play(); v3.map.once("render", () => src.pause()); }
+  if (src) { src.play(); clearTimeout(v3.pauseT); v3.pauseT = setTimeout(() => src.pause(), 400); }  // pausing on the next render can come before the picture is uploaded
 }
 function setLevel(ft) {
   v3.level = Math.round(ft * 10) / 10;
