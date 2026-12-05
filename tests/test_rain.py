@@ -25,3 +25,15 @@ def test_standing_water_fills_lowest_first():
     assert rain.standing_ft((0.0, zs), 1.0) == 0.8
     assert rain.standing_ft((10.0, zs), 1.0) == 0.0
     assert rain.standing_ft((0.0, zs), 0.0) == 0.0
+
+
+def test_atlas14_cache_round_trip(tmp_path, monkeypatch):
+    """Saved rain tables read back with return periods as numbers (JSON keeps keys as text)."""
+    import json
+
+    path = tmp_path / "atlas14.json"
+    path.write_text(json.dumps({"29.64,-82.34": {"24-hr": {"2": 4.16, "10": 5.86, "100": 9.74}}}))
+    monkeypatch.setattr(rain, "CACHE", path)
+    monkeypatch.setattr(rain, "_mem", {})
+    assert rain.design_rain(-82.3431, 29.6414) == 5.86
+    assert rain.return_years(-82.3431, 29.6414, 6.0) == 10
