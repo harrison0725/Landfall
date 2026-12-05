@@ -158,7 +158,7 @@ def _versioned_page() -> str:
     """index.html with ?v=<file stamp> on app.js and style.css, so a browser
     that saved an older copy of either loads the new one after a deploy."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    for name in ("app.js", "sim.js", "sim3d.js", "helene.js", "style.css"):
+    for name in ("app.js", "sim.js", "sim3d.js", "sim3dplay.js", "helene.js", "style.css"):
         f = STATIC / name
         if f.exists():
             page = page.replace(f'"/static/{name}"', f'"/static/{name}?v={int(f.stat().st_mtime)}-{f.stat().st_size}"')

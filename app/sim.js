@@ -547,7 +547,8 @@ function resultBlock() {
     ${sqs}
     <div class="simask"><h5>Ask about it</h5><div class="suggest">${SIM_ASKS[r.kind].map((q) => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join("")}</div>
       <p class="hint">Or type your own question in the chat. The assistant sees this disaster and its result.</p></div>
-    <button type="button" class="tool simplay" id="sim-play">${simPlay ? "Stop" : "▶ Watch it happen"}</button>
+    <div class="simrow simplays"><button type="button" class="tool simplay" id="sim-play">${simPlay ? "Stop" : "▶ Watch it happen"}</button>
+      ${r.kind === "hurricane" || r.kind === "tornado" ? `<button type="button" class="tool simplay" id="sim-play3d">▶ Watch it in 3D</button>` : ""}</div>
     <div class="simkey">${[[0.05, "under 10%"], [0.2, "10-30%"], [0.45, "30-60%"], [0.8, "60% or more"]].map(([v, t]) => `<span><i style="background:${chanceColor(v)}"></i>${t}</span>`).join("")}<span>chance of damage, each dot a building</span></div>
     <details class="sqblock"><summary>How this works</summary>${r.notes.map((t) => `<p class="gnote">${esc(t)}</p>`).join("")}
       <p class="gnote">"Likely damaged" adds up each building's chance, so two buildings at 50% count as one. The range shows how far off these curves were at surveyed places, and is wider for disasters not yet checked against a survey. Repairs: each building's expected repair share times its rebuild cost (the structure only).</p>
@@ -627,6 +628,7 @@ function wire() {
   on("sim-along", () => { const go = SIM_KIND[sim.kind].moves ? squaresInRange : squaresAlongPath; if (!gridOn) { setGrid(true); setTimeout(go, 1200); } else go(); });
   on("sim-run", () => runSim());
   on("sim-play", () => (simPlay ? stopPlay(true) : play()));
+  on("sim-play3d", () => open3dPlay());
   simPanel.querySelectorAll("[data-sq]").forEach((el) => {
     const go = () => zoomToSquare(+el.dataset.sq);
     el.addEventListener("click", go);
@@ -1104,7 +1106,8 @@ function drawPin() {
       <div class="simpin-now" id="simpin-now"></div>
       ${pinChart(shown.story, pinEnd(), d.changed && d.after.story)}
       <input type="range" id="simpin-t" min="0" max="1000" step="1" aria-label="Moment, from before to after">
-      <div class="simpin-btns"><button type="button" class="tool" id="simpin-play">${pinned.ticking || simPlay ? "■ Stop" : "▶ Watch it happen to this building"}</button></div>` : ""}
+      <div class="simpin-btns"><button type="button" class="tool" id="simpin-play">${pinned.ticking || simPlay ? "■ Stop" : "▶ Watch it happen to this building"}</button>
+        <button type="button" class="tool" id="simpin-3d">▶ Watch it in 3D</button></div>` : ""}
     ${pinCompare(d)}
     ${pinSwitches(d)}
     <details class="simpin-about"><summary>About this building</summary>
@@ -1127,6 +1130,8 @@ function drawPin() {
     // with a run on the map, the whole replay; otherwise this building's own
     if (sim.result && sim.mode !== "one" && !pinned.whatIf.size && pinned.builtYear == null) play(); else pinPlay();
   });
+  const p3 = simPin.querySelector("#simpin-3d");
+  if (p3) p3.addEventListener("click", () => open3dPlay());  // the picked buildings, or the whole run
   const sl = simPin.querySelector("#simpin-t");
   if (sl) sl.addEventListener("input", () => { if (simPlay) stopPlay(true); stopPinPlay(); pinned.t = (+sl.value / 1000) * pinEnd(); updatePin(true); });
   simPin.querySelectorAll("[data-pinwhatif]").forEach((el) => el.addEventListener("click", () => {
