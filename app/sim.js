@@ -19,7 +19,7 @@ const SIM_MAX_SQUARES = 20;
 
 const sim = {
   open: false, kind: null, path: [], squares: [], mode: "path", result: null, running: false, stale: false, error: null, test: "squares",
-  forward: 14, size: "average", magnitude: 6.8, ground: "firm", reach: 2, sel: 0, builtYear: null, whatIf: new Set(), y2050: false,
+  forward: 14, size: "average", rain: "typical", magnitude: 6.8, ground: "firm", reach: 2, sel: 0, builtYear: null, whatIf: new Set(), y2050: false,
 };
 const simLayer = L.layerGroup().addTo(map);      // path, markers, bands
 const simSqLayer = L.layerGroup().addTo(map);    // picked squares and their buildings
@@ -473,7 +473,9 @@ function kindSettings() {
   if (sim.kind === "hurricane") return `${slider("sp-fwd", "Moves at", sim.forward, 4, 40, 1, `${sim.forward} mph`)}
     <p class="hint">Most hurricanes move 6 to 28 mph. A slow storm keeps its strength longer over each place.</p>
     <div class="seg simseg" role="group" aria-label="Storm size">${["small", "average", "large"].map((s) => `<button type="button" data-size="${s}" class="${s === sim.size ? "on" : ""}" aria-pressed="${s === sim.size}">${s[0].toUpperCase() + s.slice(1)}</button>`).join("")}</div>
-    <p class="hint">Size: how far out its strongest winds reach.</p>`;
+    <p class="hint">Size: how far out its strongest winds reach.</p>
+    <div class="seg simseg" role="group" aria-label="How much rain">${[["typical", "Typical rain"], ["wet", "Very wet"], ["record", "Record rain"]].map(([w, t]) => `<button type="button" data-rain="${w}" class="${w === sim.rain ? "on" : ""}" aria-pressed="${w === sim.rain}">${t}</button>`).join("")}</div>
+    <p class="hint">Rain: typical for a storm this strong and fast (the National Hurricane Center's average), very wet like Ian at Orlando (13 in), or record like Milton at St. Petersburg (19 in). Slow storms drop more. Rain that the storm drains can't carry stands in the low ground.</p>`;
   if (sim.kind === "earthquake") return `${slider("sp-mag", "Magnitude", sim.magnitude, 4.5, 8.5, 0.1, `${sim.magnitude.toFixed(1)} · ${QUAKE_WORDS.find(([lo]) => sim.magnitude >= lo)[1]}`)}
     <div class="seg simseg" role="group" aria-label="Ground">${[["rock", "Rock"], ["firm", "Firm soil"], ["soft", "Soft soil"]].map(([g, t]) => `<button type="button" data-ground="${g}" class="${g === sim.ground ? "on" : ""}" aria-pressed="${g === sim.ground}">${t}</button>`).join("")}</div>
     <p class="hint">Soft ground shakes harder than rock. Each step up in magnitude is about 30 times more energy.</p>`;
@@ -603,6 +605,7 @@ function wire() {
   simPanel.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
   simPanel.querySelectorAll("[data-test]").forEach((b) => b.addEventListener("click", () => setTest(b.dataset.test)));
   simPanel.querySelectorAll("[data-size]").forEach((b) => b.addEventListener("click", () => { sim.size = b.dataset.size; changed(); }));
+  simPanel.querySelectorAll("[data-rain]").forEach((b) => b.addEventListener("click", () => { sim.rain = b.dataset.rain; changed(); }));
   simPanel.querySelectorAll("[data-ground]").forEach((b) => b.addEventListener("click", () => { sim.ground = b.dataset.ground; changed(); }));
   simPanel.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => { sim.path.splice(+b.dataset.del, 1); sim.sel = Math.max(0, sim.path.length - 1); changed(); predictPath(true); }));
   simPanel.querySelectorAll("[data-unpick]").forEach((b) => b.addEventListener("click", () => { sim.squares.splice(+b.dataset.unpick, 1); clearResult(); drawSquares(); render(); }));
@@ -737,7 +740,7 @@ function clearResult() {
 // ---------------------------------------------------------------- running it
 function runBody() {
   return {
-    kind: sim.kind, path: sim.path, forward_mph: sim.forward, size: sim.size, magnitude: sim.magnitude, ground: sim.ground, reach_mi: sim.reach, built_year: sim.builtYear, what_if: [...sim.whatIf], climate_2050: sim.y2050,
+    kind: sim.kind, path: sim.path, forward_mph: sim.forward, size: sim.size, rain: sim.rain, magnitude: sim.magnitude, ground: sim.ground, reach_mi: sim.reach, built_year: sim.builtYear, what_if: [...sim.whatIf], climate_2050: sim.y2050,
     squares: sim.squares.filter((s) => !s.error).map((s) => ({ label: s.label, polygons: s.polygons, skip: [...s.skip].map((k) => k.split(",").map(Number)) })),
   };
 }
@@ -766,7 +769,9 @@ function hitText(kind, p) {
   const h = p.hit || {};
   if (kind === "hurricane") {
     const why = { "straight in": "the wind blew in off the water", "along the shore": "the wind blew along the shore", "out to sea": "the wind blew out to sea" }[h.wind_in];
-    return `Gusts here: ${h.gust_mph} mph${h.water_ft ? `; storm surge ${h.water_ft} ft above the ground${why ? ` (${why})` : ""}` : why === "the wind blew out to sea" ? "; no storm surge: the wind blew out to sea" : ""}`;
+    const rainy = h.rain_in != null ? `; ${h.rain_in} in of rain` : "";
+    if (h.water_from === "rain") return `Gusts here: ${h.gust_mph} mph${rainy}; rain water ${h.water_ft} ft deep here, more than the storm drains carry, standing in low ground`;
+    return `Gusts here: ${h.gust_mph} mph${rainy}${h.water_ft ? `; storm surge ${h.water_ft} ft above the ground${why ? ` (${why})` : ""}` : why === "the wind blew out to sea" ? "; no storm surge: the wind blew out to sea" : ""}`;
   }
   if (kind === "tornado") return h.outside ? "Outside the tornado's path" : `Gusts here: ${h.gust_mph} mph`;
   if (kind === "earthquake") return `${h.shaking[0].toUpperCase() + h.shaking.slice(1)} shaking (${h.pga_g.toFixed(2)} g), ${h.miles} miles from the fault`;
@@ -1076,7 +1081,7 @@ function whyNone(d, shown) {
     msg = close ? `The tornado passes ${close.miles < 1 ? `${Math.round(close.miles * 1760)} yards` : `${close.miles.toFixed(1)} miles`} from this building, and its path is only about ${Math.round(close.half_mi * 2 * 1760)} yards wide there, so its winds never reach it. Drag the path over the building, or make the tornado wider.`
       : "The tornado's winds never reach this building. Drag the path over it, or make it wider.";
   } else if (d.kind === "hurricane") {
-    msg = `Gusts here reach only ${h.gust_mph || 0} mph${h.water_ft ? ` and the water ${h.water_ft} ft` : " and no storm surge reaches it"}. Buildings start to get damaged at about 60 to 70 mph gusts. Make the storm stronger near here, or move its path closer.`;
+    msg = `Gusts here reach only ${h.gust_mph || 0} mph${h.water_ft ? ` and the water ${h.water_ft} ft` : `, no storm surge reaches it${h.rain_in != null ? `, and its ${h.rain_in} in of rain is no more than the storm drains carry` : ""}`}. Buildings start to get damaged at about 60 to 70 mph gusts. Make the storm stronger near here, move its path closer, or slow it down and make it wetter for more rain.`;
   } else if (d.kind === "earthquake") {
     msg = `The shaking here is ${h.shaking || "too weak"}, too weak to damage this building. Make the earthquake bigger or move it closer.`;
   } else {
@@ -1156,7 +1161,11 @@ function updatePin(fromSlider) {
   when.textContent = timeWords(d.kind, t, end);
   const tile = (k, v, sub) => `<div class="pt"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
   const tiles = [tile("Wind gusts", `${q.gust_mph} mph`)];
-  if (d.kind === "hurricane") tiles.push(tile("Storm surge", q.water_ft ? `${q.water_ft} ft` : "none", q.water_ft ? "above the ground" : ""));
+  if (d.kind === "hurricane") {
+    const fromRain = q.surge_ft != null && q.water_ft > q.surge_ft;
+    tiles.push(tile(fromRain ? "Rain water" : "Storm surge", q.water_ft ? `${q.water_ft} ft` : "none", q.water_ft ? "above the ground" : ""));
+    if (q.rain_in != null) tiles.push(tile("Rain so far", `${q.rain_in} in`));
+  }
   tiles.push(tile(d.kind === "hurricane" ? "Eye" : "Tornado", `${q.miles < 1 ? q.miles.toFixed(1) : Math.round(q.miles)} mi away`));
   const bar = (v) => `<span class="tbar"><i style="width:${Math.max(2, Math.round((v || 0) * 100))}%;background:${chanceColor(v)}"></i></span>`;
   now.innerHTML = `<div class="pts">${tiles.join("")}</div>

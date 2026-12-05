@@ -58,7 +58,7 @@ function sceneFromRun() {
   }
   const blds = pts.map((p) => ({
     lon: p.lon, lat: p.lat, hft: Math.max(1, p.stories || 1) * STORY_M / FT, when: p.when,
-    dmg: p.chance_damaged, bad: p.chance_severe || 0, water: (p.hit && p.hit.water_ft) || 0, mine: false,
+    dmg: p.chance_damaged, bad: p.chance_severe || 0, water: (p.hit && p.hit.water_ft) || 0, rainWater: !!(p.hit && p.hit.water_from === "rain"), mine: false,
   }));
   return { kind: r.kind, track, end, blds, picked: [], center: c0, label: `${blds.length.toLocaleString()} buildings near the hardest-hit square` };
 }
@@ -81,14 +81,16 @@ function bldAt(b, t) {
   if (b.steps) {
     let q = b.steps[0];
     for (const s of b.steps) if (s.t <= t) q = s; else break;
-    return { dmg: q.damaged, bad: q.severe, water: q.water_ft || 0, gust: q.gust_mph };
+    return { dmg: q.damaged, bad: q.severe, water: q.water_ft || 0, surge: q.surge_ft ?? q.water_ft ?? 0, gust: q.gust_mph, rain: q.rain_in };
   }
   if (b.ctx) return { dmg: 0, bad: 0, water: 0 };
   // from a run: each building's damage lands over the hour before its strongest wind or water
   const ramp = Math.max(0.02, P3.end * 0.04);
   const f = Math.max(0, Math.min(1, (t - (b.when - ramp)) / ramp));
   const w = Math.max(0, 1 - Math.abs(t - b.when) / Math.max(0.1, P3.end * 0.15));
-  return { dmg: b.dmg * f, bad: b.bad * f, water: b.water * w };
+  // rain water rises as the rain adds up and stays; surge comes and goes with the storm
+  const water = b.rainWater ? b.water * f : b.water * w;
+  return { dmg: b.dmg * f, bad: b.bad * f, water, surge: b.rainWater ? 0 : water };
 }
 function stormAt(t) {
   const tr = P3.scene.track;
@@ -264,7 +266,8 @@ async function open3dPlay() {
 // the storm's water over the real ground (USGS lidar): every spot lower than the water level at
 // that moment, where the level is the middle of ground + water at the wet buildings
 async function loadWater(sc) {
-  const wetB = sc.blds.filter((b) => !b.ctx && (b.steps ? b.steps.some((q) => q.water_ft > 0) : b.water > 0));
+  // the sea's water over the ground (rain water stands only in each building's own low spot, drawn at the building)
+  const wetB = sc.blds.filter((b) => !b.ctx && (b.steps ? b.steps.some((q) => (q.surge_ft ?? q.water_ft) > 0) : b.water > 0 && !b.rainWater));
   P3.needsWater = wetB.length > 0;
   if (!wetB.length) return;
   const [cx, cy] = sc.center, d = 0.006, k = Math.cos((cy * Math.PI) / 180);
@@ -291,7 +294,7 @@ async function loadWater(sc) {
 }
 function waterLevel(t) {
   if (!P3.wet || !P3.wet.length) return 0;
-  const lv = P3.wet.map((b) => { const w = bldAt(b, t).water; return w > 0 ? b.g + w : -1e9; }).filter((x) => x > -1e8).sort((a, b) => a - b);
+  const lv = P3.wet.map((b) => { const w = bldAt(b, t).surge; return w > 0 ? b.g + w : -1e9; }).filter((x) => x > -1e8).sort((a, b) => a - b);
   return lv.length >= Math.max(1, P3.wet.length * 0.1) ? lv[Math.floor(lv.length / 2)] : 0;
 }
 function close3dPlay() {
@@ -403,6 +406,8 @@ function card3dNow() {
     const rows = sc.picked.map((b) => { const v = bldAt(b, n.t); return `<div class="trow"><span>${sc.picked.length > 1 ? `Building ${b.n}` : "Damage so far"}</span><span class="tbar"><i style="width:${Math.max(2, Math.round(v.dmg * 100))}%;background:${chanceColor(v.dmg)}"></i></span><b>${pctOf(v.dmg)}</b></div>`; }).join("");
     const v0 = bldAt(sc.picked[0], n.t);
     tiles.push(tile("Gusts", `${v0.gust ?? 0} mph`));
+    if (v0.rain != null) tiles.push(tile("Rain so far", `${v0.rain} in`));
+    if (v0.water > (v0.surge || 0)) tiles.push(tile("Rain water", `${v0.water} ft`));
     el.innerHTML = `<div class="pts">${tiles.join("")}</div>${rows}`;
   } else {
     el.innerHTML = `<div class="pts">${tiles.join("")}</div>
