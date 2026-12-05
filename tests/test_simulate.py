@@ -264,6 +264,10 @@ def test_one_building_in_a_tornado(town):
     p = next(q for q in r["points"] if not q["hit"].get("outside"))
     st = simulate.building_story({**body, "building": {"square": 0, "lon": p["lon"], "lat": p["lat"]}})
     assert st["steps"][0]["damaged"] == 0 and st["steps"][-1]["damaged"] == pytest.approx(p["chance_damaged"], abs=0.02)
+    # drawn starting right on the building: hit, and its story still begins before any damage
+    on = {**body, "path": [{**path[0], "lon": p["lon"], "lat": p["lat"]}, {**path[1], "lon": p["lon"] + 0.03}]}
+    s = simulate.building_story({**on, "building": {"square": 0, "lon": p["lon"], "lat": p["lat"]}})["steps"]
+    assert s[0]["damaged"] == 0 and s[0]["gust_mph"] == 0 and s[-1]["damaged"] > 0.5
     with pytest.raises(ValueError):
         simulate.building_story({**body, "building": {"square": 0, "lon": -80.0, "lat": 29.0}})
 

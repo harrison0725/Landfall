@@ -1162,13 +1162,6 @@ def building_story(body: dict) -> dict:
             steps.append({"t": round(float(ser["hour"][i]), 2), "gust_mph": round(gi), "water_ft": depth, "miles": round(float(ser["miles"][i]), 1),
                           "lon": round(float(ser["lon"][i]), 4), "lat": round(float(ser["lat"][i]), 4), "r74_mi": round(float(ser["r74"][i]), 1), "eye_mi": round(float(ser["eye"][i]), 1),
                           "damaged": round(float(dmg), 3), "severe": round(float(min(bad, dmg)), 3), "water_inside": round(float(wet), 3)})
-        if steps and (steps[0]["gust_mph"] > 0 or steps[0]["damaged"] > 0):
-            # the storm reaches far beyond its eye, so where it starts out over land the building
-            # is already in its winds: begin with the calm before it, a moment earlier
-            lead = max(0.1, round(steps[-1]["t"] * 0.01, 2))
-            for q in steps:
-                q["t"] = round(q["t"] + lead, 2)
-            steps.insert(0, {**steps[0], "t": 0.0, "gust_mph": 0, "water_ft": 0.0, "damaged": 0.0, "severe": 0.0, "water_inside": 0.0})
         unit = "hours"
     elif kind == "tornado":
         lat0 = b["lat"]
@@ -1205,6 +1198,14 @@ def building_story(body: dict) -> dict:
         unit = "minutes"
     else:
         raise ValueError("moment by moment is for hurricanes and tornadoes; earthquakes and floods hit all at once")
+    if steps and (steps[0]["gust_mph"] > 0 or steps[0]["damaged"] > 0):
+        # the storm starts out already over the building (a hurricane's winds reach far beyond
+        # its eye; a tornado drawn starting on it): begin with the calm before it, a moment earlier
+        lead = max(0.1 if kind == "hurricane" else 0.02, round(steps[-1]["t"] * 0.01, 2))
+        for q in steps:
+            q["t"] = round(q["t"] + lead, 2)
+        steps.insert(0, {**steps[0], "t": 0.0, "gust_mph": 0, "damaged": 0.0, "severe": 0.0,
+                         **({"water_ft": 0.0, "water_inside": 0.0} if kind == "hurricane" else {})})
     return {"kind": kind, "unit": unit, "steps": steps, "lon": b["lon"], "lat": b["lat"]}
 
 
