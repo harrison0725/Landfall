@@ -241,12 +241,20 @@ def test_one_building_moment_by_moment_ends_where_the_run_does(town):
     for p in r["points"]:
         st = simulate.building_story({**body, "building": {"square": 0, "lon": p["lon"], "lat": p["lat"]}})
         s = st["steps"]
-        assert st["unit"] == "hours" and 10 < len(s) <= simulate.STORY_STEPS + 2
+        assert st["unit"] == "hours" and 10 < len(s) <= simulate.STORY_STEPS + 3
         assert [x["t"] for x in s] == sorted(x["t"] for x in s)
         assert all(a["damaged"] <= b["damaged"] for a, b in zip(s, s[1:]))  # damage done stays done
         assert max(x["gust_mph"] for x in s) == pytest.approx(p["hit"]["gust_mph"], abs=2)
         assert s[-1]["damaged"] == pytest.approx(p["chance_damaged"], abs=0.02)
         assert s[0]["damaged"] < s[-1]["damaged"]
+    # started right over the town (Cedar Key), the town isn't left in the calm eye, and its story
+    # still begins before any damage
+    near = [{"lon": -83.035, "lat": 29.135, "mph": 150}, {"lon": -83.0, "lat": 29.05, "mph": 140}]
+    b0 = {"kind": "hurricane", "path": near, "squares": _sq()}
+    p = simulate.run(b0)["points"][0]
+    assert p["hit"]["gust_mph"] > 120
+    s = simulate.building_story({**b0, "building": {"square": 0, "lon": p["lon"], "lat": p["lat"]}})["steps"]
+    assert s[0]["damaged"] == 0 and s[0]["gust_mph"] == 0 and s[-1]["damaged"] > 0.2
 
 
 def test_one_building_in_a_tornado(town):
@@ -256,5 +264,33 @@ def test_one_building_in_a_tornado(town):
     p = next(q for q in r["points"] if not q["hit"].get("outside"))
     st = simulate.building_story({**body, "building": {"square": 0, "lon": p["lon"], "lat": p["lat"]}})
     assert st["steps"][0]["damaged"] == 0 and st["steps"][-1]["damaged"] == pytest.approx(p["chance_damaged"], abs=0.02)
+    # drawn starting right on the building: hit, and its story still begins before any damage
+    on = {**body, "path": [{**path[0], "lon": p["lon"], "lat": p["lat"]}, {**path[1], "lon": p["lon"] + 0.03}]}
+    s = simulate.building_story({**on, "building": {"square": 0, "lon": p["lon"], "lat": p["lat"]}})["steps"]
+    assert s[0]["damaged"] == 0 and s[0]["gust_mph"] == 0 and s[-1]["damaged"] > 0.5
     with pytest.raises(ValueError):
         simulate.building_story({**body, "building": {"square": 0, "lon": -80.0, "lat": 29.0}})
+
+
+def test_one_building_before_after_and_built_differently(town, monkeypatch):
+    monkeypatch.setattr(simulate, "square_all", lambda rings: {"state": "FL", "buildings": [dict(r) for r in town], "site": {"surge_checked": True}})
+    path = [{"lon": -83.3, "lat": 28.7, "mph": 150}, {"lon": -83.035, "lat": 29.135, "mph": 140}, {"lon": -82.9, "lat": 29.5, "mph": 100}]
+    b = town[1]
+    one = simulate.one_building({"kind": "hurricane", "path": path, "at": {"lon": b["lon"] + 0.0002, "lat": b["lat"]}})
+    assert one["before"]["lon"] == b["lon"] and one["changed"] is None
+    after = one["after"]["point"]
+    assert 0 < after["chance_damaged"] <= 1 and one["after"]["story"]["steps"][-1]["damaged"] == pytest.approx(after["chance_damaged"], abs=0.02)
+    # the same building with shutters and a hip roof does better, and only it is tested
+    alt = simulate.one_building({"kind": "hurricane", "path": path, "at": {"lon": b["lon"], "lat": b["lat"]}, "what_if": ["hip", "shutters"]})
+    assert alt["changed"]["point"]["chance_damaged"] < alt["after"]["point"]["chance_damaged"]
+    assert alt["after"]["point"]["chance_damaged"] == pytest.approx(after["chance_damaged"])
+    with pytest.raises(LookupError):
+        simulate.one_building({"kind": "hurricane", "path": path, "at": {"lon": b["lon"] + 0.01, "lat": b["lat"] + 0.01}})
+
+
+def test_storm_started_over_a_building_still_hits_it():
+    # a 150 mph hurricane drawn starting right over a town: the town isn't left in the calm eye
+    path = [{"lon": -82.3427, "lat": 29.648, "mph": 150}, {"lon": -82.33, "lat": 29.55, "mph": 130}]
+    gust = simulate.hurricane_field(path, 13.6, "average", np.array([-82.3427]), np.array([29.648]))[0]
+    assert gust[0] > 120
+

@@ -158,7 +158,7 @@ def _versioned_page() -> str:
     """index.html with ?v=<file stamp> on app.js and style.css, so a browser
     that saved an older copy of either loads the new one after a deploy."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    for name in ("app.js", "sim.js", "sim3d.js", "helene.js", "timeline.js", "style.css", "timeline.css"):
+    for name in ("app.js", "sim.js", "sim3d.js", "sim3dplay.js", "helene.js", "timeline.js", "style.css", "timeline.css"):
         f = STATIC / name
         if f.exists():
             page = page.replace(f'"/static/{name}"', f'"/static/{name}?v={int(f.stat().st_mtime)}-{f.stat().st_size}"')
@@ -910,6 +910,41 @@ def sim_building(body: dict) -> dict:
 
     try:
         return simulate.building_story(body)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except Exception as e:  # noqa: BLE001
+        raise _sim_error(e) from e
+
+
+@app.get("/api/sim/points")
+def sim_points(w: float, s: float, e: float, n: float) -> dict:
+    """Buildings on record in a box on screen, to tap one."""
+    from . import simulate
+
+    try:
+        return {"points": simulate.points_in(w, s, e, n)}
+    except ValueError as ex:
+        raise HTTPException(400, str(ex)) from ex
+    except Exception as ex:  # noqa: BLE001
+        raise _sim_error(ex) from ex
+
+
+@app.post("/api/sim/one")
+def sim_one(body: dict) -> dict:
+    """One building, picked by a tap: before, after, moment by moment, and built differently."""
+    from . import simulate
+
+    try:
+        d = simulate.one_building(body)
+        # one line per test, so a surprising number can be traced to the storm that made it
+        pt, path = d["after"]["point"], body.get("path") or []
+        logging.getLogger("uvicorn.error").info("sim one: %s at %s,%s strengths %s -> gust %s mph, water %s ft, chance %.3f",
+                 d["kind"], d["before"].get("lon"), d["before"].get("lat"),
+                 [p.get("mph") or p.get("width_yd") for p in path][:8],
+                 (pt.get("hit") or {}).get("gust_mph"), (pt.get("hit") or {}).get("water_ft"), pt["chance_damaged"])
+        return d
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from e
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     except Exception as e:  # noqa: BLE001
