@@ -580,21 +580,22 @@ def _as_tested(req: dict, g: dict, keep: list[dict]) -> list[dict]:
 
 
 def _rain_site(rings: list, rows: list[dict], rain_max: float):
-    """For one square: its 10-year design rain (NOAA Atlas 14) and its ground (USGS lidar), or
+    """For one square: the rain its drains carry (NOAA Atlas 14 5-year day), its ground (USGS
+    lidar) and its soils (USDA SSURGO), or
     None when the rain can't be more than its drains carry, or the data can't be had."""
-    if rain_max < 3.0:  # no place on the Gulf or Atlantic coast has a 10-year day's rain under 4 in
+    if rain_max < 3.0:  # no place on the Gulf or Atlantic coast has a 5-year day's rain under 3.5 in
         return None
     xs = [x for r in rings for x, _ in r]
     ys = [y for r in rings for _, y in r]
-    p10 = rain.design_rain(float(np.mean(xs)), float(np.mean(ys)))
-    if p10 is None or rain_max <= p10 * 0.6:
+    drain = rain.design_rain(float(np.mean(xs)), float(np.mean(ys)))
+    if drain is None or rain_max <= drain * 0.6:
         return None
     try:
         ground = rain.Ground(terrain(rings))
     except Exception:  # noqa: BLE001
         log.warning("rain flooding: no ground heights for a square", exc_info=True)
         return {"no_ground": True}
-    return {"p10": p10, "ground": ground}
+    return {"drain": drain, "ground": ground, "soils": rain.soil_groups(rings)}
 
 
 def rain_water(req: dict, rows: list[dict], square_of: list[int], rain_in: np.ndarray) -> np.ndarray:
@@ -610,8 +611,8 @@ def rain_water(req: dict, rows: list[dict], square_of: list[int], rain_in: np.nd
         site = sites.get(square_of[i])
         if not site or site.get("no_ground"):
             continue
-        cn = rain.curve_number(b)
-        excess = rain.runoff_in(float(rain_in[i]), cn) - rain.runoff_in(site["p10"], cn)
+        cn = rain.curve_numbers(b, site.get("soils"))
+        excess = rain.runoff_mix(float(rain_in[i]), cn) - rain.runoff_mix(site["drain"], cn)
         if excess > 0:
             b["_rain"] = (site, cn)
             out[i] = rain.standing_ft(site["ground"].fill_curve(b["lon"], b["lat"]), excess)
@@ -696,8 +697,8 @@ def run(body: dict) -> dict:
                      f"{req['size']} for its strength. Gusts at the buildings are lower than the top wind: they're on land and usually off to the side of the eye.")
         wet_n = int(sum(1 for h_ in hits if h_.get("water_from") == "rain"))
         lo_r, hi_r = float(rain_in.min()), float(rain_in.max())
-        notes.append(f"Rain: about {lo_r:.0f} to {hi_r:.0f} inches at these buildings ({ {'typical': 'typical for a storm this strong and fast', 'wet': 'very wet, like Ian at Orlando', 'record': 'record rain, like Milton at St. Petersburg'}[req['rain']] }; "
-                     "the National Hurricane Center's R-CLIPER rain model). Rain beyond what the storm drains carry (the 10-year day's rain at the place, NOAA Atlas 14) "
+        notes.append(f"Rain: about {lo_r:.0f} to {hi_r:.0f} inches at these buildings ({ {'typical': 'typical for a storm this strong and fast', 'wet': 'very wet, like the wettest quarter of storms', 'record': 'record rain, like the wettest storm in twenty'}[req['rain']] }; "
+                     "the National Hurricane Center's R-CLIPER rain model). Rain beyond what the storm drains carry (the 5-year day's rain at the place, NOAA Atlas 14, Florida DOT's storm drain standard), on the soil there (USDA soil survey), "
                      "runs into the lowest ground within a quarter mile, on USGS ground heights"
                      + (f": {wet_n} building{'s' if wet_n != 1 else ''} stand in rain water deeper than any surge." if wet_n else ": none of these buildings is in a low spot that fills.")
                      + (f" The USGS ground-height service didn't answer for {req['_rain_unknown']} square{'s' if req['_rain_unknown'] != 1 else ''}, so rain water isn't counted there; run it again in a minute." if req.get("_rain_unknown") else ""))
@@ -1208,8 +1209,8 @@ def building_story(body: dict) -> dict:
         if site and site.get("no_ground"):
             site = None
         curve = site["ground"].fill_curve(b["lon"], b["lat"]) if site else None
-        cn = rain.curve_number(b)
-        q10 = rain.runoff_in(site["p10"], cn) if site else 0.0
+        cn = rain.curve_numbers(b, site.get("soils")) if site else []
+        q_drain = rain.runoff_mix(site["drain"], cn) if site else 0.0
         for i in range(len(gust_all)):
             gi = float(gust_all[i])
             h = climate.surge_level(float(push_all[i]), lv)
@@ -1218,7 +1219,7 @@ def building_story(body: dict) -> dict:
             surge = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
             depth = surge
             if curve is not None and i in keep:
-                depth = max(depth, rain.standing_ft(curve, rain.runoff_in(float(rain_all[i]), cn) - q10))
+                depth = max(depth, rain.standing_ft(curve, rain.runoff_mix(float(rain_all[i]), cn) - q_drain))
             top_g, top_d = max(top_g, gi), max(top_d, depth)
             if i not in keep:
                 continue

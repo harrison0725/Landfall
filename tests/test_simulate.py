@@ -25,6 +25,7 @@ def town(monkeypatch):
                                                                                       "site": {"surge_checked": True}})
     simulate._CACHE.clear()
     monkeypatch.setattr(simulate.rain, "atlas14", lambda lon, lat: None)  # no rain flooding unless a test sets it up
+    monkeypatch.setattr(simulate.rain, "soil_groups", lambda rings: None)
     return rows
 
 
@@ -302,7 +303,7 @@ def test_rain_flooding_fills_the_low_spots(town, monkeypatch):
     # middle house sits in a dip 6 ft below the others: the rain the drains can't carry stands there
     from landfall import rain
 
-    monkeypatch.setattr(rain, "atlas14", lambda lon, lat: {"24-hr": {10: 7.0}})
+    monkeypatch.setattr(rain, "atlas14", lambda lon, lat: {"24-hr": {5: 7.0}})
 
     def ground(rings):
         w, s_, e, n = -83.06, 29.12, -83.02, 29.15
