@@ -124,6 +124,25 @@ Added Dec 4 (ideas from a "time machine" map of a Dutch island):
 | Helene replay: track | NHC best track AL092024 (HURDAT2), landfall 03:10 UTC Sep 27 at 140 mph | already in `hurricane_tracks.json` |
 | Helene replay: buildings | 771 buildings rated after the storm (DesignSafe PRJ-6245, overall damage 0-6; damaged = 2+, badly = 4+), ground and first-floor heights | the survey gives the end state only; the replay shows damage when the gauge tops the building's floor (or at the strongest gust if never), which is our assumption. Ground below the highest normal tide (1.46 ft) counts as wet only above that tide |
 
+## 7. Disaster timeline for a country
+
+Pick a country: which disasters hit it, what they cost each year, and how long the lights took to
+come back. Code: `landfall/timeline.py`, panel `app/timeline.js`, data built by
+`scripts/build_timeline.py` and `scripts/build_recovery.py` into `landfall/history/timeline/`.
+Check: `eval/timeline_check.md`.
+
+| What | Number | Source / reason |
+|---|---|---|
+| Which disasters | every GDACS orange or red alert since 2000 (cyclones, earthquakes, floods, volcanoes, droughts, wildfires), newer alerts fetched live | GDACS (UN OCHA / EU JRC) `geteventlist` API. Green alerts and small local events are left out. 20 alerts list no country; those get the countries under their hardest-hit zone |
+| US disasters and cost per event | 403 events 1980-2024, CPI-adjusted cost, deaths | NOAA NCEI billion-dollar disasters (`events-US-1980-2024.csv`). NOAA stopped the list in May 2025; Climate Central carries it on, 2025+ not included |
+| Losses per year | damages (constant 2025 US$) and deaths by type, per country | EM-DAT (CRED / UCLouvain, 2026) via Our World in Data indicators. EM-DAT's event table needs an account, so losses are by year. Many events have no loss figure |
+| Recovery | days from the darkest night until 80% of the outage is gone (dark share under normal + 20% of the outage, and under normal + 35% at the next look) | NASA Black Marble VNP46A2 (gap-filled, BRDF/moonlight-corrected), read from NASA GIBS WMS. No login needed |
+| A lit place | 500 m pixel at least 3 nW/cm2/sr in the median of 8 nights 7-40 days before | our cut; GIBS colors stop at 38.2 nW, so bright city cores are capped (they still count as dark when they fall under half) |
+| Gone dark | under half its before light | our cut; adding up all light instead hid outages, because other places brighten (rescue lights, generators) |
+| Hardest-hit area | GDACS red wind zone (cyclones), USGS shaking intensity VIII+ (or VII+, VI+) from GDACS (earthquakes), else 40 km around the GDACS point; only the chosen country's land (Natural Earth 1:50m) | GDACS `getgeometry` |
+| Rough | fewer than 250 lit places | a few clouds or lamps swing the share; shown faded and labeled |
+| Looks after the worst night | 3, 7, 10, 14, 21, 28, 35, 42, 56, 70, 90, 120, 150, 180, 240, 300, 365, 450, 540, 730 days, each the median of 3 nights | single nights right after a storm can be filled in with an older clear night (gap filling) and look normal, so only three-night looks can confirm "back" |
+
 ## Fixed in this check
 
 1. **Buildings with no year built were treated as old.** The survey calibration and the water damage

@@ -158,7 +158,7 @@ def _versioned_page() -> str:
     """index.html with ?v=<file stamp> on app.js and style.css, so a browser
     that saved an older copy of either loads the new one after a deploy."""
     page = (STATIC / "index.html").read_text(encoding="utf-8")
-    for name in ("app.js", "sim.js", "sim3d.js", "sim3dplay.js", "helene.js", "style.css"):
+    for name in ("app.js", "sim.js", "sim3d.js", "sim3dplay.js", "helene.js", "timeline.js", "style.css", "timeline.css"):
         f = STATIC / name
         if f.exists():
             page = page.replace(f'"/static/{name}"', f'"/static/{name}?v={int(f.stat().st_mtime)}-{f.stat().st_size}"')
@@ -964,6 +964,36 @@ def sim_run(body: dict) -> dict:
         return simulate.run(body)
     except Exception as e:  # noqa: BLE001
         raise _sim_error(e) from e
+
+
+@app.get("/api/timeline/countries")
+def timeline_countries() -> dict:
+    from . import timeline
+
+    return {"countries": timeline.countries()}
+
+
+@app.get("/api/timeline/{iso3}")
+def timeline_country(iso3: str) -> dict:
+    from . import timeline
+
+    try:
+        return timeline.country(iso3)
+    except KeyError:
+        raise HTTPException(404, "No disaster records for that country.") from None
+
+
+@app.get("/api/timeline/{iso3}/recovery/{event_id}")
+def timeline_recovery(iso3: str, event_id: str) -> dict:
+    from . import timeline
+
+    try:
+        return timeline.recovery(event_id, iso3)
+    except KeyError:
+        raise HTTPException(404, "That disaster isn't on this country's timeline.") from None
+    except Exception as e:  # noqa: BLE001
+        log.exception("night-lights measurement failed")
+        raise HTTPException(503, "Couldn't reach NASA's night-lights pictures just now. Try again in a minute.") from e
 
 
 @app.post("/api/uploads")
