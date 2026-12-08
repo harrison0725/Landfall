@@ -52,7 +52,7 @@ function tlDays(d) {
   return y < 1.25 ? "about a year" : `about ${+(y.toFixed(1))} years`;
 }
 
-const tl = { open: false, iso3: null, data: null, tab: "hit", sel: null, money: true, recSel: null, measuring: new Set(), countries: null };
+const tl = { open: false, iso3: null, data: null, tab: "compare", picks: [], q: "", series: {}, allYears: false, sel: null, money: true, recSel: null, measuring: new Set(), countries: null };
 
 const tlPanel = document.createElement("section");
 tlPanel.className = "tlpanel";
@@ -105,6 +105,7 @@ async function tlLoad(iso3) {
     tl.sel = (big[big.length - 1] || d.events[d.events.length - 1] || {}).id || null;
     const rec = d.events.filter((e) => e.recovery && e.recovery.status !== "too_dark");
     tl.recSel = (rec[rec.length - 1] || {}).id || null;
+    tl.picks = tlDefaultPicks(d); tl.q = "";
   } catch (e) {
     tl.error = e.message;
   }
@@ -136,10 +137,10 @@ function tlRender() {
   else body = `
     <p class="tl-lead">${tlLead(d)}</p>
     <div class="tltabs" role="tablist">
-      ${[["hit", "What hit"], ["cost", "What it cost"], ["recover", "How long to recover"]].map(([k, n]) =>
+      ${[["compare", "Compare disasters"], ["hit", "What hit"], ["cost", "What it cost"], ["recover", "How long to recover"]].map(([k, n]) =>
         `<button type="button" role="tab" data-tab="${k}" aria-selected="${tl.tab === k}" class="${tl.tab === k ? "on" : ""}">${n}</button>`).join("")}
     </div>
-    <div class="tlbody">${tl.tab === "hit" ? tlHit(d) : tl.tab === "cost" ? tlCost(d) : tlRecover(d)}</div>`;
+    <div class="tlbody">${tl.tab === "compare" ? tlCompare(d) : tl.tab === "hit" ? tlHit(d) : tl.tab === "cost" ? tlCost(d) : tlRecover(d)}</div>`;
   tlPanel.innerHTML = `
     <div class="tlhead">
       <b>Disasters over time in</b>
@@ -213,6 +214,7 @@ function tlEventCard(e, d) {
   if (e.detail) rows.push(e.detail);
   if (e.cost) rows.push(`Cost about ${tlMoney(e.cost)} (in 2024 dollars, NOAA)`);
   if (e.deaths != null) rows.push(`${e.deaths.toLocaleString()} ${e.deaths === 1 ? "death" : "deaths"} (NOAA)`);
+  if (e.where && e.where !== d.iso3) rows.push(`Hit ${((tl.countries || []).find((c) => c.iso3 === e.where) || { name: e.where }).name}`);
   if (e.shared) rows.push("Also hit other countries");
   let rec = "";
   if (e.recovery) rec = `<p class="tlrec">${tlRecSentence(e.recovery)}${tlShown(e.recovery) ? ` <button type="button" class="linkish" data-gorec="${e.id}">See the nights</button>` : ""}</p>`;
@@ -349,7 +351,7 @@ async function tlCurve(e) {
   if (!box) return;
   let r;
   try {
-    const res = await fetch(`/api/timeline/${tl.iso3}/recovery/${e.id}`);
+    const res = await fetch(`/api/timeline/${e.where || tl.iso3}/recovery/${e.id}`);
     if (!res.ok) throw new Error((await res.json()).detail);
     r = await res.json();
   } catch (err) { box.innerHTML = `<p class="tl-err">${esc(err.message || "Couldn't load the nights.")}</p>`; return; }
@@ -384,7 +386,8 @@ async function tlMeasure(id) {
   tlRender();
   const iso3 = tl.iso3;
   try {
-    const res = await fetch(`/api/timeline/${iso3}/recovery/${id}`);
+    const ev0 = tl.data && tl.data.events.find((x) => x.id === id);
+    const res = await fetch(`/api/timeline/${(ev0 && ev0.where) || iso3}/recovery/${id}`);
     const r = await res.json();
     if (!res.ok) throw new Error(r.detail || "Couldn't measure this one.");
     const e = tl.data && tl.iso3 === iso3 && tl.data.events.find((x) => x.id === id);
@@ -422,8 +425,216 @@ function tlWire(d) {
   });
   tlPanel.querySelectorAll("[data-measure]").forEach((b) => (b.onclick = () => tlMeasure(b.dataset.measure)));
   tlPanel.querySelectorAll("[data-gorec]").forEach((b) => (b.onclick = () => { tl.recSel = b.dataset.gorec; tl.tab = "recover"; tlRender(); }));
+  if (tl.tab === "compare") tlWireCompare(d);
   if (tl.tab === "recover" && tl.recSel) {
     const e = d.events.find((x) => x.id === tl.recSel);
     if (e) tlCurve(e);
   }
+}
+
+// ---------------------------------------------------------------- compare disasters
+// One chart: when each disaster hit (across), how long the lights took to come back (up),
+// and what it cost (dot size). Pick several to color, label and compare night by night.
+const CMP_COLORS = [["#257de0", "#338ced"], ["#f47230", "#e76624"], ["#00b894", "#00a888"], ["#6a4ce2", "#9887ef"], ["#ee7fac", "#e24d8b"], ["#008a17", "#0aac23"]];
+const CMP_MAX = CMP_COLORS.length;
+const cmpColor = (i) => CMP_COLORS[i % CMP_MAX][tlDark() ? 1 : 0];
+// biggest first: cost where known, then alert level, then how many lit places went dark
+const tlBig = (e) => (e.cost || 0) * 1e3 + (e.alert === "red" ? 2 : e.alert === "orange" ? 1 : 0) + (e.recovery && tlShown(e.recovery) ? 0.5 + (e.recovery.worst || 0) : 0);
+
+function tlDefaultPicks(d) {
+  const shown = d.events.filter((e) => e.recovery && tlShown(e.recovery) && !e.recovery.rough);
+  const pool = shown.length ? shown : d.events;
+  return pool.slice().sort((a, b) => tlBig(b) - tlBig(a) || b.from.localeCompare(a.from)).slice(0, 4).map((e) => e.id);
+}
+
+// where a disaster sits on the up-down scale: days until the lights came back, or a band
+function cmpY(e) {
+  const r = e.recovery;
+  if (!r || !tlShown(r)) return null;
+  if (r.status === "barely") return 0;
+  if (r.status === "back") return r.days_back;
+  return r.final ? 1100 : Math.max(1, r.watched_days); // still below normal: the top row when final
+}
+
+function tlCompare(d) {
+  const ev = d.events;
+  if (!ev.length) return `<p class="hint">Nothing to compare.</p>`;
+  const picks = tl.picks.map((id) => ev.find((e) => e.id === id)).filter(Boolean);
+  const usa = d.iso3 === "USA";
+  const anyCost = ev.some((e) => e.cost);
+  // the picker
+  const q = tl.q.trim().toLowerCase();
+  const list = ev.filter((e) => !q || `${e.name} ${e.from.slice(0, 4)} ${tlMonth(e.from)}`.toLowerCase().includes(q))
+    .sort((a, b) => tlBig(b) - tlBig(a) || b.from.localeCompare(a.from)).slice(0, q ? 40 : 14);
+  const chips = picks.map((e, i) => `<span class="cmpchip"><i style="background:${cmpColor(i)}"></i>${esc(e.name)} · ${e.from.slice(0, 4)}<button type="button" data-unpick="${e.id}" aria-label="Remove ${esc(e.name)}">×</button></span>`).join("");
+  const rows = list.map((e) => {
+    const on = tl.picks.includes(e.id);
+    const full = !on && tl.picks.length >= CMP_MAX;
+    const facts = [e.cost ? tlMoneyShort(e.cost) : "", e.recovery && tlShown(e.recovery) ? tlRecShort(e.recovery) : e.alert === "red" ? "red alert" : ""].filter(Boolean).join(" · ");
+    return `<label class="cmprow${full ? " full" : ""}"><input type="checkbox" data-pick="${e.id}"${on ? " checked" : ""}${full ? " disabled" : ""}><span class="sw" style="background:${tlKindColor(e.kind)}"></span><span>${esc(e.name)} <span class="muted">${tlMonth(e.from)}</span></span><span class="muted cmpfacts">${esc(facts)}</span></label>`;
+  }).join("");
+  const picker = `<div class="cmppick">
+    <div class="cmpchips">${chips || `<span class="muted">No disasters picked yet.</span>`}</div>
+    <input type="search" id="cmp-q" placeholder="Find a disaster, like ${esc((ev.slice().sort((a, b) => tlBig(b) - tlBig(a))[0] || {}).name || "a hurricane")} or ${ev[ev.length - 1].from.slice(0, 4)}" value="${esc(tl.q)}" autocomplete="off" aria-label="Find a disaster">
+    <div class="cmplist">${rows || `<p class="hint">No disaster matches.</p>`}</div>
+    <p class="hint">${q ? "" : "Biggest first. "}Tick up to ${CMP_MAX} to compare.${tl.picks.length >= CMP_MAX ? " Untick one to pick another." : ""}</p></div>`;
+  return `<p>Each dot is one disaster: <b>across</b> is when it hit, <b>up</b> is how long the lights took to come back${anyCost ? ", and <b>bigger</b> dots cost more" : ""}. The ones you pick are colored and named.</p>
+    ${picker}
+    <div class="tlseg" role="group" aria-label="Which years">
+      <button type="button" data-years="0" class="${tl.allYears ? "" : "on"}">Since 2012 (lights measured)</button>
+      <button type="button" data-years="1" class="${tl.allYears ? "on" : ""}">All years</button></div>
+    <div class="tlchart" id="cmp-chart">${tlCompareChart(d, picks)}</div>
+    ${picks.length ? `<div class="tlchart" id="cmp-nights"><p class="hint">Loading the nights…</p></div>` : ""}
+    ${picks.length ? tlCompareTable(d, picks) : ""}
+    <p class="tlsrc">${anyCost ? "Cost per disaster: NOAA's billion-dollar list (US, 1980-2024, in 2024 dollars). " : ""}${usa ? "" : "Cost per disaster isn't published openly outside the US (EM-DAT needs an account), so dot size here shows the alert level; the What it cost tab has yearly totals. "}Recovery: NASA night lights, since 2012. Disasters before 2012, or of kinds the lights can't show, sit in the bottom row.</p>`;
+}
+
+function tlRecShort(r) {
+  if (r.status === "back") return `lights back in ${tlDays(r.days_back).replace("about ", "")}`;
+  if (r.status === "barely") return "lights barely went out";
+  return r.final ? "lights still below normal" : "lights still coming back";
+}
+
+function tlCompareChart(d, picks) {
+  let ev = d.events;
+  const W = tlW(), narrow = W < 600;
+  const left = narrow ? 58 : 84, right = 14, top = 16, ph = narrow ? 230 : 280, band = 34, H = top + ph + 12 + band + 22;
+  const years = ev.map((e) => tlYearFrac(e.from));
+  const y0 = tl.allYears ? Math.floor(Math.min(...years)) : 2012, y1 = new Date().getFullYear() + 1;
+  ev = ev.filter((e) => tl.allYears || e.from >= "2012");
+  const x = (yf) => left + ((yf - y0) / (y1 - y0)) * (W - left - right);
+  const yd = (days) => top + ph - Math.sqrt(Math.min(days, 1100) / 1100) * ph;
+  const maxCost = Math.max(1, ...ev.map((e) => e.cost || 0));
+  const rad = (e) => (e.cost ? 3.5 + Math.sqrt(e.cost / maxCost) * (narrow ? 14 : 20) : e.alert === "red" ? 5 : 3.5);
+  let g = "";
+  // up-down scale
+  [[0, "right away"], [7, "1 week"], [30, "1 month"], [91, "3 months"], [182, "6 months"], [365, "1 year"], [730, "2 years"]]
+    .filter(([dd]) => !narrow || [0, 30, 182, 730].includes(dd))
+    .forEach(([dd, lab]) => { g += `<line class="grid" x1="${left}" x2="${W - right}" y1="${yd(dd)}" y2="${yd(dd)}"/><text class="axis" x="${left - 6}" y="${yd(dd) + 4}" text-anchor="end">${lab}</text>`; });
+  g += `<text class="axis" x="${left - 6}" y="${yd(1100) + 4}" text-anchor="end">${narrow ? "not back" : "not back yet"}</text>`;
+  const by = top + ph + 12 + band / 2;
+  g += `<rect class="cmpband" x="${left}" y="${top + ph + 12}" width="${W - left - right}" height="${band}" rx="4"/><text class="axis" x="${left - 6}" y="${by + 4}" text-anchor="end">${narrow ? "no lights" : "not measured"}</text>`;
+  if (tl.allYears && d.events.some((e) => e.from < "2012-03")) {
+    g += `<line class="grid" x1="${x(2012.17)}" x2="${x(2012.17)}" y1="${top}" y2="${top + ph}" stroke-dasharray="3 3"/>`;
+    if (!narrow) g += `<text class="axis" x="${x(2012.17) + 4}" y="${top + 10}">lights measured from 2012 →</text>`;
+  }
+  const step = (y1 - y0) > 30 || narrow ? 10 : 5;
+  for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) g += `<text class="axis" x="${x(y)}" y="${H - 6}" text-anchor="middle">${y}</text>`;
+  // every disaster, faint; picked ones on top, colored
+  const place = (e) => {
+    const v = cmpY(e);
+    return { cx: x(tlYearFrac(e.from)), cy: v == null ? by : yd(v), r: rad(e) };
+  };
+  const rest = ev.filter((e) => !tl.picks.includes(e.id)).map((e) => ({ e, ...place(e) })).sort((a, b) => b.r - a.r);
+  g += rest.map(({ e, cx, cy, r }) => `<circle class="cmpdot" data-id="${e.id}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${Math.min(r, cy === by ? band / 2 - 2 : r).toFixed(1)}"/>`).join("");
+  const labels = [];
+  picks.forEach((e, i) => {
+    const { cx, cy, r } = place(e);
+    const rr = cy === by ? Math.min(r, band / 2 - 2) : r;
+    g += `<circle class="cmppick-dot" data-id="${e.id}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rr.toFixed(1)}" fill="${cmpColor(i)}"/>`;
+    labels.push({ cx, cy, rr, text: `${e.name.replace(/^(Hurricane|Typhoon|Cyclone|Tropical Storm) /, "")} ${e.from.slice(0, 4)}`, i });
+  });
+  // labels: right of the dot, nudged so they don't sit on each other
+  labels.sort((a, b) => b.cy - a.cy);
+  const used = [];
+  labels.forEach((l) => {
+    let ly = l.cy - l.rr - 6;
+    if (ly < top + 8) ly = l.cy + l.rr + 14;
+    const anchor = l.cx > W - 140 ? "end" : l.cx < left + 60 ? "start" : "middle";
+    const tw = l.text.length * 7 + 6;  // rough width of 12px text
+    const x0 = anchor === "end" ? l.cx - tw : anchor === "start" ? l.cx : l.cx - tw / 2;
+    const hits = (y) => used.some((u) => Math.abs(u.y - y) < 14 && x0 < u.x1 && x0 + tw > u.x0);
+    let tries = 0;
+    while (hits(ly) && tries++ < 8) ly -= 14;
+    if (ly < top + 8) { ly = l.cy + l.rr + 14; tries = 0; while (hits(ly) && tries++ < 8) ly += 14; }
+    used.push({ x0, x1: x0 + tw, y: ly });
+    g += `<text class="cmplabel" x="${l.cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}">${esc(l.text)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Disasters by when they hit, how long recovery took, and cost">${g}</svg>`;
+}
+
+function tlCompareTable(d, picks) {
+  const usa = d.iso3 === "USA";
+  const yearLoss = (e) => {
+    const y = d.years.find((r) => r.year === +e.from.slice(0, 4));
+    const t = (TL_KINDS.find((k) => k[0] === e.kind) || [0, 0, "storm"])[2];
+    const v = y && y.damages[t];
+    return v ? `${tlMoneyShort(v)} <span class="muted">(${(TL_TYPES.find((x) => x[0] === t) || [0, ""])[1].toLowerCase()}, ${e.from.slice(0, 4)})</span>` : "–";
+  };
+  const rows = picks.map((e, i) => {
+    const r = e.recovery;
+    const rec = tl.measuring.has(e.id) ? `<span class="muted">measuring…</span>`
+      : r && tlShown(r) ? `${tlRecShort(r).replace("lights ", "")}${r.rough ? ' <span class="muted">(rough)</span>' : ""}`
+      : r ? `<span class="muted">${esc(r.why || "can't measure")}</span>`
+      : `<span class="muted">${e.from < "2012-03" ? "before 2012" : "can't measure this kind"}</span>`;
+    return `<tr><td><i class="cmpsw" style="background:${cmpColor(i)}"></i>${esc(e.name)}</td><td>${tlMonth(e.from)}</td>${usa ? `<td>${e.cost ? tlMoney(e.cost) : "–"}</td><td>${e.deaths != null ? e.deaths.toLocaleString() : "–"}</td>` : `<td>${e.alert ? e.alert + " alert" : "–"}</td>`}<td>${yearLoss(e)}</td><td>${rec}</td></tr>`;
+  }).join("");
+  return `<div class="cmptable"><table><thead><tr><th>Disaster</th><th>When</th>${usa ? "<th>Cost</th><th>Deaths</th>" : "<th>Warning</th>"}<th>All losses that year</th><th>Lights</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+// the picked disasters' nights, side by side: share of lit places dark after the worst night
+async function tlCompareNights(d) {
+  const box = $("cmp-nights");
+  if (!box) return;
+  const picks = tl.picks.map((id) => d.events.find((e) => e.id === id)).filter(Boolean);
+  const want = picks.filter((e) => e.recovery && tlShown(e.recovery));
+  await Promise.all(want.filter((e) => !tl.series[`${tl.iso3}/${e.id}`]).map(async (e) => {
+    try {
+      const r = await (await fetch(`/api/timeline/${e.where || tl.iso3}/recovery/${e.id}`)).json();
+      tl.series[`${tl.iso3}/${e.id}`] = r;
+    } catch { /* leave it out */ }
+  }));
+  if ($("cmp-nights") !== box) return;
+  const lines = picks.map((e, i) => ({ e, i, r: tl.series[`${tl.iso3}/${e.id}`] })).filter((l) => l.r && (l.r.series || []).length);
+  if (!lines.length) { box.innerHTML = `<p class="hint">None of the picked disasters has night-lights to show${picks.some((e) => e.from < "2012-03") ? " (the satellite started in 2012)" : ""}.</p>`; return; }
+  const W = tlW(), H = 220, left = 44, right = 10, top = 12, bottom = 26, ph = H - top - bottom;
+  const all = lines.flatMap((l) => l.r.series.filter((p) => p.day >= -7));
+  const dmax = Math.max(30, ...all.map((p) => p.day));
+  const tx = (dd) => Math.sign(dd) * Math.sqrt(Math.abs(dd));
+  const x = (dd) => left + ((tx(dd) - tx(-7)) / (tx(dmax) - tx(-7))) * (W - left - right);
+  const ymax = Math.min(1, tlNice(Math.max(0.05, ...all.map((p) => p.dark)) * 1.05));
+  const y = (v) => top + ph - (v / ymax) * ph;
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = (ymax / 4) * k; g += `<line class="grid" x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${left - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`; }
+  [[-7, "week before"], [0, "worst night"], [7, "1 week"], [30, "1 month"], [91, "3 months"], [182, "6 months"], [365, "1 year"], [730, "2 years"]]
+    .filter(([dd]) => dd <= dmax && (W >= 600 || [0, 30, 182, 730].includes(dd)))
+    .forEach(([dd, lab]) => { g += `<text class="axis" x="${x(dd)}" y="${H - 6}" text-anchor="middle">${lab}</text>`; });
+  lines.forEach(({ e, i, r }) => {
+    const pts = r.series.filter((p) => p.day >= -7);
+    const col = cmpColor(tl.picks.indexOf(e.id));
+    g += `<polyline fill="none" stroke="${col}" stroke-width="2" points="${pts.map((p) => `${x(p.day).toFixed(1)},${y(p.dark).toFixed(1)}`).join(" ")}"/>`;
+    g += pts.map((p) => `<circle class="pt" cx="${x(p.day).toFixed(1)}" cy="${y(p.dark).toFixed(1)}" r="3.5" fill="${col}" data-tip="${esc(e.name)}, ${tlDate(p.date)}: ${Math.round(p.dark * 100)}% of lit places dark"/>`).join("");
+  });
+  box.innerHTML = `<p class="hint"><b>Night by night.</b> Share of lit places that went dark in each disaster's hardest-hit area, lined up on its worst night. A line that drops back to the bottom faster means a faster recovery.</p><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Night-by-night lights for the picked disasters">${g}</svg>
+    <div class="tllegend">${lines.map(({ e }) => `<span><i style="background:${cmpColor(tl.picks.indexOf(e.id))}"></i>${esc(e.name)} ${e.from.slice(0, 4)}</span>`).join("")}</div>`;
+  box.querySelectorAll(".pt").forEach((c) => { c.onmousemove = (ev) => tipAt(ev, esc(c.dataset.tip)); c.onmouseleave = tipOff; });
+}
+
+function tlWireCompare(d) {
+  const qi = $("cmp-q");
+  if (qi) qi.oninput = () => {
+    tl.q = qi.value;
+    const pos = qi.selectionStart;
+    tlRender();
+    const n = $("cmp-q"); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+  };
+  const toggle = (id) => {
+    if (tl.picks.includes(id)) tl.picks = tl.picks.filter((x) => x !== id);
+    else if (tl.picks.length < CMP_MAX) {
+      tl.picks = [...tl.picks, id];
+      const e = d.events.find((x) => x.id === id);
+      if (e && e.measurable && !e.recovery) tlMeasure(id); // fills in the dot and the nights when done
+    }
+    tlRender();
+  };
+  tlPanel.querySelectorAll("[data-pick]").forEach((b) => (b.onchange = () => toggle(b.dataset.pick)));
+  tlPanel.querySelectorAll("[data-years]").forEach((b) => (b.onclick = () => { tl.allYears = b.dataset.years === "1"; tlRender(); }));
+  tlPanel.querySelectorAll("[data-unpick]").forEach((b) => (b.onclick = () => toggle(b.dataset.unpick)));
+  tlPanel.querySelectorAll(".cmpdot, .cmppick-dot").forEach((c) => {
+    const e = d.events.find((x) => x.id === c.dataset.id);
+    c.onmousemove = (ev) => tipAt(ev, `<b>${esc(e.name)}</b><br>${tlDate(e.from)}${e.cost ? `<br>Cost ${tlMoney(e.cost)}` : ""}<br>${e.recovery && tlShown(e.recovery) ? esc(tlRecShort(e.recovery)) : "recovery not measured"}<br><span class="muted">${tl.picks.includes(e.id) ? "Tap to remove" : "Tap to compare"}</span>`);
+    c.onmouseleave = tipOff;
+    c.onclick = () => toggle(e.id);
+  });
+  tlCompareNights(d);
 }

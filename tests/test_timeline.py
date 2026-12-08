@@ -85,3 +85,8 @@ def test_api():
     assert any(x["iso3"] == "JPN" for x in c.get("/api/timeline/countries").json()["countries"])
     assert c.get("/api/timeline/ZZZ").status_code == 404
     assert c.get("/api/timeline/USA/recovery/NOPE1").status_code == 404
+
+
+def test_us_list_includes_territories():
+    maria = next(e for e in timeline.country("USA")["events"] if e["name"] == "Hurricane Maria")
+    assert maria["where"] == "PRI" and maria["cost"] > 5e10 and maria["measurable"]

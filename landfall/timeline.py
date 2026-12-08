@@ -58,6 +58,8 @@ NOAA_KIND = {"Tropical Cyclone": "cyclone", "Severe Storm": "storm", "Flooding":
 LOSS_TYPE = {"cyclone": "storm", "storm": "storm", "winter": "storm", "earthquake": "earthquake", "flood": "flood",
              "volcano": "volcano", "drought": "drought", "wildfire": "wildfire", "cold": "extreme_temperature"}
 MEASURABLE = {"cyclone", "earthquake", "flood"}
+# NOAA's US list counts the territories too (Maria is a US billion-dollar disaster)
+US_TERRITORIES = ["PRI", "VIR", "GUM", "ASM", "MNP"]
 
 # night-lights rules
 # A lit place (500 m pixel at least LIT bright in the five weeks before) "went
@@ -234,13 +236,16 @@ def country(iso3: str) -> dict:
     noaa_tc = [n for n in noaa if n["kind"] == "cyclone"]
     used: set[str] = set()
     for e in _gdacs_all().values():
-        if iso3 not in e["iso3"]:
+        where = iso3 if iso3 in e["iso3"] else None
+        if iso3 == "USA" and not where:
+            where = next((t for t in US_TERRITORIES if t in e["iso3"]), None)
+        if not where:
             continue
         kind = GDACS_KIND.get(e["type"], "storm")
         row = {"id": e["id"], "kind": kind, "name": _plain_name(e, iso3), "from": e["from"], "to": e["to"] or e["from"],
                "alert": e["alert"], "alert_text": ALERT_WORDS.get(e["alert"], ""), "detail": _severity_plain(e),
                "lat": e["lat"], "lon": e["lon"], "source": "GDACS", "cost": None, "deaths": None,
-               "shared": len(e["iso3"]) > 1}
+               "shared": len(e["iso3"]) > 1, "where": where}
         n = _match_noaa(noaa_tc, e) if noaa_tc else None
         if n:
             used.add(n["name"])
@@ -248,7 +253,7 @@ def country(iso3: str) -> dict:
                        source="GDACS + NOAA")
         row["measurable"] = kind in MEASURABLE and row["from"] >= LIGHTS_START.isoformat() and row["lat"] is not None
         if row["measurable"]:
-            got = _cached(e["id"], iso3)
+            got = _cached(e["id"], where)
             if got:
                 row["recovery"] = {k: got.get(k) for k in ("status", "days_back", "worst", "watched_days", "why", "rough", "final")}
         events.append(row)
@@ -258,7 +263,7 @@ def country(iso3: str) -> dict:
         events.append({"id": f"NOAA{i}", "kind": n["kind"], "name": re.sub(r"\s*\(.*\)$", "", n["name"]),
                        "from": n["from"], "to": n["to"], "alert": "", "alert_text": "", "detail": "",
                        "lat": None, "lon": None, "source": "NOAA", "cost": n["cost"], "deaths": n["deaths"],
-                       "shared": False, "measurable": False})
+                       "shared": False, "measurable": False, "where": iso3})
     events.sort(key=lambda r: r["from"])
 
     years = []
