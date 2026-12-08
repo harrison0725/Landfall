@@ -58,7 +58,7 @@ function sceneFromRun() {
   }
   const blds = pts.map((p) => ({
     lon: p.lon, lat: p.lat, hft: Math.max(1, p.stories || 1) * STORY_M / FT, when: p.when,
-    dmg: p.chance_damaged, bad: p.chance_severe || 0, water: (p.hit && p.hit.water_ft) || 0, mine: false,
+    dmg: p.chance_damaged, bad: p.chance_severe || 0, water: (p.hit && p.hit.water_ft) || 0, rainWater: !!(p.hit && p.hit.water_from === "rain"), mine: false,
   }));
   return { kind: r.kind, track, end, blds, picked: [], center: c0, label: `${blds.length.toLocaleString()} buildings near the hardest-hit square` };
 }
@@ -81,14 +81,16 @@ function bldAt(b, t) {
   if (b.steps) {
     let q = b.steps[0];
     for (const s of b.steps) if (s.t <= t) q = s; else break;
-    return { dmg: q.damaged, bad: q.severe, water: q.water_ft || 0, gust: q.gust_mph };
+    return { dmg: q.damaged, bad: q.severe, water: q.water_ft || 0, surge: q.surge_ft ?? q.water_ft ?? 0, gust: q.gust_mph, rain: q.rain_in };
   }
   if (b.ctx) return { dmg: 0, bad: 0, water: 0 };
   // from a run: each building's damage lands over the hour before its strongest wind or water
   const ramp = Math.max(0.02, P3.end * 0.04);
   const f = Math.max(0, Math.min(1, (t - (b.when - ramp)) / ramp));
   const w = Math.max(0, 1 - Math.abs(t - b.when) / Math.max(0.1, P3.end * 0.15));
-  return { dmg: b.dmg * f, bad: b.bad * f, water: b.water * w };
+  // rain water rises as the rain adds up and stays; surge comes and goes with the storm
+  const water = b.rainWater ? b.water * f : b.water * w;
+  return { dmg: b.dmg * f, bad: b.bad * f, water, surge: b.rainWater ? 0 : water };
 }
 function stormAt(t) {
   const tr = P3.scene.track;
@@ -172,7 +174,7 @@ async function open3dPlay() {
   P3.end = sc.end;
   P3.t = 0;
   P3.lastB = null;
-  P3.wet = null;
+  P3.wet = null; P3.ponds = null;
   P3.closest = sc.track.reduce((a, q) => (milesBetween([q.lon, q.lat], sc.center) < milesBetween([a.lon, a.lat], sc.center) ? q : a), sc.track[0] || { t: 0, lon: 0, lat: 0 }).t;
   v3.open = true;
   v3.mode = "play";
@@ -246,17 +248,33 @@ async function open3dPlay() {
     m.setPadding(phoneView ? { top: 20, bottom: 230, left: 0, right: 0 } : { top: 20, bottom: 20, left: 0, right: 390 });
     m.fitBounds([[bx[0], bx[1]], [bx[2], bx[3]]], { padding: 40, pitch: 45, duration: 0 });
     P3.wide = { center: m.getCenter().toArray(), zoom: m.getZoom() };
-    loadWater(sc);
+    // the storm's water needs the ground's heights (about 15 s the first time): wait for them,
+    // up to 25 s, so the replay doesn't reach the surge before the water can show
+    const water = loadWater(sc);
     frame(0);
-    m.once("idle", () => { if (!box3d.hidden && v3.mode === "play") start3d(); });
+    m.once("idle", async () => {
+      if (P3.needsWater) {
+        const el = $("p3-when");
+        if (el) el.textContent = "Getting ground heights for the water…";
+        await Promise.race([water, new Promise((ok) => setTimeout(ok, 25000))]);
+      }
+      if (!box3d.hidden && v3.mode === "play" && P3.scene === sc && !P3.playing) start3d();
+    });
   });
   card3d();
 }
 // the storm's water over the real ground (USGS lidar): every spot lower than the water level at
-// that moment, where the level is the middle of ground + water at the wet buildings
+// that moment, where the level is the middle of ground + water at the wet buildings. Rain water
+// stands in each rain-flooded building's own low ground: every spot within a quarter mile of it
+// lower than its water, the same fill the server uses for its number
+const POND_M = 400;
 async function loadWater(sc) {
-  const wetB = sc.blds.filter((b) => !b.ctx && (b.steps ? b.steps.some((q) => q.water_ft > 0) : b.water > 0));
-  if (!wetB.length) return;
+  const surgeWet = (b) => (b.steps ? b.steps.some((q) => (q.surge_ft ?? q.water_ft) > 0) : b.water > 0 && !b.rainWater);
+  const rainWet = (b) => (b.steps ? b.steps.some((q) => (q.water_ft || 0) > (q.surge_ft ?? q.water_ft ?? 0)) : b.water > 0 && b.rainWater);
+  const wetB = sc.blds.filter((b) => !b.ctx && surgeWet(b));
+  const pondB = sc.blds.filter((b) => !b.ctx && rainWet(b));
+  P3.needsWater = wetB.length + pondB.length > 0;
+  if (!P3.needsWater) return;
   const [cx, cy] = sc.center, d = 0.006, k = Math.cos((cy * Math.PI) / 180);
   const box = [[[cx - d / k, cy - d], [cx + d / k, cy - d], [cx + d / k, cy + d], [cx - d / k, cy + d], [cx - d / k, cy - d]]];
   let dem;
@@ -268,21 +286,57 @@ async function loadWater(sc) {
   const m = v3.map;
   if (!m || P3.scene !== sc || !m.getLayer("bldg")) return;
   v3.dem = dem;
-  for (const b of wetB) b.g = groundAt(b.lon, b.lat);
+  for (const b of wetB.concat(pondB)) b.g = groundAt(b.lon, b.lat);
   P3.wet = wetB.filter((b) => b.g != null);
+  P3.ponds = pondB.filter((b) => b.g != null);
   const [w, s_, e, n] = dem.bbox;
   v3.canvas = document.createElement("canvas");
   v3.canvas.width = dem.w; v3.canvas.height = dem.h;
   v3.level = 0;
   m.addSource("water", { type: "canvas", canvas: v3.canvas, coordinates: [[w, n], [e, n], [e, s_], [w, s_]], animate: false });
   m.addLayer({ id: "water", type: "raster", source: "water", paint: { "raster-opacity": 1, "raster-resampling": "linear" } }, "bwater");
-  P3.lastLevel = null;
+  P3.lastLevel = null; P3.lastKey = null;
   frame(P3.t);
 }
 function waterLevel(t) {
   if (!P3.wet || !P3.wet.length) return 0;
-  const lv = P3.wet.map((b) => { const w = bldAt(b, t).water; return w > 0 ? b.g + w : -1e9; }).filter((x) => x > -1e8).sort((a, b) => a - b);
+  const lv = P3.wet.map((b) => { const w = bldAt(b, t).surge; return w > 0 ? b.g + w : -1e9; }).filter((x) => x > -1e8).sort((a, b) => a - b);
   return lv.length >= Math.max(1, P3.wet.length * 0.1) ? lv[Math.floor(lv.length / 2)] : 0;
+}
+// rain water at a building at time t (ft above its ground): the part of its water the surge doesn't explain
+function pondAt(b, t) {
+  const v = bldAt(b, t);
+  return v.water > (v.surge || 0) + 0.05 ? v.water : 0;
+}
+// the water picture: the sea's level everywhere, raised to each rain pond's level near its building
+function drawPlayWater(sea, ponds) {
+  const d = v3.dem, c = v3.canvas, ctx = c.getContext("2d");
+  const lv = new Float32Array(d.w * d.h).fill(sea * 10);
+  if (ponds.length) {
+    const [w, s, e, n] = d.bbox, cell = d.cell_m || 20, r = Math.max(1, Math.round(POND_M / cell));
+    for (const [b, ft] of ponds) {
+      const top = (b.g + ft) * 10;
+      const i0 = Math.round(((n - b.lat) / (n - s)) * (d.h - 1)), j0 = Math.round(((b.lon - w) / (e - w)) * (d.w - 1));
+      for (let i = Math.max(0, i0 - r); i <= Math.min(d.h - 1, i0 + r); i++) {
+        for (let j = Math.max(0, j0 - r); j <= Math.min(d.w - 1, j0 + r); j++) {
+          const kk = i * d.w + j;
+          if ((i - i0) ** 2 + (j - j0) ** 2 <= r * r && top > lv[kk]) lv[kk] = top;
+        }
+      }
+    }
+  }
+  const img = ctx.createImageData(d.w, d.h);
+  for (let k = 0; k < d.dft.length; k++) {
+    const g = d.dft[k];
+    if (g == null || g >= lv[k]) continue;
+    const depth = (lv[k] - g) / 10; // ft
+    const a = Math.min(0.85, 0.35 + depth / 25);
+    img.data[4 * k] = 31; img.data[4 * k + 1] = 111 + Math.max(0, 60 - depth * 6); img.data[4 * k + 2] = 191; img.data[4 * k + 3] = Math.round(a * 255);
+  }
+  ctx.putImageData(img, 0, 0);
+  // upload the picture once per change, not every frame
+  const src = v3.map && v3.map.getSource("water");
+  if (src) { src.play(); clearTimeout(v3.pauseT); v3.pauseT = setTimeout(() => src.pause(), 400); }  // pausing on the next render can come before the picture is uploaded
 }
 function close3dPlay() {
   stop3d();
@@ -332,9 +386,16 @@ function frame(t) {
     m.setFeatureState({ source: "bldg", id: i }, { col: v.dmg < 0.005 ? "#f1f1f1" : chanceColor(v.dmg), bad: v.bad });
     if (v.water || b.wasWet) { m.setFeatureState({ source: "bwater", id: i }, { w: v.water }); b.wasWet = v.water > 0; }
   });
-  if (P3.wet && v3.canvas && m.getSource("water")) {
+  if ((P3.wet || P3.ponds) && v3.canvas && m.getSource("water")) {
     const lv = Math.round(waterLevel(t) * 5) / 5;
-    if (lv !== P3.lastLevel) { P3.lastLevel = lv; v3.level = lv; drawWater(); }
+    const ponds = (P3.ponds || []).map((b) => [b, Math.round(pondAt(b, t) * 5) / 5]).filter(([, ft]) => ft > 0);
+    const key = lv + "|" + ponds.map(([, ft]) => ft).join(",");
+    const nowMs = performance.now();
+    // many buildings' ponds rise at different moments in a big run: redraw at most 5 times a second
+    if (key !== P3.lastKey && (nowMs - (P3.lastDraw || 0) > 200 || t >= P3.end || !P3.playing)) {
+      P3.lastKey = key; P3.lastDraw = nowMs; P3.lastLevel = lv; v3.level = lv;
+      drawPlayWater(lv, ponds);
+    }
   }
   P3.now = { s, wind, dmg, bad, t, level: P3.wet && P3.wet.length ? P3.lastLevel : null };
   // the camera: wide while the storm is coming, down among the buildings as it hits, a slow turn after
@@ -367,7 +428,7 @@ function card3d() {
       <button type="button" class="tool" id="p3-cam">${P3.free ? "Follow the storm again" : "Drag the map to look around"}</button></div>
     <div class="simkey p3-key"><span><i style="background:#f1f1f1"></i>no damage yet</span><span><i style="background:${chanceColor(0.3)}"></i>30%</span><span><i style="background:${chanceColor(0.7)}"></i>70%+ chance of damage</span><span><i style="background:#1f6fbf"></i>water</span></div>
     <details class="sqblock"><summary>How this works</summary>
-      <p class="gnote">The storm's size and path are the same ones the 2D replay uses. ${sc.picked.length ? "Your picked buildings' damage and water follow their own moment-by-moment numbers; the grey blocks around them are neighbors, not tested." : "Each building's damage arrives at the moment its wind or water was strongest, and its water rises and falls around that moment."} The wind streaks and cloud bands are drawn to show direction and strength, not measured. "Water" is the storm surge's level in feet above average sea level, filled over USGS lidar ground heights: every spot lower than it is under water.</p>
+      <p class="gnote">The storm's size and path are the same ones the 2D replay uses. ${sc.picked.length ? "Your picked buildings' damage and water follow their own moment-by-moment numbers; the grey blocks around them are neighbors, not tested." : "Each building's damage arrives at the moment its wind or water was strongest, and its water rises and falls around that moment."} The wind streaks and cloud bands are drawn to show direction and strength, not measured. "Water" is the storm surge's level in feet above average sea level, filled over USGS lidar ground heights: every spot lower than it is under water. Rain water is drawn the way it is counted: around a building the rain floods, every spot within a quarter mile lower than its water is under water.</p>
       <p class="gnote">Each building is a block about a house wide (the national structure inventory has points, not outlines). Drag with two fingers or right-click to tilt and turn.</p></details>`;
   $("sim3d-close").addEventListener("click", close3dPlay);
   $("p3-play").addEventListener("click", () => { if (P3.playing) { stop3d(); card3d(); } else start3d(); });
@@ -393,6 +454,8 @@ function card3dNow() {
     const rows = sc.picked.map((b) => { const v = bldAt(b, n.t); return `<div class="trow"><span>${sc.picked.length > 1 ? `Building ${b.n}` : "Damage so far"}</span><span class="tbar"><i style="width:${Math.max(2, Math.round(v.dmg * 100))}%;background:${chanceColor(v.dmg)}"></i></span><b>${pctOf(v.dmg)}</b></div>`; }).join("");
     const v0 = bldAt(sc.picked[0], n.t);
     tiles.push(tile("Gusts", `${v0.gust ?? 0} mph`));
+    if (v0.rain != null) tiles.push(tile("Rain so far", `${v0.rain} in`));
+    if (v0.water > (v0.surge || 0)) tiles.push(tile("Rain water", `${v0.water} ft`));
     el.innerHTML = `<div class="pts">${tiles.join("")}</div>${rows}`;
   } else {
     el.innerHTML = `<div class="pts">${tiles.join("")}</div>

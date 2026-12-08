@@ -855,6 +855,11 @@ def sim_buildings(body: dict) -> dict:
         got = simulate.square_all(rings)
     except Exception as e:  # noqa: BLE001
         raise _sim_error(e) from e
+    if body.get("kind") == "hurricane" and got["buildings"]:
+        # get its drainage map and soils for rain flooding ready while the person picks (about 15 s each the first time)
+        from . import drainage, rain
+
+        drainage.prefetch([rings], simulate.basin_dem, rain.soil_groups)
     return {"label": str(body.get("label") or "")[:80], "buildings": len(got["buildings"]), "state": got["state"],
             "points": [[b["lon"], b["lat"], b.get("year_built"), b.get("stories")] for b in got["buildings"]]}
 

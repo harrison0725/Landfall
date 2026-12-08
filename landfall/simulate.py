@@ -36,6 +36,7 @@ import json
 import logging
 import math
 import threading
+import time
 from collections import OrderedDict
 from datetime import datetime
 from functools import lru_cache
@@ -43,7 +44,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from . import climate, hazards, odds, tornadoes
+from . import climate, drainage, hazards, odds, rain, tornadoes
 
 log = logging.getLogger(__name__)
 
@@ -206,7 +207,7 @@ def _lead_in(path: list[dict], size: str) -> list[dict]:
     return [first] + list(path)
 
 
-def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray, series: dict | None = None):
+def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray, series: dict | None = None, wet: float = 1.0):
     """Peak gust at each building (mph), the storm's strongest wind (kt)
     while near the coast and close enough to push water at it, and the
     hour of the peak gust; plus the sampled track for the replay."""
@@ -242,6 +243,8 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
     sea = seaward(lon, lat) if SURGE_BY_DIRECTION else None
     ca, sa = math.cos(math.radians(INFLOW_DEG)), math.sin(math.radians(INFLOW_DEG))
     peak = np.zeros(len(bx), int)
+    rain_in = np.zeros(len(bx))  # rain at each building over the whole storm (R-CLIPER)
+    dt_h = (total / max(steps - 1, 1)) / max(forward_mph, 1e-6)
     for i0 in range(0, len(bx), 200):  # a few hundred buildings at a time keeps memory small
         ex = (bx[i0:i0 + 200, None] - cx[None, :]) * nm  # [building, step], nm
         ey = (by[i0:i0 + 200, None] - cy[None, :]) * nm
@@ -253,12 +256,15 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
         pk = v.argmax(1)
         peak[i0:i0 + 200] = pk
         gust[i0:i0 + 200] = v[np.arange(len(pk)), pk] * MPH_PER_KT * climate.GUST * climate.LAND
+        rr_ = rain.rate_in_per_day(r * 1.852, kt[None, :]) * (dt_h / 24.0 * wet)  # inches in each step
+        rain_in[i0:i0 + 200] = rr_.sum(1)
         if series is not None and i0 == 0:  # the first building, step by step (for one building's story)
             series["hour"] = s / max(forward_mph, 1e-6)
             series["gust"] = v[0] * MPH_PER_KT * climate.GUST * climate.LAND
             series["miles"] = r[0] / nm
             series["lon"], series["lat"] = clon, clat
             series["push"] = np.zeros(len(s))
+            series["rain"] = np.cumsum(rr_[0])
         if SURGE_BY_DIRECTION:
             # wind at the building: around the eye counterclockwise, turned in toward it
             rr = np.maximum(r, 1e-6)
@@ -290,7 +296,7 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
               "hour": round(float(d / max(forward_mph, 1e-6)), 2), "eye_mi": round(float(e), 1), "r74_mi": round(float(h), 1),
               "r39_mi": round(float(g), 1)} for a, b, m, d, e, h, g in
              zip(clon[::k], clat[::k], mph[::k], s[::k], rmax_nm[::k] / nm, r64[::k], r34[::k])]
-    return gust, surge_kt, hours, track, total / max(forward_mph, 1e-6), onshore
+    return gust, surge_kt, hours, track, total / max(forward_mph, 1e-6), onshore, rain_in
 
 
 # ------------------------------------------------------------------ tornado
@@ -463,6 +469,37 @@ def terrain(rings: list[list[list[float]]]) -> dict:
     return out
 
 
+def basin_dem(bbox: tuple) -> dict | None:
+    """Ground heights (ft) on about 30 m cells over bbox (w, s, e, n), from USGS 3DEP, for
+    working out where rain water runs (drainage.py). None when the service can't be reached."""
+    import io
+    import time
+
+    import requests
+    from PIL import Image
+
+    w, s, e, n = bbox
+    k = math.cos(math.radians((s + n) / 2))
+    width_m, height_m = (e - w) * 111320 * k, (n - s) * 111320
+    cell = 30.0
+    gw, gh = max(2, round(width_m / cell)), max(2, round(height_m / cell))
+    for _attempt in range(3):
+        try:
+            r = requests.get(DEM_EXPORT, params={"bbox": f"{w},{s},{e},{n}", "bboxSR": 4326, "imageSR": 4326, "size": f"{gw},{gh}",
+                                                 "format": "tiff", "pixelType": "F32", "f": "image"}, timeout=90)
+            r.raise_for_status()
+            a = np.array(Image.open(io.BytesIO(r.content)), dtype=float)
+            break
+        except Exception:  # noqa: BLE001
+            log.warning("rain drainage: USGS ground heights failed for %s", bbox, exc_info=True)
+            time.sleep(2 * (_attempt + 1))  # the service drops calls now and then (502s): wait a moment
+            continue
+    else:
+        return None
+    a[(a < -1000) | (a > 9000) | ~np.isfinite(a)] = np.nan
+    return {"z": a / 0.3048, "bbox": (w, s, e, n), "cell_m": (width_m / gw + height_m / gh) / 2}
+
+
 # ------------------------------------------------------------------ the run
 
 
@@ -508,6 +545,7 @@ def clean(body: dict) -> dict:
     return {"kind": kind, "path": path, "squares": squares,
             "forward_mph": _num(body.get("forward_mph"), 3, 60, hazards.FORWARD_MPH),
             "size": body.get("size") if body.get("size") in SIZE else "average",
+            "rain": body.get("rain") if body.get("rain") in rain.WETNESS else "typical",
             "magnitude": _num(body.get("magnitude"), 4.0, 9.0, 6.5),
             "ground": body.get("ground") if body.get("ground") in GROUND_VS30 else "firm",
             "reach_mi": _num(body.get("reach_mi"), 0.1, 10, 2.0),
@@ -573,6 +611,88 @@ def _as_tested(req: dict, g: dict, keep: list[dict]) -> list[dict]:
     return keep
 
 
+def _rain_site(rings: list, rain_max: float):
+    """For one square: the rain its drains carry (NOAA Atlas 14 5-year day), where its rain water
+    runs (drainage.py, on USGS lidar) and its soils (USDA SSURGO); None when the rain can't be
+    more than its drains carry or the data can't be had."""
+    if rain_max < 3.0:  # no place on the Gulf or Atlantic coast has a 5-year day's rain under 3.5 in
+        return None
+    xs = [x for r in rings for x, _ in r]
+    ys = [y for r in rings for _, y in r]
+    cx, cy = float(np.mean(xs)), float(np.mean(ys))
+    drain = rain.design_rain(cx, cy)
+    if drain is None or rain_max <= drain * 0.6:
+        return None
+    try:
+        basin = drainage.basin_for(cx, cy, basin_dem)
+    except Exception:  # noqa: BLE001
+        log.warning("rain flooding: drainage failed for a square", exc_info=True)
+        basin = None
+    if basin is None:
+        return {"no_ground": True}
+    return {"drain": drain, "basin": basin, "soils": rain.soil_groups(rings), "center": (cx, cy)}
+
+
+def rain_depths(site: dict, b: dict, rain_so_far: np.ndarray, hours: np.ndarray) -> tuple[np.ndarray, np.ndarray, bool]:
+    """Rain water at a building over time (ft above its ground), where it comes from at each
+    moment ("dip" or "creek"), and whether its creek drains ground off the map. rain_so_far is
+    the rain (inches) up to each hour. Dips fill with the runoff the drains can't carry and keep
+    it; a creek rises with the runoff from everything upstream and falls once the rain eases."""
+    n = len(rain_so_far)
+    sp = site["basin"].spot(b["lon"], b["lat"])
+    if sp is None or n == 0:
+        return np.zeros(n), np.array([None] * n), False
+    mix = rain.curve_numbers(b, site.get("soils"))
+    run_in = np.asarray(rain.runoff_mix(np.asarray(rain_so_far, float), mix))
+    excess = np.maximum(0.0, run_in - rain.runoff_mix(site["drain"], mix))
+    q = drainage.creek_flow(run_in, np.asarray(hours, float), sp["area_km2"], sp["tc_h"])
+    depth = np.zeros(n)
+    src = np.array([None] * n, dtype=object)
+    for i in range(n):
+        depth[i], src[i] = site["basin"].depth_ft(sp, float(excess[i]), float(q[i]))
+    return depth, src, sp["partial"]
+
+
+def rain_water(req: dict, rows: list[dict], square_of: list[int], rain_in: np.ndarray) -> tuple[np.ndarray, list]:
+    """Rain water at each building at its deepest (ft above its ground) and where it comes from
+    (drainage.py): a dip that fills, or a creek that rises."""
+    out = np.zeros(len(rows))
+    src: list = [None] * len(rows)
+    sqs = sorted(set(square_of))
+    top = {k: max((float(rain_in[i]) for i in range(len(rows)) if square_of[i] == k), default=0.0) for k in sqs}
+    with ThreadPoolExecutor(max_workers=min(8, len(sqs) or 1)) as pool:
+        sites = dict(zip(sqs, pool.map(lambda k: _rain_site(req["squares"][k]["rings"], top[k]), sqs)))
+    req["_rain_unknown"] = sum(1 for v in sites.values() if v and v.get("no_ground"))
+    req["_rain_partial"] = 0
+    series: dict[int, tuple] = {}
+    for i, b in enumerate(rows):
+        k = square_of[i]
+        site = sites.get(k)
+        if not site or site.get("no_ground") or rain_in[i] <= 0:
+            continue
+        if k not in series:  # how the rain comes over the hours, at the square's middle
+            ser: dict = {}
+            cx, cy = site["center"]
+            hurricane_field(req["path"], req["forward_mph"], req["size"], np.array([cx]), np.array([cy]), series=ser, wet=rain.WETNESS[req["rain"]])
+            series[k] = (np.asarray(ser["rain"], float), np.asarray(ser["hour"], float))
+        r, hrs = series[k]
+        if not len(r) or r[-1] <= 0:
+            continue
+        sp = site["basin"].spot(b["lon"], b["lat"])
+        if sp is None:
+            continue
+        # its deepest: a dip only fills (deepest at the end), a creek is highest at its biggest flow
+        mix = rain.curve_numbers(b, site.get("soils"))
+        run_in = np.asarray(rain.runoff_mix(r * float(rain_in[i]) / r[-1], mix))
+        excess = max(0.0, float(run_in[-1]) - rain.runoff_mix(site["drain"], mix))
+        q = drainage.creek_flow(run_in, hrs, sp["area_km2"], sp["tc_h"])
+        d, s_ = site["basin"].depth_ft(sp, excess, float(q.max()))
+        if d > 0:
+            out[i], src[i] = d, s_
+            req["_rain_partial"] += int(sp["partial"] and s_ == "creek")
+    return out, src
+
+
 def run(body: dict) -> dict:
     req = clean(body)
     kind, path = req["kind"], req["path"]
@@ -620,7 +740,10 @@ def run(body: dict) -> dict:
                      f"(the middle estimate for warming by then) and the sea is {rise_ft:g} ft higher than today ({sl['where']}, "
                      "NOAA's intermediate scenario), so the same storm pushes water that much higher.")
     if kind == "hurricane":
-        gust, surge_kt, hours, track, duration, onshore = hurricane_field(path, req["forward_mph"], req["size"], lon, lat)
+        gust, surge_kt, hours, track, duration, onshore, rain_in = hurricane_field(path, req["forward_mph"], req["size"], lon, lat, wet=rain.WETNESS[req["rain"]])
+        t_rain = time.perf_counter()
+        rain_ft, rain_src = rain_water(req, rows, square_of, rain_in)
+        logging.getLogger("uvicorn.error").info("sim run: rain water for %d buildings in %d squares took %.1f s", len(rows), len(req["squares"]), time.perf_counter() - t_rain)
         level1 = {k: climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0 for k, g in enumerate(got)}
         for i, b in enumerate(rows):
             lv = level1[square_of[i]]
@@ -629,12 +752,17 @@ def run(body: dict) -> dict:
                 h += rise_ft
             d1 = (b.get("surge") or (0,))[0]
             depth = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
+            surge_ft = depth
+            depth = max(depth, rain_ft[i])  # rain standing in a low spot, where it's deeper than the surge
             g = round(float(gust[i]) / 2) * 2
             key = (hazards.class_key(b, state_of(i)), g, depth)
             if key not in memo:
                 memo[key] = hazards.hurricane(g, depth, b, state_of(i)) if g >= 30 or depth else (0.0, 0.0, 0.0, 0.0)
             out[i] = memo[key]
-            hits[i] = {"gust_mph": int(g), "water_ft": depth}
+            hits[i] = {"gust_mph": int(g), "water_ft": depth, "rain_in": round(float(rain_in[i]), 1)}
+            if rain_ft[i] > surge_ft:
+                hits[i]["water_from"] = "rain"
+                hits[i]["rain_water"] = rain_src[i]  # "dip": a low spot that fills; "creek": a creek that rises
             if d1 and onshore[i] == onshore[i]:  # in the surge zone, and the storm pushed water here
                 hits[i]["wind_in"] = "straight in" if onshore[i] > 0.5 else "along the shore" if onshore[i] > -0.2 else "out to sea"
         when = hours
@@ -644,6 +772,15 @@ def run(body: dict) -> dict:
         notes.append(f"Winds are the storm's top wind (1-minute, as the National Hurricane Center gives it), changing smoothly between your points; "
                      f"the strongest you set is {round(top)} mph ({_category(top)}). The storm moves at {round(req['forward_mph'])} mph and is "
                      f"{req['size']} for its strength. Gusts at the buildings are lower than the top wind: they're on land and usually off to the side of the eye.")
+        wet_n = int(sum(1 for h_ in hits if h_.get("water_from") == "rain"))
+        lo_r, hi_r = float(rain_in.min()), float(rain_in.max())
+        notes.append(f"Rain: about {lo_r:.0f} to {hi_r:.0f} inches at these buildings ({ {'typical': 'typical for a storm this strong and fast', 'wet': 'very wet, like the wettest quarter of storms', 'record': 'record rain, like the wettest storm in twenty'}[req['rain']] }; "
+                     "the National Hurricane Center's R-CLIPER rain model). Rain beyond what the storm drains carry (the 5-year day's rain at the place, NOAA Atlas 14, Florida DOT's storm drain standard), on the soil there (USDA soil survey), "
+                     "runs downhill on USGS ground heights: it fills closed dips until they spill over, and the rest runs to the creeks, which rise with the rain from all the ground upstream "
+                     "(the height-above-creek method NOAA uses for its flood maps)"
+                     + (f": {wet_n} building{'s' if wet_n != 1 else ''} stand in rain water deeper than any surge." if wet_n else ": none of these buildings is in a dip that fills or beside a creek that rises over it.")
+                     + (f" {req['_rain_partial']} of them sit by a creek that also drains ground beyond the map, so its water may run deeper." if req.get("_rain_partial") else "")
+                     + (f" The USGS ground-height service didn't answer for {req['_rain_unknown']} square{'s' if req['_rain_unknown'] != 1 else ''}, so rain water isn't counted there; run it again in a minute." if req.get("_rain_unknown") else ""))
         notes.append("Storm surge counts only while the eye is within 40 miles of the coast, and is a share of the National Hurricane Center's "
                      "worst case for the square, by how strong the storm was near it and which way its wind blew there. Hurricane winds turn "
                      "counterclockwise around the eye: wind blowing straight in off the water piles it up on shore, wind along the shore "
@@ -770,7 +907,7 @@ def run(body: dict) -> dict:
         if kind == "tornado":
             notes.append("Tornado damage in this model doesn't change with the year a building went up, so the year you pick changes nothing here.")
     return {"kind": kind, **allt, **extra, "strongest": _strongest(kind, [p["hit"] for p in pts]), "squares": sq_out, "points": pts,
-            "replay": replay, "path": path, "settings": {k: req[k] for k in ("forward_mph", "size", "magnitude", "ground", "reach_mi")},
+            "replay": replay, "path": path, "settings": {k: req[k] for k in ("forward_mph", "size", "rain", "magnitude", "ground", "reach_mi")},
             "summary": _summary(kind, allt), "notes": notes, "range_sd_log": sd,
             "source": hazards.SOURCES.get(kind, "")}
 
@@ -1139,19 +1276,27 @@ def building_story(body: dict) -> dict:
             rise_ft = sl["med"] * (2050 - hazards.NOW_YEAR) / (2050 - 1992)
             path = [{**p, "mph": p["mph"] * climate.WIND_2050[1]} for p in path]
         ser: dict = {}
-        hurricane_field(path, req["forward_mph"], req["size"], np.array([b["lon"]]), np.array([b["lat"]]), series=ser)
+        hurricane_field(path, req["forward_mph"], req["size"], np.array([b["lon"]]), np.array([b["lat"]]), series=ser, wet=rain.WETNESS[req["rain"]])
         lv = climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0
         d1 = (b.get("surge") or (0,))[0]
         top_g = top_d = 0.0
         memo: dict = {}
-        gust_all, push_all = ser["gust"], ser["push"]
+        gust_all, push_all, rain_all = ser["gust"], ser["push"], ser["rain"]
         keep = set(_thin(len(gust_all)).tolist()) | {int(gust_all.argmax()), int(push_all.argmax())}
+        # rain water: dips that fill and creeks that rise (drainage.py), as the rain adds up
+        site = _rain_site(req["squares"][k]["rings"], float(rain_all[-1])) if len(rain_all) else None
+        if site and site.get("no_ground"):
+            site = None
+        rain_d = rain_depths(site, b, np.asarray(rain_all, float), np.asarray(ser["hour"], float))[0] if site else None
         for i in range(len(gust_all)):
             gi = float(gust_all[i])
             h = climate.surge_level(float(push_all[i]), lv)
             if rise_ft and h > 0:
                 h += rise_ft
-            depth = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
+            surge = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
+            depth = surge
+            if rain_d is not None:
+                depth = max(depth, float(rain_d[i]))
             top_g, top_d = max(top_g, gi), max(top_d, depth)
             if i not in keep:
                 continue
@@ -1159,7 +1304,7 @@ def building_story(body: dict) -> dict:
             if key not in memo:
                 memo[key] = hazards.hurricane(key[0], top_d, b, state) if key[0] >= 30 or top_d else (0.0, 0.0, 0.0, 0.0)
             dmg, bad, _loss, wet = memo[key]
-            steps.append({"t": round(float(ser["hour"][i]), 2), "gust_mph": round(gi), "water_ft": depth, "miles": round(float(ser["miles"][i]), 1),
+            steps.append({"t": round(float(ser["hour"][i]), 2), "gust_mph": round(gi), "water_ft": depth, "surge_ft": surge, "rain_in": round(float(rain_all[i]), 1), "miles": round(float(ser["miles"][i]), 1),
                           "lon": round(float(ser["lon"][i]), 4), "lat": round(float(ser["lat"][i]), 4), "r74_mi": round(float(ser["r74"][i]), 1), "eye_mi": round(float(ser["eye"][i]), 1),
                           "damaged": round(float(dmg), 3), "severe": round(float(min(bad, dmg)), 3), "water_inside": round(float(wet), 3)})
         unit = "hours"
