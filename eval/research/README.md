@@ -343,6 +343,32 @@ card shows it. Even the inspectors' building details rank only modestly
 and the inspectors mark most details "Unknown" for houses that burned down,
 so those had to be left out of that test.
 
+## 11. Can the AI read roof shape and covering from street photos? (December 12)
+
+`scripts/research_roof_reads.py` (per house `roof_reads.csv`, summary `roof_reads.json`).
+Field engineers recorded roof shape and covering for 2,940 WiSPD houses
+(Harvey, Irma, Michael, Laura). Mapillary had street photos of 596 of them
+(none for Harvey), from 5 years before to 3 years after landfall, pre-storm
+photos first; the AI saw the roof clearly on 546.
+
+* **Covering: agrees 96%** (512 houses: shingles, metal, tile). When the AI
+  says metal the engineers agree 78% of the time; tile 8 of 9. On pre-storm
+  photos only (72 houses) 86%.
+* **Shape: where both call it hip or gable, 87% agree** (227 houses). The AI
+  often calls a mixed hip-and-gable roof plain hip (62% of its "hip" calls are
+  pure hip in the survey).
+* **In the predictions** (roof damage, v2 wind odds held out by place, then
+  the roof adjustments already in the code): log loss 0.628 with no roof
+  known, 0.619 with the engineers' roofs, 0.620 with the AI's reads; ranking
+  (AUC) slightly lower with either (0.696, 0.685, 0.673). The AI's reads do
+  what the engineers' records do, and both help only a little. The roof odds
+  ratios were fit on these same surveys.
+
+On the website, the street-photo upkeep read now also reads the roof. Hip or
+gable, and metal or tile, feed the hurricane odds; shingles stay unknown,
+since 3-tab and laminated (1.49x apart) look alike in a photo. The building
+card shows a "Roof" row.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.

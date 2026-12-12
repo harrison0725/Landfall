@@ -756,7 +756,11 @@ function upkeepFacts(p, fact) {
   const word = { good: "Good", fair: "Fair", poor: "Poor", derelict: "Falling apart" }[u.condition] || u.condition;
   const why = u.points >= 2 ? "Run-down buildings were damaged more often in hurricanes, so its odds are raised." : u.points === 0 ? "Well kept, so its hurricane odds are a little lower." : "";
   const vac = { yes: "Looks vacant", maybe: "Maybe vacant", no: "Looks lived in or used" }[u.looks_vacant];
-  return fact("Upkeep", `${word}${signs.length ? ` (${signs.join(", ")})` : ""}`, "AI", why)
+  const ROOF = { hip: "Hip (slopes on all four sides)", gable: "Gable (flat triangle walls at the ends)", "hip and gable": "Hip and gable", complex: "Complex", flat: "Flat" };
+  const roofWhy = p.roof_shape === "hip" ? "Hip roofs had 0.66x the odds of roof damage of gable roofs at the same wind. " : p.roof_shape === "gable" ? "Gable roofs were damaged more often than hip roofs at the same wind. " : "";
+  const coverWhy = p.roof_cover === "metal" ? "Metal roofs: 0.68x the odds of damage of shingles." : p.roof_cover === "tile" ? "Tile roofs: 0.28x the odds of damage of shingles." : "";
+  const roofRow = u.roof_shape || u.roof_cover ? fact("Roof", [ROOF[u.roof_shape] || u.roof_shape, u.roof_cover].filter(Boolean).join(", "), "AI, street photo", (roofWhy + coverWhy).trim()) : "";
+  return roofRow + fact("Upkeep", `${word}${signs.length ? ` (${signs.join(", ")})` : ""}`, "AI", why)
     + fact("Lived in?", vac, "AI", u.looks_vacant === "no" && u.lived_in.length ? u.lived_in.join(", ") : u.looks_vacant !== "no" ? "A guess from the photo, not a utility or mail record." : "");
 }
 // a hover card for one building: what could happen, then what we know about it

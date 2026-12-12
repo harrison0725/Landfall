@@ -66,10 +66,12 @@ Rate each sign 0 (none) to 3 (severe):
 
 Signs someone lives in or uses it: cars parked, curtains or blinds, plants in pots, mowed lawn, lights, furniture on the porch, mailbox, open business. List what you see. An empty driveway or parking lot alone does not make a building look vacant (many are second homes or closed for the day): say "yes" only with clear neglect (broken openings, heavy overgrowth, a roof or walls left in disrepair), "maybe" for some neglect with no signs of use, else "no".
 
+Also read its roof. "roof_shape": "hip" if it slopes down on all four sides with no flat triangular wall at the ends; "gable" if two sloped sides meet at a ridge with a flat triangular wall at each end; "hip and gable" for a main roof of one kind with a wing or porch of the other; "complex" for many ridges and valleys; "flat"; null if you can't see it. "roof_cover": "asphalt shingles" (small overlapping flat tabs), "metal" (long panels with raised seams or corrugations), "tile" (curved or thick clay or concrete pieces), "other", or null.
+
 If the building has fresh damage from a storm, fire or flood (a roof torn off, walls punched in, a debris pile from a disaster, a brand-new blue tarp), set "storm_damage" to true: that is not upkeep.
 
 Answer only with JSON:
-{"visible": true or false, "storm_damage": true or false, "overgrowth": 0-3, "openings": 0-3, "roof": 0-3, "walls": 0-3, "structure": 0-3, "debris": 0-3,
+{"visible": true or false, "storm_damage": true or false, "roof_shape": "hip" | "gable" | "hip and gable" | "complex" | "flat" | null, "roof_cover": "asphalt shingles" | "metal" | "tile" | "other" | null, "overgrowth": 0-3, "openings": 0-3, "roof": 0-3, "walls": 0-3, "structure": 0-3, "debris": 0-3,
  "lived_in_signs": [short strings], "condition": "good" | "fair" | "poor" | "derelict",
  "looks_vacant": "yes" | "maybe" | "no", "evidence": "one sentence"}"""
 
@@ -117,7 +119,22 @@ def summary(read: dict) -> dict:
         "points": points(read), "condition": read.get("condition"), "looks_vacant": read.get("looks_vacant"),
         "signs": signs, "lived_in": (read.get("lived_in_signs") or [])[:3], "evidence": read.get("evidence", ""),
         "photo_date": read.get("photo_date"), "photo_id": read.get("photo_id"),
+        "roof_shape": read.get("roof_shape"), "roof_cover": read.get("roof_cover"),
     }
+
+
+def roof(read: dict) -> tuple[str | None, str | None]:
+    """Roof shape and covering for the hurricane odds (hazards._roof_shape_adjust,
+    _roof_cover_adjust). Checked against field engineers on 546 houses after
+    Harvey, Irma, Michael and Laura (scripts/research_roof_reads.py): where
+    both call it hip or gable they agree 87% of the time; covering 96%
+    (metal right 78% of the times the AI says metal, tile 8 of 9). Shingles
+    stay unknown: 3-tab and laminated, which differ in the odds, look alike."""
+    if not read or not read.get("visible") or "error" in read:
+        return None, None
+    shape = read.get("roof_shape") if read.get("roof_shape") in ("hip", "gable") else None
+    cover = read.get("roof_cover") if read.get("roof_cover") in ("metal", "tile") else None
+    return shape, cover
 
 
 def attach(rows: list[dict]) -> int:
@@ -134,6 +151,11 @@ def attach(rows: list[dict]) -> int:
         elif read and "error" not in read:
             r["upkeep"] = summary(read)
             r["upkeep_points"] = points(read)
+            shape, cover = roof(read)
+            if shape and not r.get("roof_shape"):
+                r["roof_shape"] = shape
+            if cover and not r.get("roof_cover"):
+                r["roof_cover"] = cover
             n += 1
     return n
 
