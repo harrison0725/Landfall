@@ -1,0 +1,760 @@
+id,nsi_material,nsi_foundation,nsi_stories,nsi_m
+Waed7082b-d53c-413d-9802-cbb190c4b75b,wood frame,piles,1,0.6
+W58f41b30-f2c4-4faa-97fa-7d42b1a33a4d,wood frame,piers,1,7.1
+Wbab67c00-f8d0-4c67-a941-6995caaf9a14,wood frame,piers,1,2.0
+Wd7da1bd2-bcb8-44df-abe0-b0af7887fb6e,wood frame,piles,1,3.8
+Wf36fa6fc-1626-4ca7-afe1-a94d92c2a1ce,wood frame,piles,1,1.0
+W718380ba-fe56-48d9-982b-af1fd3bd2b6c,wood frame,slab,1,3.4
+We13fd224-b40e-477a-bd79-bbf1eaceab7f,wood frame,slab,1,3.6
+W3ac3db4d-a819-478d-af30-d952c77b948e,wood frame,piers,1,3.2
+W5dc394fa-4c87-4f8e-acef-f223ea3d12c3,wood frame,slab,1,4.4
+W27234055-34ff-46a5-952a-486dbbba2103,wood frame,piles,1,2.4
+W33eb2268-cbae-4b8b-ae09-d46e90a1bfb4,wood frame,crawlspace,1,2.2
+W795a342b-3c5e-412e-b458-3e6878791df6,wood frame,piers,1,3.1
+W8e6a3d98-6f5d-4187-a948-27d076379af4,wood frame,piers,1,3.5
+Wb6fe0421-7238-42ce-a0d0-3ebd1c68e8f1,wood frame,piles,1,12.0
+W4ca64c52-bdd3-4c08-b6d1-d5a8e2f53904,wood frame,crawlspace,1,2.8
+Wf812f320-08c2-4f45-a0c7-06975782af0c,masonry,crawlspace,1,3.5
+W70b03969-f0ac-448a-9761-d2a76c4845ff,wood frame,slab,1,7.8
+Wdf798b30-3f93-4fff-96f8-caf77cb56343,masonry,piers,1,7.8
+W277f2609-b4ec-47b8-a883-31e1406dcb1a,wood frame,solid wall,1,8.7
+W25c1bc61-a498-4606-9413-13b6f8c78a75,masonry,basement,1,13.0
+W3d70453c-be64-4d1b-9b83-8e8f9abe927a,wood frame,piles,1,6.1
+Wa88d124c-8e7f-47eb-9205-4153a97bf9b2,wood frame,slab,1,6.7
+W027d4d0c-6279-4c5d-a9d2-3a976c9a1369,masonry,piers,1,5.3
+W643d0c47-67ea-4da0-a158-7cc2ca76b741,wood frame,piles,1,6.2
+W29ae92d1-6a89-4b31-b355-2293dbd33e3a,masonry,piers,1,6.2
+W90ad3c8e-f43f-4058-8118-c766f76c5f87,wood frame,crawlspace,1,4.1
+W9fe0cabc-b717-4572-bb92-4f2d609e9284,wood frame,piers,1,3.9
+Wdb212f9c-1abf-48fb-9ed3-356ded84cf62,wood frame,crawlspace,1,7.9
+W2d36f286-b9f2-475a-b86e-0b997cb69e8e,wood frame,piles,1,3.5
+Wdf73a610-3eee-463e-a668-127893302246,wood frame,piers,1,7.8
+Wef07c720-6dc3-4124-9b9e-97c0937cd04b,wood frame,slab,2,7.3
+W5bd9f8e7-ac84-4a6f-bfb9-ef4335b18414,wood frame,piles,1,6.4
+W3964c8c3-536a-4a68-9438-cc65aba091ba,wood frame,crawlspace,1,10.2
+Wbe3ce118-497c-4e58-8ed9-772057a759c6,masonry,piles,1,7.9
+W2eac22a8-cebe-4ea6-bfb8-cce8945f4504,wood frame,slab,1,3.4
+Wae6ae94f-cea0-49ed-9872-cd77b546460a,wood frame,slab,1,2.2
+W341c55dd-1998-48b0-99cc-e44a08447a8d,wood frame,crawlspace,1,5.9
+Wfe313757-3259-4b6d-b0eb-bb5f70091691,wood frame,crawlspace,1,2.7
+W6d0c3c32-9b3e-44e9-acbb-0104635a7e00,masonry,piles,2,2.2
+Wafa63a31-2421-4638-b563-3518f3157dec,masonry,piles,2,3.4
+We4febe20-863f-4ec0-8f74-89464be926af,masonry,piles,1,11.1
+W58f55f58-b5e9-46e0-8e91-9478acc710f9,masonry,piles,4,2.7
+W5e44dd6b-7dd0-4870-9b96-b23aefd721a8,wood frame,piers,3,5.9
+W5a3ea0a0-6592-46b0-a30e-a20b497b1f30,wood frame,piles,3,2.1
+Wdd70dcf9-6531-4a31-9232-490b3b4190fa,wood frame,piles,2,4.8
+Wdc1d9d3e-e965-4807-920e-7f2125f8175f,wood frame,piles,2,8.1
+Wf038aac7-ec61-4a51-b6a5-04c238f59800,wood frame,piles,2,4.7
+Waa7a054d-4f70-4643-931f-8fce4596469f,wood frame,piles,3,4.1
+W75196ff7-361e-4564-ab23-ead6d33a3a9f,wood frame,solid wall,1,4.2
+W2280b9c2-d98a-448b-9bda-74b87ea2eede,masonry,piles,1,14.0
+W4068e992-147b-4005-9223-2cc1c6fcc655,masonry,crawlspace,1,12.1
+Waa7054ad-d4cd-446f-845c-e08b5a82e840,wood frame,piers,1,3.8
+W72abcce7-9c7f-45c6-9f9b-5e9c19f7f69b,wood frame,piles,3,12.6
+Wac316856-97c3-4a61-8e7d-33f666e65325,wood frame,piles,3,9.0
+W35eef06b-f0f4-4768-9640-b35d8b68cba2,masonry,slab,1,4.4
+Wbe623851-7cdc-45e1-9c58-cc0615f2dd15,masonry,piles,1,1.7
+We1a52181-7b65-450b-a359-e7a86c615501,concrete,crawlspace,2,5.4
+W5996c3d3-b2cb-46ea-a58b-e991dfc79fe9,wood frame,piles,3,8.6
+W1ee5c08d-7b21-4e91-8b44-51247d2954c0,masonry,piles,1,0.9
+W90cd760a-cfd7-48bc-b9c1-783f885e8f39,wood frame,piles,3,20.8
+W678074f5-8398-46f5-a939-43b632fdc5e0,wood frame,slab,3,6.4
+Wd2dcd977-08df-446e-be0c-4c3ae9ef445c,wood frame,slab,3,18.5
+W2774f581-1c26-471f-8c46-1500f11951ac,wood frame,piles,3,7.5
+W5a36ae15-8137-4956-ae0c-4182ec141de1,wood frame,piers,1,21.1
+Wb0473324-22b5-4e86-baa5-94978307b1e1,wood frame,piles,2,2.2
+Wcddb5503-2a61-4a4a-bcd6-8932aa5db745,wood frame,piles,3,2.8
+W80ea715e-85c5-4b58-b35f-9cd814a13391,wood frame,piles,2,6.1
+H8,wood frame,slab,1,2.8
+H10,wood frame,piles,1,1.9
+H12,masonry,piles,2,1.4
+H14,wood frame,piles,1,1.0
+H15,wood frame,slab,1,3.5
+H16,wood frame,piers,1,1.5
+H19,manufactured (mobile) home,crawlspace,1,4.9
+H20,wood frame,slab,1,2.7
+H22,manufactured (mobile) home,crawlspace,1,7.6
+H23,manufactured (mobile) home,crawlspace,1,2.5
+H25,manufactured (mobile) home,crawlspace,2,2.1
+H26,manufactured (mobile) home,crawlspace,1,2.2
+H29,wood frame,piers,1,3.5
+H30,wood frame,slab,2,2.3
+H31,manufactured (mobile) home,crawlspace,1,2.9
+H34,wood frame,piles,2,2.8
+H36,wood frame,slab,2,2.5
+H37,wood frame,slab,1,1.8
+H38,wood frame,piles,1,2.3
+H39,wood frame,piles,1,3.8
+H42,wood frame,piles,1,2.1
+H43,wood frame,slab,1,2.6
+H44,wood frame,piles,1,1.8
+H47,manufactured (mobile) home,crawlspace,1,2.7
+H51,wood frame,piles,1,2.0
+H52,wood frame,piles,1,1.6
+H53,wood frame,slab,1,2.9
+H55,wood frame,piles,1,2.5
+H56,masonry,piles,2,3.2
+H129,wood frame,piles,1,1.5
+H135,manufactured (mobile) home,crawlspace,1,2.4
+H137,manufactured (mobile) home,crawlspace,1,2.2
+H141,wood frame,piles,1,2.3
+H152,wood frame,piles,1,1.8
+H154,wood frame,piles,1,1.8
+H161,manufactured (mobile) home,crawlspace,1,0.9
+H163,wood frame,piles,1,3.2
+H167,wood frame,piles,1,2.5
+H171,wood frame,piers,1,1.6
+H172,wood frame,piers,1,2.3
+H173,wood frame,slab,1,1.4
+H175,manufactured (mobile) home,crawlspace,1,1.7
+H176,wood frame,piles,1,4.4
+H177,masonry,crawlspace,1,0.6
+H178,wood frame,slab,1,3.1
+H180,wood frame,piles,1,2.3
+H181,wood frame,slab,1,2.6
+H183,wood frame,slab,1,2.3
+H185,wood frame,piles,1,4.3
+H186,wood frame,slab,1,4.2
+H187,wood frame,piers,1,3.0
+H189,wood frame,piles,1,4.2
+H190,wood frame,piles,1,3.0
+H192,manufactured (mobile) home,crawlspace,2,6.0
+H196,wood frame,piles,1,1.8
+H206,manufactured (mobile) home,crawlspace,1,2.6
+H211,manufactured (mobile) home,crawlspace,1,1.1
+H212,manufactured (mobile) home,crawlspace,1,2.0
+H213,wood frame,slab,1,2.0
+H215,wood frame,slab,1,2.6
+H216,wood frame,crawlspace,1,1.8
+H217,wood frame,slab,1,3.2
+H218,wood frame,slab,1,2.7
+H219,wood frame,slab,1,0.8
+H220,wood frame,piles,1,1.7
+H221,wood frame,piers,1,1.9
+H222,wood frame,slab,1,2.4
+H223,wood frame,piers,1,1.4
+H224,wood frame,slab,1,2.4
+H246,wood frame,piers,1,3.1
+H247,wood frame,piers,1,1.4
+H248,wood frame,piles,1,2.4
+H249,wood frame,slab,1,2.0
+H251,wood frame,solid wall,1,2.6
+H252,wood frame,piles,1,4.1
+H253,manufactured (mobile) home,crawlspace,1,2.1
+H270,wood frame,slab,1,2.3
+H272,wood frame,piles,1,2.7
+H273,wood frame,piles,1,2.9
+H274,wood frame,basement,1,2.7
+H275,manufactured (mobile) home,crawlspace,1,1.4
+H276,manufactured (mobile) home,crawlspace,1,13.7
+H277,masonry,piles,1,0.9
+H288,wood frame,slab,2,1.9
+H289,wood frame,slab,1,2.7
+H291,wood frame,slab,3,3.0
+H314,wood frame,piles,1,2.5
+H315,wood frame,piers,1,2.2
+H316,wood frame,piles,1,2.9
+H317,masonry,piles,1,0.8
+H319,masonry,crawlspace,1,1.8
+H324,wood frame,slab,1,2.5
+H325,wood frame,slab,1,3.6
+H331,wood frame,slab,1,1.5
+H353,masonry,piles,1,0.4
+H354,wood frame,piles,2,0.4
+H61,wood frame,slab,2,2.5
+H65,wood frame,piles,1,2.3
+H67,wood frame,piles,1,2.1
+H68,wood frame,piles,1,2.8
+H71,manufactured (mobile) home,crawlspace,1,2.1
+H75,manufactured (mobile) home,crawlspace,2,3.6
+H76,wood frame,slab,1,2.8
+H77,masonry,slab,1,1.5
+H78,wood frame,slab,1,2.5
+H79,wood frame,piles,1,4.1
+H80,steel,piers,2,1.9
+H84,wood frame,slab,1,1.5
+H86,concrete,solid wall,1,0.6
+H87,concrete,solid wall,1,0.6
+H88,wood frame,piles,1,5.9
+H89,wood frame,piles,1,1.7
+H0,masonry,piles,2,1.5
+H1,wood frame,slab,1,6.6
+H2,masonry,solid wall,1,14.7
+H3,manufactured (mobile) home,crawlspace,2,0.0
+H4,masonry,slab,2,2.8
+H5,manufactured (mobile) home,crawlspace,1,2.2
+H6,manufactured (mobile) home,crawlspace,1,0.7
+H7,manufactured (mobile) home,crawlspace,1,1.5
+H13,wood frame,piles,1,1.0
+H18,wood frame,piers,1,2.5
+H24,wood frame,slab,1,2.0
+H27,manufactured (mobile) home,crawlspace,1,1.7
+H32,manufactured (mobile) home,crawlspace,1,7.7
+H33,wood frame,slab,1,2.4
+H40,wood frame,piles,1,3.0
+H46,wood frame,solid wall,2,1.5
+H49,wood frame,slab,1,5.2
+H1165,wood frame,crawlspace,1,0.2
+H1166,wood frame,solid wall,2,29.5
+H1167,wood frame,piers,1,6.8
+H1168,manufactured (mobile) home,crawlspace,1,1.6
+H113,wood frame,slab,1,1.6
+H116,wood frame,slab,1,1.7
+H117,wood frame,slab,1,1.2
+H118,wood frame,piers,1,4.4
+H119,manufactured (mobile) home,crawlspace,1,4.3
+H121,wood frame,piers,1,2.8
+H124,wood frame,slab,1,2.1
+H126,wood frame,piles,1,1.4
+H130,manufactured (mobile) home,crawlspace,1,5.5
+H131,wood frame,slab,1,2.0
+H132,wood frame,piers,1,1.8
+H133,wood frame,slab,1,2.9
+H138,wood frame,piers,1,2.3
+H139,wood frame,piers,1,1.2
+H140,wood frame,piers,1,1.7
+H150,manufactured (mobile) home,crawlspace,1,1.2
+H197,masonry,solid wall,1,6.0
+H198,masonry,solid wall,1,6.0
+H199,wood frame,piers,1,8.6
+H200,wood frame,piers,1,6.4
+H201,manufactured (mobile) home,crawlspace,1,7.1
+H202,wood frame,piers,1,0.4
+H204,wood frame,piles,1,6.3
+H210,wood frame,slab,2,3.2
+H226,wood frame,piles,1,1.8
+H228,wood frame,piers,1,1.4
+H229,wood frame,piles,1,2.3
+H230,manufactured (mobile) home,crawlspace,1,5.8
+H231,wood frame,slab,1,3.9
+H232,wood frame,piers,1,1.1
+H233,wood frame,slab,1,2.3
+H234,wood frame,piles,1,2.2
+H236,wood frame,crawlspace,1,6.4
+H237,manufactured (mobile) home,crawlspace,1,1.4
+H238,masonry,solid wall,1,0.9
+H239,wood frame,piles,1,1.3
+H240,masonry,solid wall,1,1.7
+H243,manufactured (mobile) home,crawlspace,1,1.4
+H245,wood frame,slab,1,3.3
+H254,wood frame,slab,1,1.5
+H255,wood frame,slab,1,1.3
+H256,wood frame,slab,1,1.1
+H264,wood frame,piles,2,2.9
+H265,wood frame,piles,3,4.5
+H266,steel,piles,2,3.6
+H267,wood frame,piles,1,3.4
+H268,wood frame,piles,2,3.8
+H278,wood frame,slab,1,1.5
+H283,wood frame,solid wall,1,2.2
+H285,wood frame,slab,1,1.8
+H286,wood frame,piers,1,3.0
+H293,wood frame,piles,1,2.0
+H294,manufactured (mobile) home,crawlspace,1,1.1
+H295,wood frame,piers,1,1.5
+H296,masonry,solid wall,1,2.0
+H297,manufactured (mobile) home,crawlspace,1,6.1
+H299,wood frame,slab,1,0.9
+H300,wood frame,piers,1,3.0
+H301,wood frame,piers,1,18.2
+H302,manufactured (mobile) home,crawlspace,1,4.7
+H303,wood frame,piles,3,2.4
+H304,wood frame,piles,2,3.6
+H305,wood frame,slab,1,2.6
+H306,concrete,solid wall,1,0.9
+H310,wood frame,slab,1,2.1
+H311,wood frame,slab,1,1.4
+H312,manufactured (mobile) home,crawlspace,1,3.9
+H313,manufactured (mobile) home,crawlspace,1,0.9
+H322,manufactured (mobile) home,crawlspace,1,3.2
+H323,wood frame,piers,1,1.4
+H328,masonry,solid wall,1,1.6
+H330,wood frame,piles,1,2.6
+H335,wood frame,piers,1,5.6
+H336,wood frame,piers,1,1.9
+H340,manufactured (mobile) home,crawlspace,1,0.4
+H344,wood frame,slab,1,5.4
+H348,manufactured (mobile) home,crawlspace,1,0.4
+H349,wood frame,piers,1,0.4
+H350,wood frame,piers,1,8.8
+H351,wood frame,piles,2,0.4
+H352,wood frame,piers,1,0.4
+H59,wood frame,piles,1,2.0
+H60,wood frame,piles,1,2.5
+H66,manufactured (mobile) home,crawlspace,1,1.5
+H96,wood frame,piles,1,1.9
+H98,manufactured (mobile) home,crawlspace,1,4.5
+H99,manufactured (mobile) home,crawlspace,1,2.2
+H100,manufactured (mobile) home,crawlspace,1,6.3
+H101,wood frame,slab,1,4.3
+H103,wood frame,piles,1,5.0
+H105,manufactured (mobile) home,crawlspace,1,2.7
+H106,wood frame,piles,1,3.5
+H111,wood frame,slab,1,0.9
+H1040,masonry,piers,1,2.8
+H1041,masonry,slab,2,2.7
+H1042,masonry,piers,2,3.0
+H701,masonry,slab,1,1.4
+H799,masonry,piles,2,3.2
+H852,wood frame,piles,1,0.0
+H855,wood frame,piles,2,2.7
+H856,masonry,slab,1,2.5
+H870,masonry,piles,1,3.7
+H871,masonry,piles,1,3.7
+H937,masonry,crawlspace,1,1.9
+H946,masonry,crawlspace,1,1.8
+H947,wood frame,piles,1,7.7
+H984,masonry,piles,1,4.9
+H985,wood frame,piles,2,1.3
+H1038,masonry,crawlspace,1,3.9
+H1048,masonry,slab,1,3.2
+H1054,masonry,piers,1,2.1
+H1065,masonry,crawlspace,1,3.4
+H1111,wood frame,crawlspace,2,5.4
+H1156,manufactured (mobile) home,crawlspace,1,1.5
+H357,masonry,crawlspace,1,3.6
+H360,wood frame,piles,1,5.8
+H362,masonry,slab,1,2.9
+H459,masonry,piles,1,3.3
+H460,masonry,crawlspace,2,2.7
+H465,manufactured (mobile) home,crawlspace,2,1.2
+H467,masonry,piers,1,0.8
+H480,masonry,piers,1,1.0
+H485,masonry,slab,2,4.3
+H487,manufactured (mobile) home,crawlspace,1,29.0
+H488,masonry,slab,1,3.2
+H511,masonry,slab,1,1.8
+H514,masonry,slab,2,0.8
+H527,masonry,piles,2,3.6
+H540,masonry,piers,2,2.6
+H544,masonry,piles,1,2.4
+H548,masonry,piers,1,2.3
+H552,masonry,slab,1,3.5
+H553,masonry,piles,2,2.9
+H562,masonry,piles,1,3.0
+H568,masonry,piles,2,4.6
+H577,masonry,piles,1,2.3
+H586,masonry,slab,2,4.2
+H587,masonry,piles,1,3.6
+H592,masonry,piles,2,3.4
+H595,masonry,piles,2,4.8
+H610,masonry,slab,2,4.0
+H613,masonry,piles,1,20.6
+H615,masonry,piles,1,2.7
+H617,masonry,crawlspace,1,2.0
+H618,masonry,piles,2,2.7
+H619,masonry,basement,1,5.4
+H681,masonry,crawlspace,2,2.0
+H686,masonry,slab,2,8.8
+H706,masonry,piles,2,3.8
+H802,masonry,piles,1,4.0
+H805,masonry,piers,1,3.1
+H806,masonry,crawlspace,1,1.3
+H838,masonry,solid wall,1,2.8
+H858,masonry,slab,1,1.6
+H861,manufactured (mobile) home,crawlspace,1,6.5
+H897,masonry,slab,2,4.5
+H901,manufactured (mobile) home,crawlspace,1,1.8
+H982,masonry,crawlspace,1,5.0
+H986,masonry,piles,1,13.7
+H988,masonry,piles,1,2.3
+H989,masonry,piles,1,3.9
+H1003,masonry,slab,1,5.3
+H1004,masonry,slab,1,5.3
+H1005,masonry,piles,1,1.9
+H1007,masonry,crawlspace,1,7.4
+H1008,masonry,crawlspace,1,4.6
+H1009,masonry,piles,1,3.3
+H1013,masonry,crawlspace,1,17.6
+H1014,wood frame,piles,1,2.0
+H1015,masonry,piles,1,2.1
+H1018,masonry,crawlspace,1,0.0
+H1020,masonry,piers,1,8.5
+H1021,masonry,piles,2,4.9
+H1022,masonry,piles,1,1.0
+H1023,masonry,piers,3,1.0
+H1024,masonry,piles,2,2.6
+H1026,wood frame,crawlspace,1,3.4
+H1027,masonry,piles,2,1.7
+H1028,masonry,slab,2,2.6
+H1029,masonry,slab,1,2.4
+H1030,masonry,slab,1,2.6
+H1031,masonry,piles,1,2.5
+H1032,masonry,piles,1,3.1
+H1046,masonry,crawlspace,1,1.6
+H1047,wood frame,piles,2,1.7
+H1053,masonry,crawlspace,1,2.6
+H1063,masonry,piles,1,9.2
+H1080,masonry,piers,1,5.1
+H1081,masonry,piles,2,2.1
+H1084,masonry,slab,1,3.9
+H1086,masonry,piles,1,4.5
+H1087,masonry,crawlspace,2,7.6
+H1088,masonry,piles,1,0.4
+H1100,masonry,piles,1,0.4
+H1101,masonry,piles,1,3.7
+H1103,masonry,slab,2,0.4
+H1112,concrete,slab,1,0.8
+H1113,concrete,piles,1,1.6
+H1114,masonry,piles,1,2.1
+H1115,concrete,crawlspace,1,1.5
+H1117,masonry,piers,1,1.8
+H1118,masonry,crawlspace,1,1.9
+H1119,concrete,slab,1,1.5
+H1120,concrete,slab,1,0.3
+H1121,concrete,slab,1,0.3
+H1122,concrete,slab,1,1.1
+H1124,wood frame,crawlspace,1,10.1
+H1125,masonry,slab,1,1.8
+H1126,concrete,piles,1,3.5
+H1127,masonry,crawlspace,2,1.3
+H1128,masonry,piles,1,9.3
+H1129,masonry,solid wall,1,4.1
+H1130,masonry,piles,2,5.4
+H1131,wood frame,crawlspace,1,11.6
+H1132,masonry,piles,3,3.5
+H1133,masonry,slab,1,4.2
+H1134,wood frame,piles,2,2.1
+H1135,wood frame,piles,1,4.3
+H1136,wood frame,piles,1,12.8
+H1159,masonry,piers,2,18.7
+H1160,masonry,piers,2,26.4
+H383,masonry,crawlspace,1,3.7
+H384,masonry,piers,1,5.4
+H385,wood frame,piers,1,2.5
+H386,masonry,crawlspace,1,2.2
+H387,wood frame,piles,1,1.7
+H388,masonry,slab,1,3.3
+H391,masonry,piles,1,2.3
+H393,masonry,crawlspace,1,2.3
+H398,masonry,slab,1,0.8
+H399,masonry,piles,1,0.0
+H401,masonry,piles,1,0.0
+H402,masonry,piles,1,0.0
+H403,masonry,crawlspace,2,1.4
+H404,masonry,slab,3,2.3
+H406,masonry,piles,1,2.0
+H407,masonry,slab,1,3.0
+H408,wood frame,slab,1,2.5
+H409,manufactured (mobile) home,crawlspace,1,0.7
+H410,masonry,slab,1,1.5
+H411,masonry,piles,2,6.2
+H412,masonry,piles,1,3.4
+H413,masonry,piles,1,3.1
+H421,wood frame,piles,1,3.1
+H425,wood frame,slab,2,3.6
+H430,wood frame,crawlspace,1,6.4
+H433,masonry,piles,1,2.5
+H434,masonry,slab,1,3.2
+H435,masonry,slab,2,4.7
+H436,masonry,piles,2,6.0
+H437,masonry,piers,1,1.7
+H438,masonry,piles,2,4.3
+H439,masonry,piles,2,19.7
+H440,masonry,crawlspace,1,4.5
+H441,masonry,piles,2,8.7
+H442,masonry,piles,1,1.2
+H443,masonry,piles,2,3.7
+H444,masonry,piles,1,1.4
+H445,masonry,slab,1,2.5
+H446,masonry,crawlspace,1,3.6
+H447,masonry,piers,1,2.1
+H448,masonry,piers,1,3.2
+H494,masonry,crawlspace,2,12.7
+H495,wood frame,solid wall,2,2.3
+H499,masonry,piles,1,1.7
+H500,masonry,crawlspace,2,1.3
+H501,masonry,piles,2,3.7
+H502,masonry,slab,1,1.1
+H506,masonry,crawlspace,2,1.5
+H508,masonry,piers,1,1.7
+H509,steel,piles,1,0.6
+H512,masonry,piles,1,1.8
+H515,masonry,piers,2,3.9
+H516,masonry,piers,1,2.4
+H520,masonry,piles,1,5.7
+H522,masonry,piles,1,0.0
+H523,masonry,piles,1,2.8
+H524,masonry,slab,1,2.2
+H525,wood frame,piles,1,1.7
+H526,wood frame,piles,1,2.7
+H528,masonry,crawlspace,2,4.0
+H529,masonry,crawlspace,1,2.9
+H530,wood frame,piles,1,2.5
+H533,masonry,slab,1,1.9
+H534,masonry,slab,1,1.3
+H535,masonry,piles,1,1.2
+H536,masonry,basement,1,1.9
+H729,masonry,crawlspace,2,1.6
+H730,masonry,piles,2,3.3
+H731,masonry,crawlspace,2,1.6
+H733,masonry,piles,1,2.6
+H734,masonry,piles,1,1.4
+H736,masonry,piles,2,1.0
+H737,masonry,piles,2,0.8
+H738,masonry,slab,1,1.2
+H739,masonry,crawlspace,2,1.4
+H741,masonry,slab,2,3.4
+H743,wood frame,crawlspace,1,5.2
+H744,masonry,slab,1,3.1
+H747,masonry,piles,1,2.9
+H748,masonry,crawlspace,1,3.1
+H750,masonry,slab,1,2.3
+H751,masonry,crawlspace,1,3.5
+H752,masonry,slab,1,7.3
+H753,wood frame,slab,1,1.8
+H754,masonry,slab,2,2.7
+H755,masonry,piles,2,3.2
+H756,masonry,piles,1,0.8
+H759,masonry,crawlspace,1,15.7
+H760,masonry,slab,2,2.5
+H761,masonry,slab,1,1.9
+H762,masonry,slab,2,3.1
+H763,masonry,piles,2,3.6
+H765,masonry,piles,1,4.3
+H766,masonry,piles,1,2.0
+H767,masonry,slab,2,3.5
+H770,wood frame,piles,1,1.8
+H771,concrete,slab,1,1.5
+H772,concrete,slab,1,1.4
+H775,masonry,piles,2,9.4
+H776,masonry,slab,2,4.7
+H777,masonry,slab,2,1.8
+H778,masonry,crawlspace,1,4.3
+H779,masonry,slab,1,1.5
+H780,masonry,piles,1,2.2
+H781,masonry,slab,1,4.9
+H782,masonry,slab,1,2.6
+H783,masonry,crawlspace,1,0.0
+H784,masonry,crawlspace,2,2.9
+H785,masonry,piers,1,2.5
+H786,wood frame,slab,1,1.8
+H787,masonry,piles,1,2.8
+H788,masonry,basement,1,1.0
+H789,masonry,piles,2,3.2
+H790,masonry,piles,1,4.8
+H791,masonry,piles,1,2.7
+H792,masonry,piers,1,1.8
+H794,masonry,piles,1,5.5
+H795,masonry,slab,2,0.5
+H796,masonry,slab,1,1.2
+H797,wood frame,slab,1,0.9
+H813,masonry,piles,2,4.1
+H814,masonry,slab,2,2.9
+H839,masonry,crawlspace,1,1.7
+H840,masonry,slab,1,3.4
+H841,masonry,slab,1,1.0
+H842,masonry,piles,2,6.0
+H843,masonry,piles,1,1.3
+H844,masonry,piles,1,0.9
+H845,masonry,slab,1,1.2
+H846,masonry,piles,1,1.3
+H872,masonry,slab,1,3.3
+H873,masonry,crawlspace,1,1.3
+H883,masonry,piles,1,4.3
+H884,masonry,piles,1,4.3
+H885,masonry,slab,2,2.0
+H886,masonry,basement,2,2.6
+H887,masonry,slab,2,1.7
+H888,masonry,piles,2,2.1
+H889,masonry,slab,2,0.4
+H904,wood frame,piles,1,2.5
+H905,steel,piles,1,15.7
+H906,wood frame,piles,1,25.5
+H907,wood frame,piles,1,19.8
+H908,steel,piles,1,1.8
+H909,masonry,slab,1,0.9
+H910,masonry,piles,1,1.4
+H911,masonry,crawlspace,2,1.2
+H912,masonry,slab,2,2.1
+H913,masonry,slab,1,1.7
+H916,masonry,piles,1,5.3
+H917,masonry,piles,1,5.3
+H918,masonry,slab,2,0.8
+H920,masonry,piles,1,1.6
+H922,masonry,slab,1,2.0
+H923,masonry,slab,2,1.1
+H924,masonry,slab,2,4.0
+H925,masonry,slab,2,4.0
+H926,concrete,piles,1,7.7
+H927,masonry,crawlspace,2,2.4
+H952,wood frame,piers,1,3.2
+H953,wood frame,piles,2,3.2
+H954,wood frame,piles,2,3.2
+H955,wood frame,piers,2,3.3
+H967,wood frame,piers,2,4.9
+H968,wood frame,piers,2,4.9
+H969,wood frame,piers,2,4.9
+H970,wood frame,piers,2,4.9
+H971,masonry,slab,1,7.2
+H972,masonry,slab,1,7.2
+H973,masonry,crawlspace,1,4.2
+H974,masonry,crawlspace,1,4.2
+H976,wood frame,crawlspace,1,3.0
+H977,masonry,crawlspace,1,2.3
+H978,masonry,crawlspace,2,1.9
+H979,wood frame,piles,1,1.1
+H995,wood frame,slab,1,2.6
+H996,masonry,piles,2,15.5
+H997,wood frame,piles,1,2.1
+H998,masonry,piles,2,2.1
+H1000,masonry,slab,1,2.8
+H1016,masonry,slab,1,7.9
+H1057,masonry,slab,2,3.3
+H1091,manufactured (mobile) home,crawlspace,1,0.4
+H1093,masonry,crawlspace,1,0.4
+H1095,masonry,slab,3,0.4
+H1144,wood frame,piles,1,28.5
+H1147,wood frame,piers,1,1.7
+H1148,masonry,piles,1,24.4
+H1149,masonry,crawlspace,1,13.9
+H1150,wood frame,piers,1,1.1
+H1151,wood frame,piles,2,10.2
+H1152,wood frame,slab,1,2.5
+H1153,manufactured (mobile) home,crawlspace,1,23.8
+H1154,wood frame,piles,1,3.1
+H1161,masonry,piles,1,3.1
+H363,masonry,slab,1,2.1
+H364,masonry,piles,1,3.2
+H366,manufactured (mobile) home,crawlspace,1,2.0
+H367,masonry,piles,2,0.6
+H368,masonry,crawlspace,1,1.5
+H369,masonry,crawlspace,1,3.1
+H370,masonry,slab,1,2.8
+H371,masonry,crawlspace,2,2.4
+H372,manufactured (mobile) home,crawlspace,1,2.7
+H374,wood frame,piles,1,2.1
+H375,masonry,slab,1,1.2
+H376,masonry,piles,1,3.4
+H379,masonry,slab,1,2.9
+H380,wood frame,piles,1,2.2
+H381,masonry,crawlspace,1,2.0
+H416,wood frame,piles,1,1.6
+H531,wood frame,crawlspace,1,3.2
+H532,wood frame,slab,1,1.9
+H623,masonry,slab,1,1.0
+H625,masonry,piles,1,2.1
+H626,wood frame,piles,1,3.1
+H630,masonry,crawlspace,1,1.0
+H631,masonry,piles,1,1.3
+H632,masonry,piers,1,2.5
+H633,wood frame,piers,1,15.4
+H635,masonry,slab,1,2.0
+H639,masonry,piles,1,5.1
+H640,masonry,crawlspace,1,13.9
+H642,masonry,crawlspace,2,3.7
+H645,masonry,piles,1,2.2
+H649,masonry,piles,2,4.3
+H650,masonry,slab,1,7.8
+H652,masonry,crawlspace,1,2.3
+H655,masonry,slab,1,5.2
+H657,masonry,piers,1,4.7
+H660,masonry,slab,1,1.5
+H661,masonry,slab,1,2.2
+H663,wood frame,piles,2,3.6
+H665,masonry,crawlspace,1,3.5
+H666,wood frame,piers,1,15.6
+H668,masonry,slab,1,1.4
+H669,masonry,slab,2,1.2
+H670,wood frame,piles,1,3.2
+H715,wood frame,piles,2,11.0
+H716,wood frame,piers,1,1.1
+H717,masonry,piles,1,2.4
+H718,wood frame,slab,1,1.2
+H719,masonry,piles,1,2.8
+H746,masonry,piles,1,1.5
+H757,masonry,piers,1,27.7
+H758,masonry,slab,2,2.0
+H769,masonry,piers,1,3.3
+H810,masonry,slab,1,0.0
+H811,wood frame,crawlspace,1,2.3
+H816,masonry,piles,1,2.9
+H817,masonry,crawlspace,2,2.2
+H819,wood frame,piles,1,2.4
+H820,masonry,piles,1,2.0
+H823,masonry,crawlspace,2,8.9
+H824,masonry,slab,1,1.9
+H965,masonry,piles,1,1.4
+H1045,wood frame,piles,2,4.0
+H1155,wood frame,piles,1,1.6
+IFMB0428,masonry,piles,1,1.4
+IFMB0441,masonry,piles,1,16.0
+IFMB2420,masonry,piles,1,1.8
+IFMB2423,steel,piles,1,1.1
+IFMB2430,masonry,crawlspace,1,0.2
+IFMB2439,steel,piles,1,0.6
+IFMB2449,steel,slab,1,0.2
+IFMB3048,steel,slab,1,7.5
+IFMB3061,concrete,piers,1,3.3
+IFMB3126,wood frame,slab,1,0.7
+IFMB3131,wood frame,crawlspace,1,8.6
+IFMB3164,masonry,piers,1,5.3
+IFMB3166,wood frame,slab,1,0.8
+IFMB3404,masonry,piles,1,28.1
+IFMB3020,masonry,piles,2,1.4
+IFMB3027,masonry,piles,1,1.1
+IFMB3034,wood frame,piles,1,1.3
+IFMB3117,wood frame,piles,2,2.4
+IFMB2421,wood frame,piles,1,16.1
+IFMB2436,masonry,piles,1,22.0
+IFMB2454,concrete,piles,1,0.2
+IFMB2459,wood frame,piles,1,0.5
+IFMB2498,masonry,piles,2,17.6
+IFMB2507,masonry,piles,1,0.8
+IFMB3233,wood frame,piles,2,26.7
+IFMB3235,masonry,piles,1,16.1
+IFMB0572,masonry,crawlspace,1,24.8
+IFMB1457,wood frame,slab,2,4.4
+IFMB1573,masonry,piles,1,2.6
+IFMB1588,wood frame,piles,1,1.6
+IFMB1600,wood frame,slab,1,1.5
+IFMB1615,masonry,slab,1,3.2
+IFMB1632,masonry,piles,1,0.6
+IFMB1635,wood frame,crawlspace,1,2.8
+IFMB1648,masonry,piles,1,1.8
+IFMB3204,wood frame,slab,2,21.8
+IFMB3369,masonry,piles,1,2.7
+IFMB3374,wood frame,piles,1,1.2
+IFMB3376,concrete,piles,1,12.7
+IFMB0738,masonry,piles,2,2.8
+W62d7fef4-1712-449b-b60c-b3b798ccfdc7,masonry,slab,2,7.6
+Wb8f25fbb-2a78-4908-bd67-ff9a18825471,masonry,piles,2,9.5
+W01bb1d49-6d91-40a9-9a9a-7fdf3da2b9a2,wood frame,slab,3,10.0
+W6590b697-1211-4616-80b2-8f784768b510,wood frame,slab,2,12.3
+W18c5c1ef-59f5-4ebd-a3a8-a2acdff87645,wood frame,piers,2,11.5
+Wbb592da8-9d54-4dd5-95cf-9ba0bb559b2f,masonry,slab,1,13.0
+W5e5fe415-7400-4e24-8040-2b9019a4b899,masonry,slab,2,6.9
+W067593d2-7882-400a-ae0c-8ef37636ca75,masonry,slab,1,19.8
+W3a51ad62-2761-493e-8959-bdab33463636,wood frame,piers,1,6.7
+Wfb2885a2-8167-422c-9da4-d2f6b0eeaa05,wood frame,slab,3,16.3
+W9868e4a4-1a7f-4d17-a5a6-bca1f57061e7,wood frame,piers,2,7.6
+Wbfd01899-b85b-4870-939b-37448d9202a4,wood frame,piers,2,6.2
+Wde92eaa6-ffad-4861-97e2-3f19b6048586,wood frame,slab,2,14.3
+W7397f90a-bf73-46ba-a830-22a3bc248cbb,wood frame,slab,1,3.2
+W99ee9d4d-2dc4-4349-aea5-c8f9e0d59308,masonry,piles,3,6.8
+W323da958-c07c-4148-9a7f-728c0157b383,wood frame,piles,2,7.0
+W110aae88-9e22-41cf-bc0f-e17a6cd085cb,masonry,slab,2,5.5
+We7cf5605-0249-4ea2-b447-ed0bb7474c93,wood frame,slab,3,6.9
+Wa8338e0d-9fa8-4105-af41-d06ae142223a,wood frame,piles,3,4.9
+W31296073-28b3-45fe-9597-fad703449d57,wood frame,piles,2,6.2
+W3f260b86-0255-4907-80ee-d8b3802bf9f4,masonry,slab,1,3.9
+W59f00b60-5c9f-4904-b26f-16369fefa21a,wood frame,piles,2,4.3
+W42e57d6a-95c6-4671-9c7c-1181b09c9235,wood frame,piles,2,5.4
+W0c34ff1a-fa1d-4469-9f16-7e50e92ff452,wood frame,piers,2,2.8
+W24187010-fb06-4eba-a434-98bbb304d201,masonry,slab,3,7.0
+Wd14abc80-ce36-43f4-a345-dc07d7bff870,masonry,slab,3,20.2
+W09caf701-f21a-4776-bab1-4594bd3c6d50,masonry,slab,2,4.2
+Wb9bcc4d6-8e20-425e-bb9d-7e3e314dcb37,wood frame,piles,2,6.4
+W85b91440-a6a0-431b-9812-a3a263e622bc,wood frame,piles,1,5.9
+Wfa34bf46-1095-4409-aac0-28fc596daccf,masonry,slab,1,5.1
+Waacd3075-285e-4fe6-bd7e-51dcac3a5357,masonry,piles,1,4.4
+W63c6000e-4702-43af-b0bc-9511ee5e5d1e,masonry,slab,1,1.2
+W61ae264b-75bd-4d13-bb37-69e02dfd0a46,masonry,slab,1,0.9
+W30da5460-94ea-4ae8-b1e5-48b2da042e58,masonry,slab,1,2.0
+Wdf7f43ca-0018-4989-b0c4-8796482aace9,masonry,slab,1,5.2
+W5d96fe83-0561-4f73-ad0c-72f4a612f987,masonry,basement,1,3.2
+Wd51fc671-e4da-4579-8dcf-cdbc2ef54d09,wood frame,slab,1,6.8
+Wf0052f68-26fb-4c7d-9e39-af7559066b96,masonry,crawlspace,1,0.2
+W8bc5ff9c-a906-4dc3-859c-5555ef9753f5,masonry,crawlspace,1,3.1
+W23d99f7c-70b3-4df8-871f-edd2beb12755,masonry,slab,1,1.5
