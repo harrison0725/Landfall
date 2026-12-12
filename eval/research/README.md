@@ -213,6 +213,31 @@ Every difference is within ±0.015 in log loss and ±0.01 in AUC at the big plac
 
 **What this means.** The plan's test (lower error and better ranking with the AI's facts) is **not met**, and the reason is a useful finding: **with the current model, even perfect walls and foundation facts don't change the predictions.** Wind, water depth and build year carry the prediction. A direct check agrees: in the two Helene towns, at the same wind, water and build era, walls add nothing (likelihood-ratio p = 0.49, `facts_test.json` "signal_check"). Foundation height adds a little (p = 0.008; tall foundations had lower odds), but the model already gets most of that through water depth. So the AI's better facts have nowhere to go yet. To make them count, the model has to learn from walls and foundation where they matter: wind damage to manufactured homes and older wood frames, and wave damage to buildings on short foundations. That needs more surveyed buildings with good facts than two towns. Until then, the website keeps using the database's facts for predictions, and the AI's reads stay where they help today: describing buildings and grading damage after a storm.
 
+## 7. Can the AI see damage below the roof in street photos? (December 12)
+
+From the air, the AI found only 4 of 16 damaged buildings in the Cedar Key sample, because most damaged buildings there still had a whole roof (section 5). `scripts/research_street_damage.py` asks the AI about every surveyed Helene building from Mapillary photos taken in the 120 days after landfall (Cedar Key: 572 of 771 buildings have one, 478 clear enough to judge; Horseshoe Beach: 291 of 313, 226 clear). Two ways, on the same photos: a plain "grade the damage", and a checklist first (walls, windows and doors, foundation, stairs/porch/deck, debris, roof, waterline), then a grade. Results: `street_damage.csv`, `street_damage.json`. "Damaged" = DS2+ on roof, walls/floors or foundation, as elsewhere in this folder.
+
+| Rule (street photos only) | Cedar Key: damaged found | Cedar Key: undamaged called damaged | Horseshoe Beach: found | Horseshoe Beach: false alarms |
+|---|---|---|---|---|
+| Plain grade, Minor or worse | 53 of 96 (55%) | 53 of 382 (14%) | 104 of 154 (68%) | 14 of 72 (19%) |
+| Checklist grade, Minor or worse | 51 of 96 (53%) | 49 of 382 (13%) | 96 of 154 (62%) | 16 of 72 (22%) |
+| Checklist: "yes" on walls or foundation | 28 of 97 (29%) | 7 of 394 (2%) | 69 of 159 (43%) | 3 of 75 (4%) |
+| Checklist grade, Major or worse | 25 of 97 (26%) | 4 of 394 (1%) | 57 of 159 (36%) | 2 of 75 (3%) |
+
+Of the damaged buildings whose roof was whole (invisible from the air), the checklist grade found 33 of 65 in Cedar Key and 34 of 56 in Horseshoe Beach.
+
+On the aerial agent's Cedar Key sample (the buildings with a street photo: 11 damaged, 100 not), the aerial calls found 3 with 2 false alarms; the strict street rule ("yes" on walls or foundation) found 4 with 1; either one found 5 with 3; aerial or the street Minor-or-worse grade found 8 with 12.
+
+**What this means.**
+
+* **Street photos see what the air can't.** They find about half of all damaged buildings at Minor or worse, and half of those with a whole roof. The air alone found a quarter.
+* **The cost is false alarms at the light end.** At Minor or worse, about 1 undamaged building in 7 is called damaged. Most of those were rated DS1 ("affected": cosmetic) by the inspectors, a line people also find hard to draw.
+* **The checklist didn't help.** Asking item by item first gave the same answers as the plain question. Its use is the strict rule: when the AI says yes to walls torn open or a house off its foundation, it is right 4 times in 5 or more, with almost no false alarms.
+* **The plan's test is not quite met.** On the sample, the best mix (aerial, plus the strict street rule) finds 5 of 11 (target: more than 4) with 3 false alarms (target: 2 or fewer). It carried over to Horseshoe Beach without changes: it found more there, with similar false alarm rates.
+* **A blind spot:** 28 of the buildings the inspectors rated destroyed (DS6) in Horseshoe Beach were called "none". The photo shows an empty lot where a house was washed away, and the AI grades what it sees. Street photos need the before photo or the building's outline to say "something was here".
+
+Next: have the after-disaster agent answer the walls and foundation items with its grade. Let the rule checker (plain code) raise a "none" or "affected" to at least Minor when the street photo shows walls broken open or a house off its foundation. And tell the agent that an empty lot where a building stood is destroyed.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.

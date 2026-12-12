@@ -1,0 +1,161 @@
+{
+ "Cedar Key": {
+  "buildings_read": 478,
+  "plain": {
+   "damaged": {
+    "found": 53,
+    "of": 96,
+    "share": 0.552,
+    "ci95": [
+     0.453,
+     0.648
+    ]
+   },
+   "roof_intact_but_damaged": {
+    "found": 34,
+    "of": 65,
+    "share": 0.523,
+    "ci95": [
+     0.404,
+     0.64
+    ]
+   },
+   "false_alarms": {
+    "said_damaged": 53,
+    "of_undamaged": 382
+   },
+   "precision": 0.5
+  },
+  "checklist": {
+   "damaged": {
+    "found": 51,
+    "of": 96,
+    "share": 0.531,
+    "ci95": [
+     0.432,
+     0.628
+    ]
+   },
+   "roof_intact_but_damaged": {
+    "found": 33,
+    "of": 65,
+    "share": 0.508,
+    "ci95": [
+     0.389,
+     0.625
+    ]
+   },
+   "false_alarms": {
+    "said_damaged": 49,
+    "of_undamaged": 382
+   },
+   "precision": 0.51
+  }
+ },
+ "Horseshoe Beach": {
+  "buildings_read": 226,
+  "plain": {
+   "damaged": {
+    "found": 104,
+    "of": 154,
+    "share": 0.675,
+    "ci95": [
+     0.598,
+     0.744
+    ]
+   },
+   "roof_intact_but_damaged": {
+    "found": 32,
+    "of": 56,
+    "share": 0.571,
+    "ci95": [
+     0.441,
+     0.692
+    ]
+   },
+   "false_alarms": {
+    "said_damaged": 14,
+    "of_undamaged": 72
+   },
+   "precision": 0.881
+  },
+  "checklist": {
+   "damaged": {
+    "found": 96,
+    "of": 154,
+    "share": 0.623,
+    "ci95": [
+     0.545,
+     0.696
+    ]
+   },
+   "roof_intact_but_damaged": {
+    "found": 34,
+    "of": 56,
+    "share": 0.607,
+    "ci95": [
+     0.476,
+     0.724
+    ]
+   },
+   "false_alarms": {
+    "said_damaged": 16,
+    "of_undamaged": 72
+   },
+   "precision": 0.857
+  }
+ },
+ "Cedar Key aerial sample (122)": {
+  "buildings_read": 109,
+  "plain": {
+   "damaged": {
+    "found": 6,
+    "of": 12,
+    "share": 0.5,
+    "ci95": [
+     0.254,
+     0.746
+    ]
+   },
+   "roof_intact_but_damaged": {
+    "found": 3,
+    "of": 6,
+    "share": 0.5,
+    "ci95": [
+     0.188,
+     0.812
+    ]
+   },
+   "false_alarms": {
+    "said_damaged": 11,
+    "of_undamaged": 97
+   },
+   "precision": 0.353
+  },
+  "checklist": {
+   "damaged": {
+    "found": 7,
+    "of": 12,
+    "share": 0.583,
+    "ci95": [
+     0.32,
+     0.807
+    ]
+   },
+   "roof_intact_but_damaged": {
+    "found": 3,
+    "of": 6,
+    "share": 0.5,
+    "ci95": [
+     0.188,
+     0.812
+    ]
+   },
+   "false_alarms": {
+    "said_damaged": 10,
+    "of_undamaged": 97
+   },
+   "precision": 0.412
+  }
+ }
+}
