@@ -1,0 +1,159 @@
+{
+  "earthquake": {
+    "Ridgecrest 2019 (M7.1)": {
+      "stations": 259,
+      "rock": {
+        "median_ratio_real_to_sim": 1.65,
+        "spread_ln": 0.59,
+        "within_2x": 0.61,
+        "mmi_error_median": 0.81
+      },
+      "firm": {
+        "median_ratio_real_to_sim": 1.13,
+        "spread_ln": 0.59,
+        "within_2x": 0.78,
+        "mmi_error_median": 0.2
+      },
+      "soft": {
+        "median_ratio_real_to_sim": 0.89,
+        "spread_ln": 0.59,
+        "within_2x": 0.78,
+        "mmi_error_median": -0.2
+      },
+      "own": {
+        "median_ratio_real_to_sim": 1.13,
+        "spread_ln": 0.58,
+        "within_2x": 0.79,
+        "mmi_error_median": 0.2
+      },
+      "0-20 km": {
+        "stations": 6,
+        "median_ratio_real_to_sim": 1.3,
+        "within_2x": 0.83
+      },
+      "20-50 km": {
+        "stations": 5,
+        "median_ratio_real_to_sim": 0.51,
+        "within_2x": 0.6
+      },
+      "50-200 km": {
+        "stations": 248,
+        "median_ratio_real_to_sim": 1.14,
+        "within_2x": 0.79
+      }
+    },
+    "South Napa 2014 (M6.0)": {
+      "stations": 552,
+      "rock": {
+        "median_ratio_real_to_sim": 0.54,
+        "spread_ln": 0.62,
+        "within_2x": 0.51,
+        "mmi_error_median": -0.99
+      },
+      "firm": {
+        "median_ratio_real_to_sim": 0.38,
+        "spread_ln": 0.63,
+        "within_2x": 0.3,
+        "mmi_error_median": -1.57
+      },
+      "soft": {
+        "median_ratio_real_to_sim": 0.3,
+        "spread_ln": 0.64,
+        "within_2x": 0.18,
+        "mmi_error_median": -1.92
+      },
+      "own": {
+        "median_ratio_real_to_sim": 0.35,
+        "spread_ln": 0.66,
+        "within_2x": 0.28,
+        "mmi_error_median": -1.68
+      },
+      "0-20 km": {
+        "stations": 25,
+        "median_ratio_real_to_sim": 1.73,
+        "within_2x": 0.48
+      },
+      "20-50 km": {
+        "stations": 176,
+        "median_ratio_real_to_sim": 0.34,
+        "within_2x": 0.3
+      },
+      "50-200 km": {
+        "stations": 351,
+        "median_ratio_real_to_sim": 0.33,
+        "within_2x": 0.25
+      }
+    }
+  },
+  "flood": {
+    "marks": 127,
+    "lidar_vs_survey_ground_ft": {
+      "median": -0.07,
+      "mad": 1.24
+    },
+    "one point, by miles away": {
+      "0-0.25": {
+        "pairs": 224,
+        "median_abs_error_ft": 2.1,
+        "within_2ft": 0.5
+      },
+      "0.25-0.5": {
+        "pairs": 254,
+        "median_abs_error_ft": 4.5,
+        "within_2ft": 0.22
+      },
+      "0.5-1": {
+        "pairs": 432,
+        "median_abs_error_ft": 6.5,
+        "within_2ft": 0.22
+      },
+      "1-2": {
+        "pairs": 752,
+        "median_abs_error_ft": 7.0,
+        "within_2ft": 0.25
+      },
+      "2-5": {
+        "pairs": 3026,
+        "median_abs_error_ft": 8.0,
+        "within_2ft": 0.25
+      }
+    },
+    "water_slope_ft_per_mile": 16.7,
+    "dense": {
+      "marks": 63,
+      "median_error_ft": 0.27,
+      "median_abs_error_ft": 2.62,
+      "within_2ft": 0.4,
+      "within_5ft": 0.71,
+      "correlation": 0.14,
+      "measured_range_ft": [
+        0.0,
+        8.5
+      ]
+    },
+    "one point, within 3 km": {
+      "marks": 32,
+      "median_error_ft": 13.62,
+      "median_abs_error_ft": 13.62,
+      "within_2ft": 0.16,
+      "within_5ft": 0.25,
+      "correlation": 0.1,
+      "measured_range_ft": [
+        0.0,
+        30.0
+      ]
+    },
+    "sparse": {
+      "marks": 124,
+      "median_error_ft": 19.34,
+      "median_abs_error_ft": 19.34,
+      "within_2ft": 0.17,
+      "within_5ft": 0.38,
+      "correlation": -0.08,
+      "measured_range_ft": [
+        0.0,
+        30.0
+      ]
+    }
+  }
+}
