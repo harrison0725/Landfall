@@ -76,17 +76,25 @@ def spacing_labels(points: list[tuple[float, float]], others: list[tuple[float, 
     garages are left out, as in the national structure inventory)."""
     if not points:
         return []
-    from scipy.spatial import cKDTree
-
     others = others if others is not None else points
     if len(others) < 2:
         return [None] * len(points)
     lat0 = sum(y for _, y in points) / len(points)
     k = math.cos(math.radians(lat0))
-    to = lambda pts: np.array([(x * 111320 * k, y * 111320) for x, y in pts])  # noqa: E731
-    d, _ = cKDTree(to(others)).query(to(points), k=2)
-    near = np.where(d[:, 0] > 0.5, d[:, 0], d[:, 1])  # a point that is itself one of the others: its next one
-    return [SPACING[0] if v < SPACING_M else SPACING[1] for v in near]
+    to = lambda pts: np.array([(x * 111320 * k, y * 111320) for x, y in pts], dtype=float)  # noqa: E731
+    a, o = to(points), to(others)
+    # numpy only (the website doesn't install scipy): is any other building within SPACING_M?
+    # Buckets of SPACING_M, so each point only looks at the 9 around it.
+    cell = {}
+    for j, (cx, cy) in enumerate(np.floor(o / SPACING_M).astype(int)):
+        cell.setdefault((cx, cy), []).append(j)
+    out = []
+    for (x, y), (cx, cy) in zip(a, np.floor(a / SPACING_M).astype(int)):
+        near = [j for dx in (-1, 0, 1) for dy in (-1, 0, 1) for j in cell.get((cx + dx, cy + dy), ())]
+        d = np.hypot(o[near, 0] - x, o[near, 1] - y) if near else np.zeros(0)
+        d = d[d > 0.5]  # the point itself, when it is one of the others
+        out.append(SPACING[0] if d.size and d.min() < SPACING_M else SPACING[1])
+    return out
 
 
 # ---------------------------------------------------------------- the buildings in a square
