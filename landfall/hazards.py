@@ -849,7 +849,8 @@ def class_key(b: dict, state: str | None) -> tuple:
             b.get("material"), b.get("green"), code_era(y, state, "hurricane"), code_era(y, state, "wildfire"),
             (y or 0) >= 2002, 1976 <= (y or 0) < 2002,  # the calibration's build eras
             b.get("upkeep_points"),  # neglect seen in street photos (landfall/upkeep.py)
-            b.get("spacing"))  # distance to the next building (wildfire look-alikes)
+            b.get("spacing"),  # distance to the next building (wildfire look-alikes)
+            b.get("roof_shape"), b.get("roof_cover"))  # roof read from street photos (landfall/upkeep.py)
 
 
 def odds_table(buildings: list[dict], state: str | None, place: dict | None = None) -> tuple[list[dict], list[int]]:

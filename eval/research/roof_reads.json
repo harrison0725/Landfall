@@ -1,0 +1,162 @@
+{
+ "houses_with_survey_roof": 2940,
+ "with_photos": 596,
+ "with_pre_storm_photos": 119,
+ "read_visible": 546,
+ "shape_hip_or_gable": {
+  "buildings": 227,
+  "agree": 0.868,
+  "survey_rows_ai_cols": {
+   "gable": {
+    "gable": 66,
+    "hip": 7
+   },
+   "hip": {
+    "gable": 23,
+    "hip": 131
+   }
+  }
+ },
+ "shape_all": {
+  "buildings": 544,
+  "agree": 0.616,
+  "survey_rows_ai_cols": {
+   "complex": {
+    "complex": 0,
+    "flat": 0,
+    "gable": 0,
+    "hip": 2,
+    "hip and gable": 2
+   },
+   "flat": {
+    "complex": 1,
+    "flat": 1,
+    "gable": 5,
+    "hip": 2,
+    "hip and gable": 1
+   },
+   "gable": {
+    "complex": 14,
+    "flat": 0,
+    "gable": 66,
+    "hip": 7,
+    "hip and gable": 27
+   },
+   "hip": {
+    "complex": 23,
+    "flat": 0,
+    "gable": 23,
+    "hip": 131,
+    "hip and gable": 33
+   },
+   "hip and gable": {
+    "complex": 27,
+    "flat": 1,
+    "gable": 18,
+    "hip": 23,
+    "hip and gable": 137
+   }
+  }
+ },
+ "ai_says_hip_or_gable": {
+  "hip": {
+   "buildings": 210,
+   "survey_same": 0.624
+  },
+  "gable": {
+   "buildings": 114,
+   "survey_same": 0.579
+  }
+ },
+ "cover": {
+  "buildings": 512,
+  "agree": 0.957,
+  "survey_rows_ai_cols": {
+   "asphalt shingles": {
+    "asphalt shingles": 439,
+    "metal": 9,
+    "tile": 0
+   },
+   "metal": {
+    "asphalt shingles": 11,
+    "metal": 43,
+    "tile": 1
+   },
+   "tile": {
+    "asphalt shingles": 0,
+    "metal": 1,
+    "tile": 8
+   }
+  },
+  "ai_says": {
+   "asphalt shingles": {
+    "buildings": 457,
+    "survey_same": 0.98
+   },
+   "metal": {
+    "buildings": 57,
+    "survey_same": 0.782
+   },
+   "tile": {
+    "buildings": 9,
+    "survey_same": 0.889
+   }
+  }
+ },
+ "cover_pre_storm_photos": {
+  "buildings": 72,
+  "agree": 0.861,
+  "survey_rows_ai_cols": {
+   "asphalt shingles": {
+    "asphalt shingles": 35,
+    "metal": 5,
+    "tile": 0
+   },
+   "metal": {
+    "asphalt shingles": 3,
+    "metal": 19,
+    "tile": 1
+   },
+   "tile": {
+    "asphalt shingles": 0,
+    "metal": 1,
+    "tile": 8
+   }
+  },
+  "ai_says": {
+   "asphalt shingles": {
+    "buildings": 46,
+    "survey_same": 0.875
+   },
+   "metal": {
+    "buildings": 25,
+    "survey_same": 0.826
+   },
+   "tile": {
+    "buildings": 9,
+    "survey_same": 0.889
+   }
+  }
+ },
+ "prediction_effect": {
+  "houses": 546,
+  "no roof known (as on the website today)": {
+   "auc": 0.6962,
+   "logloss": 0.6279,
+   "predicted": 231.1,
+   "found": 196
+  },
+  "engineers' roof": {
+   "auc": 0.6845,
+   "logloss": 0.6189,
+   "predicted": 223.3,
+   "found": 196
+  },
+  "AI's roof read": {
+   "auc": 0.673,
+   "logloss": 0.6199,
+   "predicted": 221.9,
+   "found": 196
+  }
+ }
+}

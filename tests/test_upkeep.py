@@ -25,3 +25,16 @@ def test_seed_reads_attach_near_cedar_key():
     rows = [{"lon": -83.03151, "lat": 29.13664}, {"lon": -80.0, "lat": 25.0}]
     upkeep.attach(rows)
     assert "upkeep" in rows[0] and "upkeep" not in rows[1]
+
+
+def test_roof_read_feeds_hurricane_odds():
+    from landfall import hazards, upkeep
+
+    read = {"visible": True, "roof_shape": "hip", "roof_cover": "asphalt shingles"}
+    assert upkeep.roof(read) == ("hip", None)  # shingles stay unknown: 3-tab and laminated look alike
+    assert upkeep.roof({"visible": True, "roof_shape": "complex", "roof_cover": "metal"}) == (None, "metal")
+    assert upkeep.roof({"visible": False, "roof_shape": "hip"}) == (None, None)
+    b = {"material": "wood frame", "stories": 1, "year_built": 1985, "v_ult": 140}
+    hip, gable = {**b, "roof_shape": "hip"}, {**b, "roof_shape": "gable"}
+    assert hazards.class_key(hip, "FL") != hazards.class_key(gable, "FL")
+    assert hazards.hurricane(120, 0, hip, "FL")[0] < hazards.hurricane(120, 0, gable, "FL")[0]
