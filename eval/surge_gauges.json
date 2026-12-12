@@ -1,0 +1,38 @@
+{
+ "storm_gauge_pairs": 91,
+ "gauges": 10,
+ "storms": 44,
+ "wind only (refit)": {
+  "coef": [
+   0.0773,
+   0.0032
+  ],
+  "held_out_rmse_ft": 1.72,
+  "held_out_mean_error_ft": -0.3
+ },
+ "wind + size": {
+  "coef": [
+   0.0795,
+   0.0032,
+   -0.0071
+  ],
+  "held_out_rmse_ft": 1.78,
+  "held_out_mean_error_ft": -0.34
+ },
+ "current rule (Cedar Key fit)": {
+  "rmse_ft": 1.64,
+  "mean_error_ft": 0.51,
+  "corr_miss_with_size": -0.14
+ },
+ "helene": [
+  {
+   "gauge": "Cedar Key",
+   "peak_ft": 9.27,
+   "now_ft": 7.27,
+   "pred_wind only (refit)": 6.71,
+   "pred_wind + size": 6.53,
+   "r34_nm": 207.5,
+   "push_kt": 120.0
+  }
+ ]
+}

@@ -745,13 +745,13 @@ def run(body: dict) -> dict:
         rain_ft, rain_src = rain_water(req, rows, square_of, rain_in)
         logging.getLogger("uvicorn.error").info("sim run: rain water for %d buildings in %d squares took %.1f s", len(rows), len(req["squares"]), time.perf_counter() - t_rain)
         level1 = {k: climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0 for k, g in enumerate(got)}
+        surface = {k: climate.cat1_surface(g["buildings"]) for k, g in enumerate(got)}
         for i, b in enumerate(rows):
             lv = level1[square_of[i]]
             h = climate.surge_level(float(surge_kt[i]), lv)
             if rise_ft and h > 0:
                 h += rise_ft
-            d1 = (b.get("surge") or (0,))[0]
-            depth = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
+            depth = climate.building_surge(b, lv, h, surface[square_of[i]])
             surge_ft = depth
             depth = max(depth, rain_ft[i])  # rain standing in a low spot, where it's deeper than the surge
             g = round(float(gust[i]) / 2) * 2
@@ -763,7 +763,7 @@ def run(body: dict) -> dict:
             if rain_ft[i] > surge_ft:
                 hits[i]["water_from"] = "rain"
                 hits[i]["rain_water"] = rain_src[i]  # "dip": a low spot that fills; "creek": a creek that rises
-            if d1 and onshore[i] == onshore[i]:  # in the surge zone, and the storm pushed water here
+            if max(b.get("surge") or (0,)) and onshore[i] == onshore[i]:  # in the surge zone, and the storm pushed water here
                 hits[i]["wind_in"] = "straight in" if onshore[i] > 0.5 else "along the shore" if onshore[i] > -0.2 else "out to sea"
         when = hours
         has_repair = has_wet = True
@@ -1278,7 +1278,7 @@ def building_story(body: dict) -> dict:
         ser: dict = {}
         hurricane_field(path, req["forward_mph"], req["size"], np.array([b["lon"]]), np.array([b["lat"]]), series=ser, wet=rain.WETNESS[req["rain"]])
         lv = climate.cat1_level(g["buildings"]) if (g.get("site") or {}).get("surge_checked") else 0.0
-        d1 = (b.get("surge") or (0,))[0]
+        surface = climate.cat1_surface(g["buildings"])
         top_g = top_d = 0.0
         memo: dict = {}
         gust_all, push_all, rain_all = ser["gust"], ser["push"], ser["rain"]
@@ -1293,7 +1293,7 @@ def building_story(body: dict) -> dict:
             h = climate.surge_level(float(push_all[i]), lv)
             if rise_ft and h > 0:
                 h += rise_ft
-            surge = round(max(0.0, d1 - (lv - h)), 1) if d1 and h > 0 else 0.0
+            surge = climate.building_surge(b, lv, h, surface)
             depth = surge
             if rain_d is not None:
                 depth = max(depth, float(rain_d[i]))

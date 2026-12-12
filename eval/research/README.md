@@ -240,6 +240,56 @@ On the aerial agent's Cedar Key sample (the buildings with a street photo: 11 da
 
 Earlier note: Next: have the after-disaster agent answer the walls and foundation items with its grade. Let the rule checker (plain code) raise a "none" or "affected" to at least Minor when the street photo shows walls broken open or a house off its foundation. And tell the agent that an empty lot where a building stood is destroyed.
 
+## 8. Why does water damage run high in one town and low in another? (December 12)
+
+Held out town by town, the water damage model's counts were off in opposite
+directions (Cedar Key too many, Horseshoe Beach too few). Two ideas were
+tested, and the simulator's water step was fixed along the way.
+
+**Distance to open water** (`scripts/shore_exposure.py`, `scripts/research_shore_test.py`,
+`shore.csv`, `shore_test.json`). For 3,943 surveyed buildings in the three towns
+with measured water, USGS 3DEP ground heights at 10 m give the distance to
+open water (median 40-57 m in all three towns), the open water upwind (most
+reach the 5 km cap) and the share of water within 500 m. Added to the water
+damage model and tested with each town held out (water damage only, DS2+):
+
+| Model | Cedar Key | Horseshoe Beach | Fort Myers Beach |
+|---|---|---|---|
+| As now | 1.19x | 0.58x | 1.56x |
+| + distance to shore | 1.05x | 0.57x | 1.56x |
+| + open water upwind | 1.29x | 0.58x | 1.56x |
+| + all three | 1.23x | 0.57x | 1.58x |
+
+The terms are clearly real inside the data (AIC 4,359 to 4,198), but they
+don't close the gap between towns: Horseshoe Beach stays near 0.6x and Fort
+Myers Beach near 1.6x, and held-out log loss gets better in one town and
+worse in another. So shore exposure is not the answer, and the website's
+water model is unchanged. The likelier cause is the water itself: Horseshoe
+Beach has no USGS high-water marks, so its water comes from NHC's 8-12 ft
+estimate, while the other two towns have measured marks.
+
+**Storm size in the surge rule** (`scripts/surge_gauges.py`, `eval/surge_gauges.csv/json`).
+The simulator's surge rule was fit at one gauge (Cedar Key). Refit at 10 NOAA
+Gulf tide gauges over 44 storms since 2004 (91 storm-gauge peaks), held out
+gauge by gauge: wind alone 1.72 ft error, wind + storm size (34-kt radius)
+1.78 ft. Size adds nothing, and the current rule (1.64 ft) stays. Helene at
+Cedar Key is one of its biggest misses (9.3 ft measured, 7.3 ft predicted).
+
+**Fixed: from water level to water at each building.** The simulator turned a
+storm's water level into depth at a building through that building's own NHC
+Category 1 depth, which comes in whole feet on a 160 m grid and scatters by
+feet from building to building. Now the water is one flat surface over each
+one-mile square, and a building gets that surface minus its ground height
+(from the national structure inventory, within 0.3 ft of the surveyors' at
+1,057 buildings). With Helene's real water level, against the survey's
+measured water: Cedar Key typical error 1.75 ft to 0.39 ft (correlation 0.37
+to 0.76), Horseshoe Beach 2.84 to 2.58 ft (0.26 to 0.58). This changes the
+simulator and the Over the years panel. Rerunning the Helene check
+(`eval/sim_helene_check.json`): Horseshoe Beach simulated water 0.8 to 1.6 ft,
+Cedar Key counts 133 to 139 (still inside the range); the water level the
+rule gives for Helene is still too low (6.6 ft at Cedar Key vs 9.3 measured),
+which is the remaining gap.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.
