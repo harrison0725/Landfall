@@ -397,6 +397,46 @@ recovery (lights "back" when 80% of the outage is gone and stays gone).
 
 On the website, the Compare tab's recovery view says what this check found.
 
+## 13. Do the simulator's earthquake shaking and flood depth match real events? (December 12)
+
+`scripts/research_sim_checks.py` (stations `sim_quake.csv`, marks
+`sim_flood.csv`, summary `sim_checks.json`).
+
+**Earthquake.** The simulator's shaking (Boore and others 2014, from the
+distance to the break the user draws, on rock, firm or soft ground) against
+peak ground acceleration recorded at seismic stations within 200 km
+(USGS ShakeMap station lists), with each station on the ground choice
+closest to its own Vs30:
+
+* **Ridgecrest 2019 (M7.1, break drawn as a 3-point line along the surface
+  rupture), 259 stations:** real shaking was 1.13 times the simulator's
+  (median), and 79% of stations were within twice or half. About 0.2 on the
+  intensity (MMI) scale.
+* **South Napa 2014 (M6.0, one point), 552 stations:** stronger than the
+  simulator within 20 km (1.7 times), but beyond 20 km about a third of it
+  (0.33 to 0.34 times); only 28% within twice or half, about 1.7 MMI too high
+  on average. The model's own numbers check out (M6 at 30 km on rock 0.06 g),
+  so this is that quake's shaking dying off faster than the average
+  California quake, plus the soft-ground boost the simulator adds.
+
+**Flood.** The simulator's fill (ground plus depth where the user puts it,
+carried along the user's line; USGS 3DEP lidar ground) against 127 USGS
+high-water marks on the Guadalupe River after the July 2025 Texas Hill
+Country flood (STN event 357), each with its surveyed height of water above
+the ground. Lidar ground agrees with the surveyed ground within 1.2 ft
+(median).
+
+* **The water slopes:** about 17 ft per mile downstream. A one-point flood
+  is a flat surface, so it is within 2 ft half the time within a quarter
+  mile of the click, and typically off by 6.5 to 8 ft from half a mile out.
+* **Depths every other mark along the river** (about every 200 m): median
+  error 0.3 ft, median miss 2.6 ft, 71% within 5 ft. Three points over the
+  whole 30-mile reach are not enough (median 19 ft too deep).
+
+On the website, the simulator's earthquake and flood notes now say what these
+checks found, and the flood note asks for depths at several points along a
+river.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.

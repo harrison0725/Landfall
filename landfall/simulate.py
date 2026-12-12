@@ -833,7 +833,8 @@ def run(body: dict) -> dict:
         replay = {"track": [{"lon": p["lon"], "lat": p["lat"]} for p in path], "seconds": round(float(when.max()), 1), "unit": "seconds"}
         notes.append(f"A magnitude {req['magnitude']:.1f} earthquake on {req['ground']} ground. Shaking at each building comes from its distance to "
                      "where the fault breaks (NGA-West2 model of Boore and others, 2014); real shaking can be twice or half this from place to "
-                     "place. Damage and repair costs follow FEMA's Hazus earthquake curves, by how and when each building was built.")
+                     "place. Checked against seismic stations: after Ridgecrest 2019 (M7.1) 79% recorded within twice or half of this; after "
+                     "South Napa 2014 (M6.0) shaking 20 km or more away was about a third of this, and stronger than this close in. Damage and repair costs follow FEMA's Hazus earthquake curves, by how and when each building was built.")
     else:  # flood
         pts = [(p["lon"], p["lat"]) for p in path] + list(zip(lon.tolist(), lat.tolist()))
         try:
@@ -864,7 +865,9 @@ def run(body: dict) -> dict:
         replay = {"track": [{"lon": p["lon"], "lat": p["lat"], "depth_ft": p["depth_ft"]} for p in path], "reach_mi": req["reach_mi"], "unit": "miles"}
         notes.append(f"The water stands {', '.join(f'{p['depth_ft']:g}' for p in path)} ft above the ground where you put it, and fills every lower spot "
                      f"within {req['reach_mi']:g} miles. Ground heights are USGS lidar. It's a simple fill: it doesn't know about levees, "
-                     "pumps or how long the water stays.")
+                     "pumps or how long the water stays. On a river the water slopes downhill (about 17 ft per mile on the Guadalupe in July 2025), "
+                     "so one depth is only good near where you put it: checked against that flood's high-water marks, it was within 2 ft about "
+                     "half the time within a quarter mile, and typically off by about 7 ft a mile away. Add points along the river with their own depths.")
         notes.append("Damage means harm to the walls, floors or foundation at that much water above the first floor, as measured after Helene. "
                      "Water inside is shown on its own and isn't counted as damage.")
 
