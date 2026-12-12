@@ -290,6 +290,32 @@ Cedar Key counts 133 to 139 (still inside the range); the water level the
 rule gives for Helene is still too low (6.6 ft at Cedar Key vs 9.3 measured),
 which is the remaining gap.
 
+## 9. Is the upkeep effect real, or are run-down houses just closer to the water? (December 12)
+
+`scripts/research_upkeep_shore.py` (results in `upkeep_shore.json`) and
+`scripts/research_upkeep_hb.py` (Horseshoe Beach reads, `eval/field/horseshoe_beach_condition_2023.csv`).
+
+The first upkeep check (eval/vacancy_check.md) held flood zone, first floor and
+build era fixed, but not distance to the shore. Homes only, Helene, odds of
+damage per neglect point seen in street photos 13 months before (Aug 29, 2023):
+
+| Held fixed | Cedar Key DS2+ | Cedar Key DS4+ | Horseshoe Beach DS2+ | Horseshoe Beach DS4+ |
+|---|---|---|---|---|
+| flood zone, first floor, era (as before) | 1.32x (1.07-1.63) | 1.46x (1.14-1.88) | 1.44x (0.90-2.31) | 0.79x (0.53-1.18) |
+| + distance to open water | 1.37x (1.10-1.70) | 1.53x (1.17-2.00) | 1.44x (0.89-2.31) | 0.81x (0.54-1.22) |
+| + the water that came | 1.31x (1.06-1.62) | 1.46x (1.12-1.90) | 1.45x (0.90-2.33) | 0.88x (0.58-1.34) |
+| + all of these | 1.37x (1.10-1.72) | 1.56x (1.17-2.09) | 1.38x (0.85-2.25) | 0.86x (0.55-1.35) |
+
+308 Cedar Key homes, 214 Horseshoe Beach homes. In Cedar Key the effect is not
+the shore: run-down homes stood a little *farther* from open water (median 76 m
+at 4 points vs 36 m at 0), and holding it fixed makes the effect slightly
+stronger. Horseshoe Beach (same camera team, the evening of Aug 29, 2023, hours
+before Idalia) does not repeat it clearly: water there stood about 10 ft above
+the ground at nearly every home and most were damaged whatever their upkeep.
+The website keeps the first study's numbers (1.26x, 1.30x) and its note now
+says the effect is a one-town finding. The plan's 50 hand ratings to check the
+AI's reads still need a person.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.
