@@ -6,8 +6,12 @@ and water come. In Cedar Key, buildings the AI rated as run-down in street
 photos taken 13 months before Hurricane Helene were damaged far more often:
 each "neglect point" below raised the odds of damage 1.26x and of bad
 damage 1.30x, with flood zone, first-floor height and build era held
-fixed (404 surveyed buildings; eval/vacancy_check.md). The same reads say
-whether a building looks vacant.
+fixed (404 surveyed buildings; eval/vacancy_check.md). Holding distance
+to open water and the measured water fixed too, Cedar Key homes still
+showed it (1.37x per point; eval/research/README.md section 9); in
+Horseshoe Beach, with about 10 ft of water, it did not show clearly
+(1.44x, p = 0.13; 0.79x for bad damage), so the numbers stay at the
+first study's. The same reads say whether a building looks vacant.
 
 Photos come from Mapillary (landfall/street.py): for each building the
 newest photo within 35 m that looks toward it, cut from the full-size
