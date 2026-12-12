@@ -246,6 +246,40 @@ def cat1_level(buildings: list[dict]) -> float:
     return float(np.percentile(d, 95)) + CAT1_ABOVE_LOWEST_FT if d else 0.0
 
 
+def cat1_surface(buildings: list[dict]) -> float | None:
+    """The Category 1 worst-case water surface over the square, ft NAVD88:
+    the middle of (Category 1 depth + ground height) over the buildings that
+    map puts under water. The map gives whole feet on a 160 m grid, so
+    building by building this scatters by feet around one flat surface
+    (Cedar Key: 7 to 24 ft above high tide, 5th to 95th percentile); the
+    middle is steady. None without ground heights (old saved buildings)."""
+    import numpy as np
+
+    v = [(b.get("surge") or (0,))[0] + b["ground_ft"] for b in buildings
+         if (b.get("surge") or (0,))[0] and b.get("ground_ft") is not None]
+    return float(np.median(v)) if len(v) >= 5 else None
+
+
+def building_surge(b: dict, level1: float, h: float, surface: float | None) -> float:
+    """Water at one building (ft above its ground) when the storm's water
+    stands h ft above high tide, for a square whose Category 1 worst case is
+    level1 above high tide. The water is one flat surface over the square,
+    so a building gets the surface minus its ground: the Category 1 surface
+    lowered by (level1 - h). Before Dec 2026 each building's own Category 1
+    depth stood in for (surface - ground); its scatter left most of Cedar
+    Key dry in Helene (median 0 ft, measured 4.5 ft). A building the map
+    keeps dry even in Category 5 isn't reached by the sea and stays dry."""
+    if h <= 0 or level1 <= 0:
+        return 0.0
+    surge = b.get("surge") or (0,)
+    if surface is not None and b.get("ground_ft") is not None:
+        if not max(surge):
+            return 0.0
+        return round(max(0.0, (surface - b["ground_ft"]) - (level1 - h)), 1)
+    d1 = surge[0]
+    return round(max(0.0, d1 - (level1 - h)), 1) if d1 else 0.0
+
+
 def outlook(buildings: list[dict], classes: list[dict], index: list[int], state: str | None, place: dict,
             lon: float, lat: float, sd_log: float, sims: int = 4000, seed: int = 7) -> dict:
     """Chances over the next 10, 30 and 50 years for a square, from past storms."""
@@ -255,6 +289,7 @@ def outlook(buildings: list[dict], classes: list[dict], index: list[int], state:
 
     storms, years = storms_here(lon, lat)
     level1 = cat1_level(buildings) if place.get("surge_checked", True) else 0.0
+    surface = cat1_surface(buildings)
     members: dict[int, dict] = {}
     for b, i in zip(buildings, index):
         members.setdefault(i, b)
@@ -283,8 +318,7 @@ def outlook(buildings: list[dict], classes: list[dict], index: list[int], state:
                 g = round(st["gust_mph"] * gf * wind_mult / 2) * 2
                 h = max(0.0, h0 + dh) + rise_ft if h0 > 0 else 0.0
                 for ci, b in members.items():
-                    d1 = (b.get("surge") or (0,))[0]
-                    depth = round(max(0.0, d1 - (level1 - h)), 1) if d1 and h > 0 else 0.0
+                    depth = building_surge(b, level1, h, surface)
                     key = (kinds[ci], g, depth)
                     if key not in cache:
                         d, sv, _l, _w = hazards.hurricane(g, depth, b, state)

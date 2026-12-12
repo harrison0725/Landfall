@@ -31,3 +31,12 @@ def test_parse_answer_reads_demolished():
     a = parse_answer('{"category": "none", "confidence": 0.8, "evidence": "paved lot", "needs_human": true, "demolished_before_storm": true}')
     assert a["demolished"] is True
     assert parse_answer('{"category": "none", "confidence": 0.8}')["demolished"] is False
+
+
+def test_parse_answer_reads_street_walls_and_foundation():
+    from landfall.agent import parse_answer
+
+    a = parse_answer('{"category": "minor", "confidence": 0.8, "evidence": "x", "street_walls": "yes", "street_foundation": "can\'t see"}')
+    assert a["street_seen"] == {"walls": True, "foundation": False}
+    b = parse_answer('{"category": "none", "confidence": 0.8, "evidence": "x"}')
+    assert b["street_seen"] == {"walls": False, "foundation": False}

@@ -1657,6 +1657,7 @@ async function openBuilding(id) {
     ["How sure", a && a.confidence != null ? `${Math.round(a.confidence * 100)}%` : "–"],
     ["Judged by", a ? modelName(a.decided_by) : "–"],
     ["Building missing", a && a.structure_loss != null ? `${Math.round(a.structure_loss * 100)}%` : "not measured"],
+    ...(a && a.street_photos && a.street_seen ? [["Seen from the street", (a.street_seen.walls || a.street_seen.foundation) ? [a.street_seen.walls ? "walls or siding torn open" : "", a.street_seen.foundation ? "shifted on or off its foundation" : ""].filter(Boolean).join("; ") + " (damage the air can't see)" : "no wall or foundation damage seen"]] : []),
     ["Debris in yard", a && a.debris_share ? `${Math.round(a.debris_share * 100)}%` : "none found"],
     ["Flooded", a && a.flood ? a.flood.label.replace(/^Flooded: /, "yes: ") : a && a.flood_ft != null && a.flood_ft >= 0.5 ? "yes (not counted as damage)" : "no"],
     ["Flood water outside", a && a.flood_ft != null ? `${a.flood_ft.toFixed(1)} ft deep` : us ? "none measured here" : "unknown (not measured here)"],

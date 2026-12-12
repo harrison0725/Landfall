@@ -125,25 +125,43 @@ class Verdict:
     problems: list[str] = field(default_factory=list)
 
 
-def verify(call: Category, m: Measures, t: Thresholds = Thresholds()) -> Verdict:
+STREET_SEEN = {"walls": "walls or siding torn off or broken open", "foundation": "the building shifted on or off its foundation or pilings"}
+
+
+def verify(call: Category, m: Measures, t: Thresholds = Thresholds(), street: dict | None = None) -> Verdict:
     """Check a model's category against the measurements.
 
     The model may go higher than the measurement floor (it can see damage the
     masks miss), but only by one step, and never lower. Every problem comes
     back as a sentence the agent reads when it revises.
+
+    `street` is what the model said it saw in the street photos
+    ({"walls": bool, "foundation": bool}). Walls broken open or a building off
+    its foundation is damage to the structure, so it sets the floor at Minor:
+    in the Helene surveys the model was right about these 80-96% of the time
+    (eval/research/README.md, section 7), while from the air it found only a
+    quarter of the damaged buildings.
     """
     problems = []
     floor = floor_from_measures(m, t)
+    seen = [STREET_SEEN[k] for k in ("walls", "foundation") if (street or {}).get(k)]
     if not m.aligned:
         problems.append(
             "Pre and post photos did not line up with confidence; roof loss is "
             "unreliable. Mark for human review instead of trusting the numbers."
         )
-    if call < floor:
+    if seen and call < Category.MINOR:
+        problems.append(
+            f"Called {call.label}, but you said the street photos show {' and '.join(seen)}. That is damage to the "
+            "building itself: at least Minor. If the photo shows another building, say so and answer \"no\" for it."
+        )
+    elif call < floor:
         problems.append(
             f"Called {call.label}, but the measurements alone justify at least "
             f"{floor.label} (roof loss {m.roof_loss:.0%})."
         )
+    if seen:
+        floor = max(floor, Category.MINOR)
     if call - floor > 1 and m.kind != "earthquake":
         problems.append(
             f"Called {call.label}, two or more steps above what the "

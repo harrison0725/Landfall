@@ -230,6 +230,9 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
             "stories": p.get("num_story"),
             "occtype": p.get("occtype"),  # the structure inventory's use code (RES1 house, RES3 apartments...)
             "flood_zone": p.get("firmzone"),
+            # ground height, ft NAVD88 (the structure inventory's, from USGS elevation data; within 0.3 ft of the
+            # surveyors' at Cedar Key and Horseshoe Beach, median of 1,057 buildings): sets surge depth
+            "ground_ft": round(p["ground_elv"], 1) if p.get("ground_elv") is not None else None,
             # what it would cost to rebuild the structure (not the land or contents), national structure inventory
             "value": round(p["val_struct"]) if p.get("val_struct") else None,
             # who uses it (landfall/occupancy.py); the address is only used to look up rental licenses

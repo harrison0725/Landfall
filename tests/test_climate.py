@@ -53,3 +53,19 @@ def test_water_near_has_warmed_and_models_expect_more():
     assert w["f_2050"]["low"] < w["f_2050"]["med"] < w["f_2050"]["high"]
     assert w["f_2050"]["med"] > w["first10_f"] and w["models"] >= 30
     assert climate.water_near(-118.13, 34.19) is None  # Altadena: no Atlantic water nearby
+
+
+def test_building_surge_uses_one_flat_surface():
+    from landfall import climate
+
+    # five buildings the Category 1 map puts under water; their depth + ground scatter around 12 ft
+    sq = [{"surge": [d, d + 2, d + 4, d + 6, d + 8], "ground_ft": g} for d, g in [(1, 11), (8, 4), (3, 9), (6, 6), (2, 12)]]
+    surface = climate.cat1_surface(sq)
+    assert surface == 12
+    # water 4 ft below the Category 1 worst case: a building on 5 ft ground gets 12 - 5 - 4 = 3 ft,
+    # though the map's own Category 1 depth there (1 ft) would have left it dry
+    b = {"surge": [1, 3, 5, 7, 9], "ground_ft": 5.0}
+    assert climate.building_surge(b, 10.0, 6.0, surface) == 3.0
+    assert climate.building_surge({"surge": [1, 3, 5, 7, 9]}, 10.0, 6.0, surface) == 0.0  # no ground height: old rule
+    assert climate.building_surge({"surge": [0, 0, 0, 0, 0], "ground_ft": 1.0}, 10.0, 6.0, surface) == 0.0  # never reached
+    assert climate.building_surge(b, 10.0, 0.0, surface) == 0.0
