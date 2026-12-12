@@ -342,6 +342,7 @@ function tlRecover(d) {
   const none = !measured.length ? `<p class="hint">${d.events.some((e) => e.measurable) ? "Nothing measured for this country yet. Pick one below." : "No cyclone, earthquake or flood alerts here since 2012, when the night-lights satellite started."}</p>` : "";
   return `<p>How long until the lights at night came back after each disaster, from NASA's satellite pictures. Tap a bar to see the nights.</p>
     ${how}${none}${chart}${detail}${todoHtml}
+    <p class="hint"><b>Do slow lights mean damaged buildings?</b> Mostly, yes. In 24 towns that engineers surveyed after six US hurricanes (2017 to 2024), the more buildings a town had badly damaged, the longer its lights took to come back, also when comparing towns hit by the same storm. Spots where half or more buildings were badly damaged took about 49 days, and the rest took about 21. But lights also go out when the power is cut with no damage, so the wait shows how long normal life stopped, not the damage itself.</p>
     ${dark ? `<p class="tlsrc">${dark} more ${dark === 1 ? "disaster" : "disasters"} hit places with too few lights at night to measure (few people, or mostly sea).</p>` : ""}
     <p class="tlsrc">Night lights: NASA Black Marble (VIIRS, gap-filled and moonlight-corrected), served by NASA GIBS. Hardest-hit areas from GDACS.</p>`;
 }

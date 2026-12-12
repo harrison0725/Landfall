@@ -1,0 +1,135 @@
+{
+  "towns": {
+    "damaged": {
+      "rho": 0.73,
+      "p": 0.0,
+      "n": 24
+    },
+    "badly": {
+      "rho": 0.77,
+      "p": 0.0,
+      "n": 24
+    }
+  },
+  "pixels": {
+    "damaged": {
+      "rho": 0.42,
+      "p": 0.0,
+      "n": 153
+    },
+    "badly": {
+      "rho": 0.53,
+      "p": 0.0,
+      "n": 153
+    }
+  },
+  "pixels_by_storm": {
+    "Harvey 2017": {
+      "pixels": 43,
+      "damaged": {
+        "rho": 0.56,
+        "p": 0.0001,
+        "n": 43
+      },
+      "badly": {
+        "rho": 0.57,
+        "p": 0.0001,
+        "n": 43
+      },
+      "median_wait": 14.0
+    },
+    "Helene 2024": {
+      "pixels": 4,
+      "damaged": null,
+      "badly": null,
+      "median_wait": 15.5
+    },
+    "Ian 2022": {
+      "pixels": 52,
+      "damaged": {
+        "rho": 0.23,
+        "p": 0.1078,
+        "n": 52
+      },
+      "badly": {
+        "rho": 0.22,
+        "p": 0.1232,
+        "n": 52
+      },
+      "median_wait": 56.0
+    },
+    "Irma 2017": {
+      "pixels": 28,
+      "damaged": {
+        "rho": 0.76,
+        "p": 0.0,
+        "n": 28
+      },
+      "badly": {
+        "rho": 0.65,
+        "p": 0.0002,
+        "n": 28
+      },
+      "median_wait": 14.0
+    },
+    "Laura 2020": {
+      "pixels": 11,
+      "damaged": {
+        "rho": -0.51,
+        "p": 0.1061,
+        "n": 11
+      },
+      "badly": {
+        "rho": -0.25,
+        "p": 0.4586,
+        "n": 11
+      },
+      "median_wait": 10.0
+    },
+    "Michael 2018": {
+      "pixels": 15,
+      "damaged": {
+        "rho": 0.36,
+        "p": 0.1862,
+        "n": 15
+      },
+      "badly": {
+        "rho": 0.13,
+        "p": 0.6407,
+        "n": 15
+      },
+      "median_wait": 28.0
+    }
+  },
+  "pixel_groups": {
+    "half or more badly damaged": {
+      "pixels": 26,
+      "median_days": 49.0,
+      "share_back_in_30_days": 0.31
+    },
+    "under half badly damaged": {
+      "pixels": 127,
+      "median_days": 21.0,
+      "share_back_in_30_days": 0.6
+    }
+  },
+  "towns_within_storm": {
+    "badly": {
+      "rho": 0.67,
+      "p": 0.0004,
+      "n": 24
+    }
+  },
+  "pixels_within_storm": {
+    "damaged": {
+      "rho": 0.39,
+      "p": 0.0,
+      "n": 153
+    },
+    "badly": {
+      "rho": 0.36,
+      "p": 0.0,
+      "n": 153
+    }
+  }
+}
