@@ -316,6 +316,33 @@ The website keeps the first study's numbers (1.26x, 1.30x) and its note now
 says the effect is a one-town finding. The plan's 50 hand ratings to check the
 AI's reads still need a person.
 
+## 10. A second kind of disaster: the 2025 Los Angeles fires (December 12)
+
+`scripts/research_fire_test.py` (results in `fire_test.json`). Each fire is
+predicted from the other one only (30,467 inspected structures, CAL FIRE).
+Ranges are the website's 90% ranges for counts.
+
+| Method | Eaton damaged (found 9,636) | Palisades damaged (found 7,087) | ranking (AUC) Eaton / Palisades |
+|---|---|---|---|
+| Website before: look-alikes by building-rules era | 10,848 (4,718-24,941) inside | 6,252 (2,707-14,434) inside | 0.50 / 0.51 |
+| + distance to the next building (now on the website) | 11,576 (5,040-26,583) inside | 6,137 (2,657-14,174) inside | 0.55 / 0.64 |
+| Facts known before any fire (type, era, spacing, neighbors within 50 m) | 12,330 inside | 5,262 inside | 0.59 / 0.69 |
+| Inspectors' details (roof, eaves, vents, siding, windows, decks), details known only | 3,925 of 2,015 inside | 874 of 1,768 inside | 0.66 / 0.68 |
+
+The plan's test passes: the real count is inside the range for both fires,
+damaged and destroyed, in every version. But the ranges are wide (about 2.3x
+each way), and the website's old method could not tell one building from
+another at all (AUC 0.50): every building got the same ~60%. The one fact the
+website can measure anywhere that helps is spacing: buildings 20 m or more
+from the next one were damaged 44% of the time, closer ones 62%. Spacing is
+measured without sheds and garages, as in the national structure inventory
+(median nearest building 16.0 m in the inspections without them, 16.1 m in the
+inventory, Altadena). Wildfire look-alikes now match on it, and the building
+card shows it. Even the inspectors' building details rank only modestly
+(0.66-0.68): where the fire went matters far more than how a house was built,
+and the inspectors mark most details "Unknown" for houses that burned down,
+so those had to be left out of that test.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.

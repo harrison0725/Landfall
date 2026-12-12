@@ -29,3 +29,18 @@ def test_history_files_load():
     assert len(odds.history("hurricane")) == 771
     assert len(odds.history("wildfire")) > 30000
     assert odds.history("earthquake") == []
+
+
+def test_spacing_labels_and_wildfire_lookup_match_on_spacing():
+    from landfall import odds
+
+    # three houses 10 m apart in a row and one 60 m off: the last stands alone
+    m = 1 / 111320
+    pts = [(0.0, 0.0), (10 * m, 0.0), (20 * m, 0.0), (80 * m, 0.0)]
+    assert odds.spacing_labels(pts) == [odds.SPACING[0]] * 3 + [odds.SPACING[1]]
+    past = ([{"year_built": 1950, "spacing": odds.SPACING[0], "damaged": 1, "severe": 1}] * 20
+            + [{"year_built": 1950, "spacing": odds.SPACING[1], "damaged": 0, "severe": 0}] * 20)
+    close = odds.lookup({"year_built": 1950, "spacing": odds.SPACING[0]}, past, "CA", "wildfire")
+    apart = odds.lookup({"year_built": 1950, "spacing": odds.SPACING[1]}, past, "CA", "wildfire")
+    assert close["chance_damaged"] == 1.0 and apart["chance_damaged"] == 0.0
+    assert "spacing" in close["matched_on"]

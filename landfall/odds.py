@@ -64,6 +64,31 @@ HISTORIES = {
 }
 
 
+# Fire jumps from house to house: in the 2025 Los Angeles fires, buildings 20 m or more from the
+# nearest other building were damaged 44% of the time, closer ones 62% (scripts/research_fire_test.py).
+SPACING_M = 20.0
+SPACING = ("under 20 m to the next building", "20 m or more to the next building")
+
+
+def spacing_labels(points: list[tuple[float, float]], others: list[tuple[float, float]] | None = None) -> list[str | None]:
+    """How far each point stands from the nearest other building (others:
+    the buildings to measure to, default the points themselves; sheds and
+    garages are left out, as in the national structure inventory)."""
+    if not points:
+        return []
+    from scipy.spatial import cKDTree
+
+    others = others if others is not None else points
+    if len(others) < 2:
+        return [None] * len(points)
+    lat0 = sum(y for _, y in points) / len(points)
+    k = math.cos(math.radians(lat0))
+    to = lambda pts: np.array([(x * 111320 * k, y * 111320) for x, y in pts])  # noqa: E731
+    d, _ = cKDTree(to(others)).query(to(points), k=2)
+    near = np.where(d[:, 0] > 0.5, d[:, 0], d[:, 1])  # a point that is itself one of the others: its next one
+    return [SPACING[0] if v < SPACING_M else SPACING[1] for v in near]
+
+
 # ---------------------------------------------------------------- the buildings in a square
 
 
@@ -187,7 +212,8 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
     from . import hazards
 
     bbox = bbox_of(ring)
-    nsi = [p for p in _query(bbox, timeout=90) if _inside(p["x"], p["y"], ring)]
+    near = _query(bbox, timeout=90)
+    nsi = [p for p in near if _inside(p["x"], p["y"], ring)]
     states = [STATE_FIPS.get(str(p.get("cbfips", ""))[:2]) for p in nsi]
     state = max(set(states), key=states.count) if states else None
     pts = [(round(p["x"], 6), round(p["y"], 6)) for p in nsi]
@@ -241,6 +267,9 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
         })
     for r, g in zip(rows, greens):
         r["green"] = g
+    # spacing to the nearest other building, counting buildings just outside the square too
+    for r, sp in zip(rows, spacing_labels([(r["lon"], r["lat"]) for r in rows], [(p["x"], p["y"]) for p in near])):
+        r["spacing"] = sp
     if v is None and rows and place["coast_miles"] > hazards.INLAND_DESIGN_MI:
         v = hazards.INLAND_DESIGN_MPH  # ASCE's service down, far inland: the code's speed for the US interior
     for r in rows:
@@ -297,6 +326,7 @@ def history(kind: str) -> list[dict]:
                 "material": r.get("material") or None,
                 "foundation": r.get("foundation") or None,
                 "green": r.get("green") or None,
+                "spacing": r.get("spacing") or None,
                 "damaged": int(r["damaged"]),
                 "severe": int(r["severe"]),
             })
@@ -315,6 +345,7 @@ def wilson(k: int, n: int, z: float = 1.645) -> tuple[float, float]:
 
 
 MATCH = {  # the factors a group is matched on, least telling dropped first
+    "spacing": lambda r, state, kind: r.get("spacing"),
     "green": lambda r, state, kind: r.get("green"),
     "foundation": lambda r, state, kind: r.get("foundation"),
     "material": lambda r, state, kind: r.get("material"),
@@ -325,7 +356,7 @@ MATCH = {  # the factors a group is matched on, least telling dropped first
 def lookup(member: dict, past: list[dict], state: str | None, kind: str) -> dict:
     """Odds for a group (given one of its buildings) from the past buildings
     most like it."""
-    have = [f for f in ("age", "material", "foundation", "green")
+    have = [f for f in ("spacing", "age", "material", "foundation", "green")
             if MATCH[f](member, state, kind) and any(p.get(f if f != "age" else "year_built") for p in past)]
     use = list(have)
     while True:
@@ -333,7 +364,7 @@ def lookup(member: dict, past: list[dict], state: str | None, kind: str) -> dict
         like = [p for p in past if all(MATCH[f](p, state, kind) == v for f, v in want.items())]
         if len(like) >= MIN_MATCH or not use:
             break
-        use.pop()  # have is ordered age, material, foundation, green: drop from the end
+        use.pop()  # have is ordered spacing, age, material, foundation, green: drop from the end
     n = len(like)
     k = sum(p["damaged"] for p in like)
     s = sum(p["severe"] for p in like)
@@ -415,6 +446,11 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
         ms = g.pop("_members")
         if measured:
             g.update(lookup(ms[0], past, state, hkind) if past else {})
+            if past:  # members can differ in what isn't in the group's name (spacing): average their own odds
+                own = [classes[m["cls"]]["odds"][sid] for m in ms]
+                if all(o[0] is not None for o in own):
+                    g["chance_damaged"] = round(sum(o[0] for o in own) / len(own), 2)
+                    g["chance_badly_damaged_or_destroyed"] = round(sum(o[1] for o in own) / len(own), 2)
         else:
             sev = [classes[m["cls"]]["odds"][sid][1] for m in ms]
             g["chance_damaged"] = round(sum(m["chance_damaged"] for m in ms) / len(ms), 2)

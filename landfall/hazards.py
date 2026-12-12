@@ -124,7 +124,7 @@ SCENARIOS: dict[str, dict] = {
         "unit": "",
         "categories": [("la2025", "Wind-driven fire reaching the streets (like Los Angeles, 2025)", None)],
         "default": "la2025",
-        "note": "measured: the share of look-alike buildings damaged in the 2025 Eaton and Palisades fires",
+        "note": "measured: the share of look-alike buildings damaged in the 2025 Eaton and Palisades fires, matched on how close the next building stands and the building-rules era",
     },
 }
 # the past disaster each measured scenario's buildings come from (odds.HISTORIES key)
@@ -848,7 +848,8 @@ def class_key(b: dict, state: str | None) -> tuple:
     return (wind_key(b, state), tuple(b.get("surge") or ()), b.get("flood_zone"), "manufactured" in (b.get("material") or ""), quake_model(b, state), b.get("foundation"), (b.get("stories") or 1) >= 2,
             b.get("material"), b.get("green"), code_era(y, state, "hurricane"), code_era(y, state, "wildfire"),
             (y or 0) >= 2002, 1976 <= (y or 0) < 2002,  # the calibration's build eras
-            b.get("upkeep_points"))  # neglect seen in street photos (landfall/upkeep.py)
+            b.get("upkeep_points"),  # neglect seen in street photos (landfall/upkeep.py)
+            b.get("spacing"))  # distance to the next building (wildfire look-alikes)
 
 
 def odds_table(buildings: list[dict], state: str | None, place: dict | None = None) -> tuple[list[dict], list[int]]:

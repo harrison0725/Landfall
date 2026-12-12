@@ -1,0 +1,243 @@
+{
+ "what": "each 2025 Los Angeles fire predicted from the other one only",
+ "range_sd_log": 0.5,
+ "structures": {
+  "Eaton": 18386,
+  "Palisades": 12081
+ },
+ "damaged_share_by_spacing": {
+  "10-20 m": 0.616,
+  "20 m or more": 0.437,
+  "5-10 m": 0.645,
+  "under 5 m": 0.281
+ },
+ "buildings_by_spacing": {
+  "10-20 m": 17830,
+  "20 m or more": 11569,
+  "5-10 m": 1036,
+  "under 5 m": 32
+ },
+ "damaged_share_two_bands": {
+  "20 m or more to the next building": 0.437,
+  "under 20 m to the next building": 0.617
+ },
+ "arms": {
+  "as now (era only)": {
+   "Eaton": {
+    "damaged": {
+     "found": 9636,
+     "predicted": 10848,
+     "range_90": [
+      4718,
+      24941
+     ],
+     "inside": true,
+     "ratio": 1.13,
+     "auc": 0.5,
+     "logloss": 0.7008
+    },
+    "destroyed": {
+     "found": 9418,
+     "predicted": 10480,
+     "range_90": [
+      4556,
+      24106
+     ],
+     "inside": true,
+     "ratio": 1.11,
+     "auc": 0.5,
+     "logloss": 0.6996
+    }
+   },
+   "Palisades": {
+    "damaged": {
+     "found": 7087,
+     "predicted": 6252,
+     "range_90": [
+      2707,
+      14434
+     ],
+     "inside": true,
+     "ratio": 0.88,
+     "auc": 0.51,
+     "logloss": 0.6935
+    },
+    "destroyed": {
+     "found": 6845,
+     "predicted": 6118,
+     "range_90": [
+      2648,
+      14130
+     ],
+     "inside": true,
+     "ratio": 0.89,
+     "auc": 0.51,
+     "logloss": 0.6986
+    }
+   }
+  },
+  "+ spacing": {
+   "Eaton": {
+    "damaged": {
+     "found": 9636,
+     "predicted": 11576,
+     "range_90": [
+      5040,
+      26583
+     ],
+     "inside": true,
+     "ratio": 1.2,
+     "auc": 0.545,
+     "logloss": 0.7339
+    },
+    "destroyed": {
+     "found": 9418,
+     "predicted": 11150,
+     "range_90": [
+      4853,
+      25616
+     ],
+     "inside": true,
+     "ratio": 1.18,
+     "auc": 0.544,
+     "logloss": 0.7312
+    }
+   },
+   "Palisades": {
+    "damaged": {
+     "found": 7087,
+     "predicted": 6137,
+     "range_90": [
+      2657,
+      14174
+     ],
+     "inside": true,
+     "ratio": 0.87,
+     "auc": 0.643,
+     "logloss": 0.6701
+    },
+    "destroyed": {
+     "found": 6845,
+     "predicted": 6002,
+     "range_90": [
+      2597,
+      13865
+     ],
+     "inside": true,
+     "ratio": 0.88,
+     "auc": 0.646,
+     "logloss": 0.675
+    }
+   }
+  },
+  "facts known before a fire (logistic)": {
+   "Eaton": {
+    "damaged": {
+     "found": 9636,
+     "predicted": 12330,
+     "range_90": [
+      5373,
+      28290
+     ],
+     "inside": true,
+     "ratio": 1.28,
+     "auc": 0.594,
+     "logloss": 0.7399
+    },
+    "destroyed": {
+     "found": 9418,
+     "predicted": 11991,
+     "range_90": [
+      5224,
+      27521
+     ],
+     "inside": true,
+     "ratio": 1.27,
+     "auc": 0.596,
+     "logloss": 0.7346
+    }
+   },
+   "Palisades": {
+    "damaged": {
+     "found": 7087,
+     "predicted": 5262,
+     "range_90": [
+      2274,
+      12174
+     ],
+     "inside": true,
+     "ratio": 0.74,
+     "auc": 0.694,
+     "logloss": 0.6722
+    },
+    "destroyed": {
+     "found": 6845,
+     "predicted": 5111,
+     "range_90": [
+      2208,
+      11829
+     ],
+     "inside": true,
+     "ratio": 0.75,
+     "auc": 0.696,
+     "logloss": 0.6724
+    }
+   }
+  },
+  "inspector details + spacing, details known (logistic)": {
+   "Eaton": {
+    "damaged": {
+     "found": 2015,
+     "predicted": 3925,
+     "range_90": [
+      1691,
+      9105
+     ],
+     "inside": true,
+     "ratio": 1.95,
+     "auc": 0.661,
+     "logloss": 0.5667
+    },
+    "destroyed": {
+     "found": 1809,
+     "predicted": 3521,
+     "range_90": [
+      1515,
+      8180
+     ],
+     "inside": true,
+     "ratio": 1.95,
+     "auc": 0.68,
+     "logloss": 0.5211
+    }
+   },
+   "Palisades": {
+    "damaged": {
+     "found": 1768,
+     "predicted": 874,
+     "range_90": [
+      365,
+      2087
+     ],
+     "inside": true,
+     "ratio": 0.49,
+     "auc": 0.678,
+     "logloss": 0.6281
+    },
+    "destroyed": {
+     "found": 1552,
+     "predicted": 748,
+     "range_90": [
+      311,
+      1794
+     ],
+     "inside": true,
+     "ratio": 0.48,
+     "auc": 0.697,
+     "logloss": 0.5797
+    }
+   }
+  }
+ },
+ "structures_with_all_details_known": 16732
+}

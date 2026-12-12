@@ -20,10 +20,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from landfall.odds import HISTORY, green_at  # noqa: E402
+from landfall.odds import HISTORY, green_at, spacing_labels  # noqa: E402
 
 MAT = {"wood": "wood frame", "manufactured": "manufactured (mobile) home"}
-COLS = ["year_built", "material", "foundation", "green", "damaged", "severe"]
+COLS = ["year_built", "material", "foundation", "green", "spacing", "damaged", "severe"]
 
 
 def helene() -> None:
@@ -39,12 +39,13 @@ def helene() -> None:
 
 def la_fires() -> None:
     out = []
-    for r in csv.DictReader(open("eval/field/la_fires_dins.csv")):
+    rows = [r for r in csv.DictReader(open("eval/field/la_fires_dins.csv")) if r["DAMAGE"] != "Inaccessible"]
+    pts = [(float(r["LONGITUDE"]), float(r["LATITUDE"])) for r in rows]
+    main = [p for p, r in zip(pts, rows) if not r["STRUCTURET"].startswith("Utility")]
+    for r, sp in zip(rows, spacing_labels(pts, main)):
         d = r["DAMAGE"]
-        if d == "Inaccessible":
-            continue
         y = r["YEARBUILT"]
-        out.append({"year_built": y if y and 1700 < int(float(y)) <= 2026 else "", "material": "", "foundation": "", "green": "",
+        out.append({"year_built": y if y and 1700 < int(float(y)) <= 2026 else "", "material": "", "foundation": "", "green": "", "spacing": sp or "",
                     "damaged": int(d in ("Minor (10-25%)", "Major (26-50%)", "Destroyed (>50%)")), "severe": int(d == "Destroyed (>50%)")})
     for r in out:
         if r["year_built"]:
