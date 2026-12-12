@@ -1,0 +1,33 @@
+event,town,buildings,damaged,badly,lit_pixels,built_pixels,worst,normal,days_back,status
+Harvey 2017,aransas pass,49,0.51,0.245,2,2,,,,
+Harvey 2017,ingleside,54,0.333,0.074,6,6,1.0,0.0,18.0,back
+Harvey 2017,port aransas,118,0.424,0.127,10,11,1.0,0.1,51.0,back
+Harvey 2017,portland,148,0.176,0.0,9,9,0.556,0.0,17.0,back
+Harvey 2017,refugio,39,0.231,0.0,5,5,1.0,0.0,7.0,back
+Harvey 2017,rockport,436,0.596,0.239,29,37,1.0,0.069,54.0,back
+Harvey 2017,seadrift,34,0.176,0.029,1,2,,,,
+Harvey 2017,sinton,41,0.0,0.0,3,3,0.333,0.0,7.0,back
+Harvey 2017,tivoli,25,0.36,0.08,0,4,,,,
+Helene 2024,cedar key,770,0.179,0.105,3,36,1.0,0.0,7.0,back
+Helene 2024,horseshoe beach,313,0.722,0.527,2,9,,,,
+Ian 2022,fort myers beach,3407,0.485,0.32,56,61,1.0,0.009,,not_back
+Irma 2017,big pine key,66,0.606,0.197,5,18,1.0,0.0,63.0,back
+Irma 2017,cudjoe key,50,0.54,0.2,7,9,1.0,0.071,171.0,back
+Irma 2017,everglades city,71,0.183,0.014,4,4,1.0,0.0,36.0,back
+Irma 2017,goodland,55,0.2,0.091,2,2,,,,
+Irma 2017,islamorada,20,0.25,0.1,3,4,0.667,0.0,31.0,back
+Irma 2017,little torch key,59,0.712,0.373,2,8,,,,
+Irma 2017,marathon,39,0.385,0.179,10,10,0.7,0.0,26.0,back
+Irma 2017,marco island,192,0.161,0.005,31,31,0.419,0.0,17.0,back
+Irma 2017,ponte vedra beach,25,0.32,0.16,0,3,,,,
+Irma 2017,ramrod key,47,0.702,0.383,4,8,1.0,0.125,143.0,back
+Irma 2017,sugarloaf key,29,0.483,0.207,1,8,,,,
+Irma 2017,summerland key,22,0.545,0.227,5,9,1.0,0.0,,not_back
+Laura 2020,iowa,48,0.104,0.0,4,4,0.25,0.0,8.0,back
+Laura 2020,lake charles,150,0.413,0.047,6,6,0.5,0.0,3.0,back
+Laura 2020,sulphur,105,0.038,0.0,5,5,0.8,0.0,20.0,back
+Michael 2018,lynn haven,28,0.393,0.107,9,10,1.0,0.0,24.0,back
+Michael 2018,mexico beach,112,0.616,0.295,17,22,1.0,0.029,34.0,back
+Michael 2018,panama city,131,0.618,0.137,24,24,1.0,0.021,55.0,back
+Michael 2018,port st joe,113,0.496,0.239,4,18,1.0,0.0,34.0,back
+Michael 2018,southport,22,0.545,0.045,5,5,1.0,0.0,27.0,back

@@ -369,6 +369,34 @@ gable, and metal or tile, feed the hurricane odds; shingles stay unknown,
 since 3-tab and laminated (1.49x apart) look alike in a photo. The building
 card shows a "Roof" row.
 
+## 12. Do slow-to-return lights go with damaged buildings? (December 12)
+
+`scripts/research_recovery.py` (towns `recovery_towns.csv`, 500 m spots
+`recovery.csv`, summary `recovery.json`). For every surveyed storm since the
+night-lights satellite started (Harvey, Irma, Michael, Laura, Ian, Helene):
+NASA Black Marble nights from 40 days before to a year after landfall, over
+each surveyed town (20+ buildings), measured the way the Compare tab measures
+recovery (lights "back" when 80% of the outage is gone and stays gone).
+
+* **Town by town (24 towns with enough lights): harder-hit towns took
+  longer.** Rank correlation with the share badly damaged 0.77 (any damage
+  0.73); comparing only towns hit by the same storm, 0.67 (p < 0.001), so it
+  isn't just that some storms were worse. Fort Myers Beach (32% badly
+  damaged) was still below normal a year after Ian; Cudjoe and Ramrod Keys
+  (20 to 38%) took about 5 months; Sinton, Refugio and Cedar Key about a week.
+* **Spot by spot (153 night-lights pixels with 5+ surveyed buildings):**
+  correlation 0.53 (0.36 within storm). Spots where half or more buildings
+  were badly damaged took a median 49 days and 31% were back within a month;
+  the rest 21 days and 60%. Strong for Harvey and Irma (0.57, 0.65), weak for
+  Ian and Michael (0.22, 0.13, not clear), none for Laura (few badly
+  damaged buildings in its survey).
+* **Limits:** small towns have only a handful of lit pixels (Cedar Key 3;
+  Horseshoe Beach and 7 others too dark to measure). Lights also go out with
+  power cuts and no damage (Laura's Lake Charles came back in 3 days with 41%
+  damaged), so the wait measures how long normal life stopped, not damage.
+
+On the website, the Compare tab's recovery view says what this check found.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.
