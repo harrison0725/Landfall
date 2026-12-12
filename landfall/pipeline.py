@@ -1281,6 +1281,8 @@ def assess(
             rec["first_floor_ft"] = a.first_floor_ft
             if a.built:
                 rec["built_from_street"] = a.built
+            if a.street_seen is not None:
+                rec["street_seen"] = a.street_seen  # walls torn open / off its foundation, seen from the street
         if no_before and not rec["needs_human"]:
             # one photo shows what is there, not what changed
             rec["needs_human"] = True

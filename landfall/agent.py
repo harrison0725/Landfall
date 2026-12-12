@@ -116,9 +116,9 @@ ANSWER = """Answer with JSON only, no other text:
 {"category": "none|affected|minor|major|destroyed", "confidence": 0.0-1.0, "evidence": "one or two sentences naming what you see in the photos", "needs_human": true|false, "demolished_before_storm": true|false}"""
 
 
-STREET_NOTE = """Street-level photos (Mapillary) taken after the disaster follow the aerial pair, one image each, with where each was taken from. A photo from above sees only the roof; these show what it can't: walls and siding torn off or punched in, broken or boarded windows and doors, a house shifted on or knocked off its foundation or pilings, a porch, deck or stairs torn away, a waterline or mud line on the walls, soaked furniture, drywall or carpet piled at the curb (a sign water got inside: say so, but it is flooding, not damage). Use them for the parts of the house the aerial pair can't see, and let clear damage to the building in them raise your call: walls broken open or a house off its foundation is major. They can show a neighbour, a car or a tree instead of this house: the building is where the photo looks (its middle), at the distance given; if you can't tell which building is this one, ignore the photo and say so. Street photos taken weeks later may show repairs or cleanup already done.
+STREET_NOTE = """Street-level photos (Mapillary) taken after the disaster follow the aerial pair, one image each, with where each was taken from. A photo from above sees only the roof; these show what it can't: walls and siding torn off or punched in, broken or boarded windows and doors, a house shifted on or knocked off its foundation or pilings, a porch, deck or stairs torn away, a waterline or mud line on the walls, soaked furniture, drywall or carpet piled at the curb (a sign water got inside: say so, but it is flooding, not damage). Use them for the parts of the house the aerial pair can't see, and let clear damage to the building in them raise your call: walls or siding torn off or broken open, or a house shifted on or off its foundation or pilings, is at least minor, and walls broken open or a house off its foundation is major. An empty lot, a bare slab or bare pilings where the before photo shows a building means it was destroyed (unless it was already gone before the storm: then demolished_before_storm). They can show a neighbour, a car or a tree instead of this house: the building is where the photo looks (its middle), at the distance given; if you can't tell which building is this one, ignore the photo and say so. Street photos taken weeks later may show repairs or cleanup already done.
 
-From the street photos, also estimate how high the lowest living floor is above the ground in feet (the top of the steps up to the front door, or the floor above pilings or a garage; count the steps at about 0.6 ft each). Give null if you can't see it. Also say how the building is built, as far as the street photos show it: "material" (what the walls are made of: "wood" for wood frame with siding, "masonry" for concrete block or brick, "concrete" for poured concrete, "steel", "manufactured" for a mobile or manufactured home, or null), "foundation" (what it stands on: "slab", "crawlspace", "piers" for short posts or block columns, "piles" for tall pilings or columns with open space or parking under the house, "fill", "solid wall", or null) and "stories" (living floors above the ground, not counting parking or open space under the house, or null). Add these fields to your JSON answer: "first_floor_ft": number or null, "material", "foundation", "stories", and "street_evidence": one sentence on what the street photos show of this building, or why they don't help.
+From the street photos, also estimate how high the lowest living floor is above the ground in feet (the top of the steps up to the front door, or the floor above pilings or a garage; count the steps at about 0.6 ft each). Give null if you can't see it. Also say how the building is built, as far as the street photos show it: "material" (what the walls are made of: "wood" for wood frame with siding, "masonry" for concrete block or brick, "concrete" for poured concrete, "steel", "manufactured" for a mobile or manufactured home, or null), "foundation" (what it stands on: "slab", "crawlspace", "piers" for short posts or block columns, "piles" for tall pilings or columns with open space or parking under the house, "fill", "solid wall", or null) and "stories" (living floors above the ground, not counting parking or open space under the house, or null). Add these fields to your JSON answer: "street_walls": "yes" if the street photos show this building's walls, siding or sheathing torn off, punched in or broken open, "no" if they show its walls whole, "can't see" otherwise; "street_foundation": "yes" if they show it shifted on or off its foundation or pilings, or pilings leaning or broken, "no" or "can't see" likewise; "first_floor_ft": number or null, "material", "foundation", "stories", and "street_evidence": one sentence on what the street photos show of this building, or why they don't help.
 
 """
 
@@ -164,6 +164,7 @@ class Assessment:
     street_photos: int = 0
     flood: dict | None = None  # flooding, stated beside the category (fema.flood_status)
     built: dict | None = None  # material, foundation, stories read off street photos
+    street_seen: dict | None = None  # {"walls": bool, "foundation": bool}: damage below the roof the street photos showed
 
 
 def pair_image(pre: np.ndarray, post: np.ndarray, outline: list[tuple[float, float]], scale: int = 3) -> str:
@@ -315,6 +316,7 @@ def parse_answer(text: str) -> dict:
         first_floor_ft=_feet(a.get("first_floor_ft")),
         street_evidence=str(a.get("street_evidence") or "").strip(),
         built=_built(a),
+        street_seen={k: str(a.get(f"street_{k}") or "").strip().lower() == "yes" for k in ("walls", "foundation")},
     )
 
 
@@ -363,7 +365,7 @@ def _converse(url: str, key: str, model: str, messages: list[dict], m: Measures,
             # floors don't apply. An assessor confirms it on the ground.
             trace.append(dict(model=model, round=round_, answer={**answer, "category": answer["category"].name}, verifier=[]))
             return answer, False
-        v = verify(answer["category"], m)
+        v = verify(answer["category"], m, street=answer.get("street_seen"))
         trace.append(dict(model=model, round=round_, answer={**answer, "category": answer["category"].name}, verifier=v.problems))
         if v.ok:
             return answer, True
@@ -466,4 +468,5 @@ def assess(
         street_photos=len(street or []),
         flood=flood,
         built=answer.get("built") if street else None,
+        street_seen=answer.get("street_seen") if street else None,
     )

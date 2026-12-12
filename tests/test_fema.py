@@ -57,3 +57,16 @@ def test_verifier_does_not_raise_for_flood():
     assert verify(Category.NONE, m(flood=3.0)).ok
     v = verify(Category.MAJOR, m(flood=6.0))
     assert not v.ok  # two steps above what the building shows
+
+
+def test_street_walls_raise_floor_to_minor():
+    from landfall.fema import Category, verify
+
+    v = verify(Category.NONE, m(), street={"walls": True, "foundation": False})
+    assert not v.ok and "street photos" in v.problems[0]
+    assert verify(Category.MINOR, m(), street={"walls": True}).ok
+    # major is one step above the street floor, so it needs no extra justification
+    assert verify(Category.MAJOR, m(), street={"foundation": True}).ok
+    # without the street finding, none stays fine and major is two steps too high
+    assert verify(Category.NONE, m(), street={"walls": False, "foundation": False}).ok
+    assert not verify(Category.MAJOR, m()).ok
