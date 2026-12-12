@@ -1,0 +1,173 @@
+{
+ "what": "Helene drawn in the simulator (NHC best track, forward speed from the track) vs the PRJ-6245 survey; 'large' is how a user would set Helene, 'average' shows how much the size choice matters",
+ "path": [
+  {
+   "lon": -86.5,
+   "lat": 23.6,
+   "mph": 86
+  },
+  {
+   "lon": -85.8,
+   "lat": 24.7,
+   "mph": 98
+  },
+  {
+   "lon": -85.0,
+   "lat": 26.6,
+   "mph": 121
+  },
+  {
+   "lon": -84.3,
+   "lat": 28.7,
+   "mph": 138
+  },
+  {
+   "lon": -83.7,
+   "lat": 30.0,
+   "mph": 138
+  },
+  {
+   "lon": -83.5,
+   "lat": 30.8,
+   "mph": 109
+  },
+  {
+   "lon": -83.3,
+   "lat": 31.3,
+   "mph": 92
+  },
+  {
+   "lon": -83.1,
+   "lat": 32.9,
+   "mph": 69
+  },
+  {
+   "lon": -83.2,
+   "lat": 34.4,
+   "mph": 52
+  }
+ ],
+ "forward_mph": 27.0,
+ "sizes": {
+  "large": {
+   "Cedar Key": {
+    "surveyed": 771,
+    "simulator_buildings_in_squares": 1476,
+    "matched": 695,
+    "damaged": {
+     "found": 118,
+     "predicted": 133.2,
+     "range_90": [
+      70,
+      254
+     ],
+     "inside": true
+    },
+    "badly_damaged": {
+     "found": 70,
+     "predicted": 60.5,
+     "range_90": [
+      31,
+      118
+     ],
+     "inside": true
+    },
+    "ratio_predicted_to_found": 1.13,
+    "auc": 0.686,
+    "simulator_gust_mph_median": 100.0,
+    "survey_gust_mph_median": 85.3,
+    "simulator_water_ft_median": 0.0,
+    "survey_water_ft_median": 4.3
+   },
+   "Horseshoe Beach": {
+    "surveyed": 313,
+    "simulator_buildings_in_squares": 551,
+    "matched": 304,
+    "damaged": {
+     "found": 220,
+     "predicted": 155.4,
+     "range_90": [
+      82,
+      294
+     ],
+     "inside": true
+    },
+    "badly_damaged": {
+     "found": 161,
+     "predicted": 64.1,
+     "range_90": [
+      33,
+      124
+     ],
+     "inside": false
+    },
+    "ratio_predicted_to_found": 0.71,
+    "auc": 0.636,
+    "simulator_gust_mph_median": 122.0,
+    "survey_gust_mph_median": 98.7,
+    "simulator_water_ft_median": 0.8,
+    "survey_water_ft_median": 10.0
+   }
+  },
+  "average": {
+   "Cedar Key": {
+    "surveyed": 771,
+    "simulator_buildings_in_squares": 1476,
+    "matched": 695,
+    "damaged": {
+     "found": 118,
+     "predicted": 43.4,
+     "range_90": [
+      22,
+      85
+     ],
+     "inside": false
+    },
+    "badly_damaged": {
+     "found": 70,
+     "predicted": 25.1,
+     "range_90": [
+      12,
+      51
+     ],
+     "inside": false
+    },
+    "ratio_predicted_to_found": 0.37,
+    "auc": 0.699,
+    "simulator_gust_mph_median": 82.0,
+    "survey_gust_mph_median": 85.3,
+    "simulator_water_ft_median": 0.0,
+    "survey_water_ft_median": 4.3
+   },
+   "Horseshoe Beach": {
+    "surveyed": 313,
+    "simulator_buildings_in_squares": 551,
+    "matched": 304,
+    "damaged": {
+     "found": 220,
+     "predicted": 84.3,
+     "range_90": [
+      44,
+      162
+     ],
+     "inside": false
+    },
+    "badly_damaged": {
+     "found": 161,
+     "predicted": 25.0,
+     "range_90": [
+      12,
+      51
+     ],
+     "inside": false
+    },
+    "ratio_predicted_to_found": 0.38,
+    "auc": 0.624,
+    "simulator_gust_mph_median": 100.0,
+    "survey_gust_mph_median": 98.7,
+    "simulator_water_ft_median": 0.8,
+    "survey_water_ft_median": 10.0
+   }
+  }
+ }
+}

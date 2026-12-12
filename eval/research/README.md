@@ -173,6 +173,46 @@ The structure inventory calls most wooden Cedar Key houses masonry. Its foundati
 
 The agent's own aerial-only drafts caught 3 of 8 damaged buildings whose roofs were damaged, but only 1 of 5 whose roofs were intact. These samples are small.
 
+## 6. Do better building facts make the predictions better? (December 12)
+
+Section 5 shows the AI reads walls far better than the national building database. The obvious next question: if the predictions get the AI's facts instead, do they get better? `scripts/research_street_facts.py` and `scripts/research_facts_test.py` answer it. Results: `street_facts.csv`, `live_nsi.csv`, `facts_test.json`.
+
+**Photos from before the storm.** For every surveyed building, Mapillary photos taken in the five years before landfall, within 35 m, looking toward it. Using only pre-storm photos means destroyed houses can still be read, and nothing about the damage leaks into the facts. The AI (Muse Spark, falling back to Muse Spark Open) read walls, foundation, stories and first-floor height. Before-storm photos are common only in the two Helene towns:
+
+| Place | Buildings | Read by the AI |
+|---|---|---|
+| Cedar Key | 771 | 400 |
+| Horseshoe Beach | 313 | 226 |
+| Fort Myers Beach | 3,407 | 43 |
+| Irma | 836 | 41 |
+| Laura | 424 | 38 |
+| Michael | 547 | 29 |
+| Harvey | 1,133 | 0 (no photos before 2017) |
+
+**The facts themselves.** Against the inspectors, on 626 Helene buildings the AI read:
+
+| Fact | AI | Live database (what the website uses) | The survey files' own database columns |
+|---|---|---|---|
+| Walls | 78% | 42% | 83% |
+| Foundation height (at grade / short / tall) | 62% | 41% | 48% |
+| First-floor height | median off by 1.0 ft, 69% within 2 ft, reads 1.3 ft low on average | | |
+
+A catch found on the way: the walls and foundation in `buildings.csv` came with the survey files, and they agree with the inspectors far more often than the live database API that the website reads (83% vs 42% for walls). So the earlier tests in this folder ran on better facts than the website has. The test below adds the live database as its own source.
+
+**The test.** The same leave-one-place-out v2 predictions as section 1, run with five sources of walls, foundation and stories. Scored on the 777 buildings the AI read:
+
+| Source | Log loss (lower is better) | AUC | Predicted damaged (351 found) |
+|---|---|---|---|
+| Live database (website today) | 0.527 | 0.829 | 296 |
+| Survey files' database columns | 0.533 | 0.824 | 307 |
+| AI | 0.533 | 0.824 | 307 |
+| AI + its first-floor height | 0.533 | 0.824 | 309 |
+| Inspectors' own facts (Helene towns; elsewhere the survey files' columns) | 0.533 | 0.824 | 305 |
+
+Every difference is within ±0.015 in log loss and ±0.01 in AUC at the big places, inside the bootstrap noise (`facts_test.json` has each place with 90% intervals of the change). The same holds on all 1,084 Helene buildings.
+
+**What this means.** The plan's test (lower error and better ranking with the AI's facts) is **not met**, and the reason is a useful finding: **with the current model, even perfect walls and foundation facts don't change the predictions.** Wind, water depth and build year carry the prediction. A direct check agrees: in the two Helene towns, at the same wind, water and build era, walls add nothing (likelihood-ratio p = 0.49, `facts_test.json` "signal_check"). Foundation height adds a little (p = 0.008; tall foundations had lower odds), but the model already gets most of that through water depth. So the AI's better facts have nowhere to go yet. To make them count, the model has to learn from walls and foundation where they matter: wind damage to manufactured homes and older wood frames, and wave damage to buildings on short foundations. That needs more surveyed buildings with good facts than two towns. Until then, the website keeps using the database's facts for predictions, and the AI's reads stay where they help today: describing buildings and grading damage after a storm.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.
