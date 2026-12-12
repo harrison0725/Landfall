@@ -790,6 +790,7 @@ function buildingCard(p) {
     ${fact("Walls", p.material || "unknown", "", meaning("material", p.material))}
     ${fact("Foundation", p.foundation || "unknown", "", meaning("foundation", p.foundation))}
     ${fact("Around it", p.green, "", meaning("green", p.green))}
+    ${p.spacing ? fact("Next building", p.spacing.replace(" to the next building", ""), "structure inventory", "Fire jumps from house to house: in the 2025 Los Angeles fires, buildings 20 m or more from the next one were damaged 44% of the time, closer ones 62%. Wildfire odds match on it.") : ""}
     ${fact("Flood zone", p.flood_zone && p.flood_zone !== "NaN" ? p.flood_zone : "", "", meaning("zone", p.flood_zone))}
     ${p.occupancy ? fact("Who uses it", OCC_LABEL[p.occupancy] + (p.occupancy === "apartments" && p.res_units > 1 ? ` · ${p.res_units.toLocaleString()} units` : ""), p.occupancy === "rental" ? "state license" : p.occupancy === "owner" || p.occupancy === "apartments" ? (p.homestead == null ? "structure inventory" : "tax roll") : "tax roll + photo", OCC_MEANS[p.occupancy]) : ""}
     ${upkeepFacts(p, fact)}
