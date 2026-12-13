@@ -1,0 +1,224 @@
+{
+ "what": "Step 1 (scripts/research_facts_test.py) found that better walls and\nfoundation facts changed nothing, because the model barely uses them: the\nwind part is Hazus recalibrated on build era alone, the water part sees the\nfoundation only through the spread of first-floor heights. Here the model\ngets a handful of terms where the engineering says facts should matter, fit\non every survey with facts, leave one place out (v3):",
+ "buildings": 7431,
+ "ai_read": 777,
+ "on buildings the AI read": {
+  "v2 database": {
+   "logloss": 0.5333,
+   "auc": 0.824,
+   "predicted": 306.7,
+   "vs_v3_database": -0.0182,
+   "vs_v3_database_90": [
+    -0.0281,
+    -0.0093
+   ]
+  },
+  "v3 database": {
+   "logloss": 0.5514,
+   "auc": 0.809,
+   "predicted": 318.4,
+   "vs_v3_database": 0.0,
+   "vs_v3_database_90": [
+    0.0,
+    0.0
+   ]
+  },
+  "v2 AI": {
+   "logloss": 0.5331,
+   "auc": 0.824,
+   "predicted": 307.1,
+   "vs_v3_database": -0.0183,
+   "vs_v3_database_90": [
+    -0.0296,
+    -0.0071
+   ]
+  },
+  "v3 AI": {
+   "logloss": 0.5408,
+   "auc": 0.812,
+   "predicted": 326.1,
+   "vs_v3_database": -0.0106,
+   "vs_v3_database_90": [
+    -0.0208,
+    0.0008
+   ]
+  },
+  "v2 live database": {
+   "logloss": 0.5274,
+   "auc": 0.829,
+   "predicted": 295.8,
+   "vs_v3_database": -0.0241,
+   "vs_v3_database_90": [
+    -0.0361,
+    -0.0136
+   ]
+  },
+  "v3 live database": {
+   "logloss": 0.5284,
+   "auc": 0.82,
+   "predicted": 312.5,
+   "vs_v3_database": -0.0231,
+   "vs_v3_database_90": [
+    -0.0357,
+    -0.0109
+   ]
+  },
+  "v2 inspectors": {
+   "logloss": 0.5334,
+   "auc": 0.824,
+   "predicted": 305.3,
+   "vs_v3_database": -0.0181,
+   "vs_v3_database_90": [
+    -0.0293,
+    -0.008
+   ]
+  },
+  "v3 inspectors": {
+   "logloss": 0.5477,
+   "auc": 0.813,
+   "predicted": 317.7,
+   "vs_v3_database": -0.0037,
+   "vs_v3_database_90": [
+    -0.0118,
+    0.0046
+   ]
+  }
+ },
+ "all buildings": {
+  "v2 database": {
+   "logloss": 0.6704,
+   "auc": 0.673,
+   "predicted": 3977.4,
+   "vs_v3_database": 0.0031,
+   "vs_v3_database_90": [
+    -0.0,
+    0.0064
+   ]
+  },
+  "v3 database": {
+   "logloss": 0.6673,
+   "auc": 0.668,
+   "predicted": 3907.3,
+   "vs_v3_database": 0.0,
+   "vs_v3_database_90": [
+    0.0,
+    0.0
+   ]
+  },
+  "v2 AI": {
+   "logloss": 0.6693,
+   "auc": 0.674,
+   "predicted": 3955.0,
+   "vs_v3_database": 0.002,
+   "vs_v3_database_90": [
+    -0.0021,
+    0.0063
+   ]
+  },
+  "v3 AI": {
+   "logloss": 0.6605,
+   "auc": 0.676,
+   "predicted": 3918.0,
+   "vs_v3_database": -0.0068,
+   "vs_v3_database_90": [
+    -0.0087,
+    -0.0048
+   ]
+  },
+  "v2 live database": {
+   "logloss": 0.6707,
+   "auc": 0.672,
+   "predicted": 3975.0,
+   "vs_v3_database": 0.0034,
+   "vs_v3_database_90": [
+    0.0002,
+    0.0064
+   ]
+  },
+  "v3 live database": {
+   "logloss": 0.6745,
+   "auc": 0.666,
+   "predicted": 3951.5,
+   "vs_v3_database": 0.0072,
+   "vs_v3_database_90": [
+    0.0052,
+    0.0091
+   ]
+  },
+  "v2 inspectors": {
+   "logloss": 0.6755,
+   "auc": 0.672,
+   "predicted": 3978.9,
+   "vs_v3_database": 0.0083,
+   "vs_v3_database_90": [
+    0.0037,
+    0.013
+   ]
+  },
+  "v3 inspectors": {
+   "logloss": 0.6663,
+   "auc": 0.673,
+   "predicted": 3870.3,
+   "vs_v3_database": -0.001,
+   "vs_v3_database_90": [
+    -0.0055,
+    0.003
+   ]
+  }
+ },
+ "by place, AI-read buildings": {
+  "Helene 2024, Horseshoe Beach": {
+   "buildings": 226,
+   "v3 database": 0.6257,
+   "v3 AI": 0.5913,
+   "v3 live database": 0.6175,
+   "v3 inspectors": 0.6238
+  },
+  "Helene 2024, Cedar Key": {
+   "buildings": 400,
+   "v3 database": 0.5093,
+   "v3 AI": 0.5109,
+   "v3 live database": 0.4694,
+   "v3 inspectors": 0.505
+  },
+  "Ian 2022, Fort Myers Beach": {
+   "buildings": 43,
+   "v3 database": 0.41,
+   "v3 AI": 0.3983,
+   "v3 live database": 0.398,
+   "v3 inspectors": 0.3975
+  },
+  "Irma 2017": {
+   "buildings": 41,
+   "v3 database": 0.6706,
+   "v3 AI": 0.6725,
+   "v3 live database": 0.6702,
+   "v3 inspectors": 0.6649
+  },
+  "Michael 2018": {
+   "buildings": 29,
+   "v3 database": 0.3996,
+   "v3 AI": 0.3837,
+   "v3 live database": 0.401,
+   "v3 inspectors": 0.401
+  },
+  "Laura 2020": {
+   "buildings": 38,
+   "v3 database": 0.7004,
+   "v3 AI": 0.695,
+   "v3 live database": 0.7108,
+   "v3 inspectors": 0.7008
+  }
+ },
+ "odds ratios, fit on all places (inspectors' facts where known)": {
+  "wind": {
+   "oldwood": 1.25
+  },
+  "water": {
+   "man": 4.57,
+   "wood": 0.94,
+   "short": 1.38,
+   "grade": 1.28
+  }
+ }
+}
