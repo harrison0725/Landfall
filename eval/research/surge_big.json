@@ -1,0 +1,239 @@
+{
+ "pairs": 92,
+ "gauges": 10,
+ "storms": 48,
+ "old rule as shipped (Cedar Key fit)": {
+  "rmse_ft": 1.64,
+  "helene_cedar_key_ft": 7.27
+ },
+ "storm's top wind nearby (the old rule, refit)": {
+  "coef": [
+   0.01067,
+   0.00363
+  ],
+  "gauge_out_rmse_ft": 1.61,
+  "storm_out_rmse_ft": 1.56,
+  "gauge_out_rmse_peaks_over_4ft": 2.41,
+  "gauge_out_mean_error_ft": 0.09,
+  "helene_cedar_key_ft": {
+   "measured": 9.27,
+   "gauge_out": 6.25,
+   "storm_out": 6.45,
+   "fit_on_all": 6.78
+  }
+ },
+ "local wind": {
+  "coef": [
+   0.001,
+   0.00491
+  ],
+  "gauge_out_rmse_ft": 1.61,
+  "storm_out_rmse_ft": 1.59,
+  "gauge_out_rmse_peaks_over_4ft": 2.57,
+  "gauge_out_mean_error_ft": 0.09,
+  "helene_cedar_key_ft": {
+   "measured": 9.27,
+   "gauge_out": 5.5,
+   "storm_out": 5.55,
+   "fit_on_all": 5.79
+  }
+ },
+ "12-hour onshore wind^2": {
+  "coef": [
+   0.10994,
+   0.00019
+  ],
+  "gauge_out_rmse_ft": 1.42,
+  "storm_out_rmse_ft": 1.4,
+  "gauge_out_rmse_peaks_over_4ft": 2.12,
+  "gauge_out_mean_error_ft": 0.13,
+  "helene_cedar_key_ft": {
+   "measured": 9.27,
+   "gauge_out": 7.8,
+   "storm_out": 7.49,
+   "fit_on_all": 7.72
+  }
+ },
+ "12-hour onshore wind^2 + local wind (new rule)": {
+  "coef": [
+   0.04155,
+   0.00015,
+   0.00186
+  ],
+  "gauge_out_rmse_ft": 1.41,
+  "storm_out_rmse_ft": 1.4,
+  "gauge_out_rmse_peaks_over_4ft": 2.01,
+  "gauge_out_mean_error_ft": 0.12,
+  "helene_cedar_key_ft": {
+   "measured": 9.27,
+   "gauge_out": 7.75,
+   "storm_out": 7.52,
+   "fit_on_all": 7.75
+  }
+ },
+ "12-hour onshore wind^2 + local wind + size": {
+  "coef": [
+   0.11991,
+   0.00015,
+   0.00234,
+   -0.08565
+  ],
+  "gauge_out_rmse_ft": 1.4,
+  "storm_out_rmse_ft": 1.38,
+  "gauge_out_rmse_peaks_over_4ft": 1.95,
+  "gauge_out_mean_error_ft": 0.1,
+  "helene_cedar_key_ft": {
+   "measured": 9.27,
+   "gauge_out": 7.6,
+   "storm_out": 7.39,
+   "fit_on_all": 7.64
+  }
+ },
+ "new rule, simulator's nearest-coast direction": {
+  "coef": [
+   -0.0097,
+   0.00012,
+   0.00305
+  ],
+  "gauge_out_rmse_ft": 1.49,
+  "storm_out_rmse_ft": 1.45,
+  "gauge_out_rmse_peaks_over_4ft": 2.37,
+  "gauge_out_mean_error_ft": 0.13,
+  "helene_cedar_key_ft": {
+   "measured": 9.27,
+   "gauge_out": 7.79,
+   "storm_out": 7.65,
+   "fit_on_all": 7.93
+  }
+ },
+ "peaks over 4 ft (held out by gauge)": [
+  {
+   "gauge": "Cedar Key",
+   "storm": "Hermine",
+   "year": 2016,
+   "peak_ft": 5.906,
+   "pred_old_refit_ft": 3.92,
+   "pred_new_ft": 4.73
+  },
+  {
+   "gauge": "Cedar Key",
+   "storm": "Idalia",
+   "year": 2023,
+   "peak_ft": 6.729,
+   "pred_old_refit_ft": 5.87,
+   "pred_new_ft": 5.08
+  },
+  {
+   "gauge": "Cedar Key",
+   "storm": "Debby",
+   "year": 2024,
+   "peak_ft": 4.6,
+   "pred_old_refit_ft": 3.92,
+   "pred_new_ft": 5.38
+  },
+  {
+   "gauge": "Cedar Key",
+   "storm": "Helene",
+   "year": 2024,
+   "peak_ft": 9.268,
+   "pred_old_refit_ft": 6.25,
+   "pred_new_ft": 7.75
+  },
+  {
+   "gauge": "Apalachicola",
+   "storm": "Dennis",
+   "year": 2005,
+   "peak_ft": 6.425,
+   "pred_old_refit_ft": 5.09,
+   "pred_new_ft": 3.79
+  },
+  {
+   "gauge": "Apalachicola",
+   "storm": "Michael",
+   "year": 2018,
+   "peak_ft": 7.563,
+   "pred_old_refit_ft": 6.27,
+   "pred_new_ft": 5.64
+  },
+  {
+   "gauge": "Panama City",
+   "storm": "Dennis",
+   "year": 2005,
+   "peak_ft": 4.213,
+   "pred_old_refit_ft": 3.07,
+   "pred_new_ft": 1.61
+  },
+  {
+   "gauge": "Panama City",
+   "storm": "Michael",
+   "year": 2018,
+   "peak_ft": 5.233,
+   "pred_old_refit_ft": 1.82,
+   "pred_new_ft": 2.07
+  },
+  {
+   "gauge": "Pensacola",
+   "storm": "Ivan",
+   "year": 2004,
+   "peak_ft": 5.515,
+   "pred_old_refit_ft": 1.84,
+   "pred_new_ft": 2.5
+  },
+  {
+   "gauge": "Pensacola",
+   "storm": "Sally",
+   "year": 2020,
+   "peak_ft": 5.574,
+   "pred_old_refit_ft": 1.65,
+   "pred_new_ft": 2.38
+  },
+  {
+   "gauge": "Fort Myers",
+   "storm": "Ian",
+   "year": 2022,
+   "peak_ft": 7.162,
+   "pred_old_refit_ft": 2.87,
+   "pred_new_ft": 6.89
+  },
+  {
+   "gauge": "Fort Myers",
+   "storm": "Milton",
+   "year": 2024,
+   "peak_ft": 5.233,
+   "pred_old_refit_ft": 2.05,
+   "pred_new_ft": 4.13
+  },
+  {
+   "gauge": "Naples",
+   "storm": "Ian",
+   "year": 2022,
+   "peak_ft": 6.024,
+   "pred_old_refit_ft": 4.84,
+   "pred_new_ft": 4.61
+  },
+  {
+   "gauge": "Grand Isle",
+   "storm": "Katrina",
+   "year": 2005,
+   "peak_ft": 4.137,
+   "pred_old_refit_ft": 5.09,
+   "pred_new_ft": 2.07
+  },
+  {
+   "gauge": "Grand Isle",
+   "storm": "Isaac",
+   "year": 2012,
+   "peak_ft": 4.157,
+   "pred_old_refit_ft": 2.91,
+   "pred_new_ft": 3.16
+  },
+  {
+   "gauge": "Grand Isle",
+   "storm": "Ida",
+   "year": 2021,
+   "peak_ft": 4.665,
+   "pred_old_refit_ft": 5.4,
+   "pred_new_ft": 6.27
+  }
+ ]
+}

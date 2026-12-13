@@ -9,10 +9,11 @@ then the same damage curves as the square estimates (landfall/hazards.py).
   modified Rankine vortex as "Over the years" (landfall/climate.py:
   Willoughby and Rahn 2004 radius of maximum wind, half the forward speed
   added on the right of the track, scaled by 0.81 to NIST/ARA measured
-  gusts over land). Storm surge only while the eye is near the coast, as a
-  share of the National Hurricane Center's Category 1 worst case in the
-  square, by the storm's strongest wind near the buildings (the same fit to
-  the Cedar Key tide gauge as "Over the years").
+  gusts over land). Storm surge as a share of the National Hurricane
+  Center's Category 1 worst case in the square, from the wind at the
+  buildings: its strongest 12 hours blowing in off the water and its peak
+  (fit at ten Gulf tide gauges, scripts/research_surge_big.py; "Over the
+  years" still uses the older Cedar Key gauge fit on the storm's top wind).
 - Tornado: the user's path, with its top wind (3-second gust, as in the
   Enhanced Fujita scale) and width at each point. Across the path the wind
   drops from the top wind at the center line to EF0 at the edge, in the
@@ -180,11 +181,24 @@ def seaward(lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
     return out
 
 
+def _running_mean(a: np.ndarray, n: int) -> np.ndarray:
+    """Mean over the last n steps (fewer at the start), along each row."""
+    c = np.cumsum(a, axis=1)
+    out = c.copy()
+    out[:, n:] = c[:, n:] - c[:, :-n]
+    return out / np.minimum(np.arange(1, a.shape[1] + 1), n)[None, :]
+
+
 def onshore_share(on: np.ndarray) -> np.ndarray:
     """How much of a storm's push on the water reaches a building, by how straight
     the wind blows in off the water: 1 = straight onshore (or within about 45
     degrees of it), about a fifth along the shore, none blowing out to sea."""
     return np.clip((on + 0.2) / 0.9, 0.0, 1.0)
+
+
+def _size(size) -> float:
+    """Times the usual radius of strongest wind: a named size, or a number (research fits)."""
+    return float(size) if isinstance(size, (int, float)) else SIZE.get(size, 1.0)
 
 
 def _lead_in(path: list[dict], size: str) -> list[dict]:
@@ -202,15 +216,22 @@ def _lead_in(path: list[dict], size: str) -> list[dict]:
     d = math.hypot(dx, dy)
     if d <= 0:
         return path
-    lead_deg = 2 * climate.rmw_nm(a["mph"] / MPH_PER_KT, lat0) * SIZE.get(size, 1.0) * 1.15078 / MI_PER_DEG
+    lead_deg = 2 * climate.rmw_nm(a["mph"] / MPH_PER_KT, lat0) * _size(size) * 1.15078 / MI_PER_DEG
     first = {**a, "lon": a["lon"] - dx / d * lead_deg / k, "lat": a["lat"] - dy / d * lead_deg}
     return [first] + list(path)
 
 
-def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray, series: dict | None = None, wet: float = 1.0):
-    """Peak gust at each building (mph), the storm's strongest wind (kt)
-    while near the coast and close enough to push water at it, and the
-    hour of the peak gust; plus the sampled track for the replay."""
+def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.ndarray, lat: np.ndarray, series: dict | None = None, wet: float = 1.0,
+                    parts: dict | None = None):
+    """Peak gust at each building (mph), how high the storm's water stands
+    there as a share of the Category 1 worst case (climate.surge_share), and
+    the hour of the peak gust; plus the sampled track for the replay.
+
+    The water comes from the wind at the building itself: the strongest
+    12-hour stretch of wind blowing in off the water (mean of its square,
+    kt^2) and the strongest wind there (kt), fit at ten Gulf tide gauges
+    (scripts/research_surge_big.py). `parts`, if given, gets both per
+    building."""
     path = _lead_in(path, size)
     lat0 = float(np.mean([p["lat"] for p in path]))
     sx, sy = _xy([p["lon"] for p in path], [p["lat"] for p in path], lat0)
@@ -227,7 +248,7 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
     hx, hy = np.diff(sx)[seg] / np.maximum(seglen[seg], 1e-9), np.diff(sy)[seg] / np.maximum(seglen[seg], 1e-9)
     clat = cy / MI_PER_DEG
     clon = cx / (math.cos(math.radians(lat0)) * MI_PER_DEG)
-    rmax_nm = np.array([climate.rmw_nm(k, la) for k, la in zip(kt, clat)]) * SIZE.get(size, 1.0)
+    rmax_nm = np.array([climate.rmw_nm(k, la) for k, la in zip(kt, clat)]) * _size(size)
     vt = forward_mph / MPH_PER_KT
     # is the eye near the coast (or over water) here? surge needs wind blowing in off the water
     near_coast = np.array([hazards.coast_miles(round(float(a), 2), round(float(b), 2)) <= COAST_SURGE_MI for a, b in zip(clon, clat)])
@@ -243,6 +264,9 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
     sea = seaward(lon, lat) if SURGE_BY_DIRECTION else None
     ca, sa = math.cos(math.radians(INFLOW_DEG)), math.sin(math.radians(INFLOW_DEG))
     peak = np.zeros(len(bx), int)
+    on12 = np.zeros(len(bx))  # strongest 12-hour mean of (onshore wind)^2, kt^2
+    local = np.zeros(len(bx))  # strongest wind at the building, kt (sustained)
+    push_kt = np.zeros(len(bx))
     rain_in = np.zeros(len(bx))  # rain at each building over the whole storm (R-CLIPER)
     dt_h = (total / max(steps - 1, 1)) / max(forward_mph, 1e-6)
     for i0 in range(0, len(bx), 200):  # a few hundred buildings at a time keeps memory small
@@ -271,19 +295,28 @@ def hurricane_field(path: list[dict], forward_mph: float, size: str, lon: np.nda
             wx, wy = ca * (-ey / rr) - sa * (ex / rr), ca * (ex / rr) - sa * (ey / rr)
             sv = sea[i0:i0 + 200]
             on = -(wx * sv[:, 0:1] + wy * sv[:, 1:2])  # +1: blowing straight in off the water
-            pushes = (r <= climate.SURGE_REACH_NM) & near_coast[None, :] & (kt[None, :] >= 34)
-            push = np.where(pushes, kt[None, :] * onshore_share(on), 0.0)
-            pk2 = push.argmax(1)
-            surge_kt[i0:i0 + 200] = push[np.arange(len(pk2)), pk2]
+            ow2 = np.where(kt[None, :] >= 34, np.clip(v * on, 0.0, None), 0.0) ** 2
+            m12 = _running_mean(ow2, max(1, int(round(12 / max(dt_h, 1e-6)))))
+            on12[i0:i0 + 200] = m12.max(1)
+            # the older rule's number (storm's top wind while it pushed water here), kept for scripts/surge_gauges.py
+            old_push = np.where((r <= climate.SURGE_REACH_NM) & near_coast[None, :] & (kt[None, :] >= 34), kt[None, :] * onshore_share(on), 0.0)
+            push_kt[i0:i0 + 200] = old_push.max(1)
+            local[i0:i0 + 200] = v.max(1)
+            share = climate.surge_share(m12, np.maximum.accumulate(v, axis=1))
+            surge_kt[i0:i0 + 200] = climate.surge_share(on12[i0:i0 + 200], local[i0:i0 + 200])
             if series is not None and i0 == 0:
-                series["push"] = push[0]
-            onshore[i0:i0 + 200] = np.where(push.max(1) > 0, on[np.arange(len(pk2)), pk2], np.nan)
+                series["push"] = share[0]  # the water's share of the Category 1 level, moment by moment
+            pk2 = m12.argmax(1)
+            onshore[i0:i0 + 200] = np.where(m12.max(1) > 0, on[np.arange(len(pk2)), pk2], np.nan)
         else:
             right = (hx[None, :] * ey - hy[None, :] * ex) < 0
             pushes = ((r <= rm) | (right & (r <= climate.SURGE_REACH_NM))) & near_coast[None, :] & (kt[None, :] >= 34)
-            surge_kt[i0:i0 + 200] = np.where(pushes, kt[None, :], 0).max(1)
+            push = np.where(pushes, kt[None, :], 0)
+            surge_kt[i0:i0 + 200] = climate.surge_kt_share(push.max(1))
             if series is not None and i0 == 0:
-                series["push"] = np.where(pushes, kt[None, :], 0)[0]
+                series["push"] = climate.surge_kt_share(push[0])
+    if parts is not None:
+        parts["on12_kt2"], parts["local_kt"], parts["push_kt"] = on12, local, push_kt
     hours = s[peak] / max(forward_mph, 1e-6)
     # how far out the storm's own winds reach, from the same wind profile as above (for drawing its size)
     vm = np.maximum(kt - 0.5 * vt, 0.0)
@@ -748,7 +781,7 @@ def run(body: dict) -> dict:
         surface = {k: climate.cat1_surface(g["buildings"]) for k, g in enumerate(got)}
         for i, b in enumerate(rows):
             lv = level1[square_of[i]]
-            h = climate.surge_level(float(surge_kt[i]), lv)
+            h = climate.surge_from_share(float(surge_kt[i]), lv)
             if rise_ft and h > 0:
                 h += rise_ft
             depth = climate.building_surge(b, lv, h, surface[square_of[i]])
@@ -1293,7 +1326,7 @@ def building_story(body: dict) -> dict:
         rain_d = rain_depths(site, b, np.asarray(rain_all, float), np.asarray(ser["hour"], float))[0] if site else None
         for i in range(len(gust_all)):
             gi = float(gust_all[i])
-            h = climate.surge_level(float(push_all[i]), lv)
+            h = climate.surge_from_share(float(push_all[i]), lv)
             if rise_ft and h > 0:
                 h += rise_ft
             surge = climate.building_surge(b, lv, h, surface)

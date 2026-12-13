@@ -115,8 +115,9 @@ def main() -> None:
             hrs = s["t"][keep[-1]] - s["t"][keep[0]]
             dist = sum(math.hypot((path[j + 1]["lon"] - path[j]["lon"]) * 69.17 * k, (path[j + 1]["lat"] - path[j]["lat"]) * 69.17) for j in range(len(path) - 1))
             fwd = max(3.0, dist / max(hrs, 1))
-            _g, surge_kt, hours, _tr, _d, onshore, _r = simulate.hurricane_field(path, fwd, "average", np.array([lon]), np.array([lat]))
-            push = float(surge_kt[0])
+            parts: dict = {}
+            _g, _share, hours, _tr, _d, onshore, _r = simulate.hurricane_field(path, fwd, "average", np.array([lon]), np.array([lat]), parts=parts)
+            push = float(parts["push_kt"][0])
             if push < 34:
                 continue
             when = t0 + dt.timedelta(hours=s["t"][keep[0]] + float(hours[0]))

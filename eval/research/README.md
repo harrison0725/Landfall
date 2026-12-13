@@ -483,6 +483,58 @@ Scores are log loss (lower is better), leaving each place out:
 where facts pay off (manufactured homes and short foundations in surge), so
 those are the facts to ask the AI for, and to check first in the Gainesville
 street survey.
+## 15. Surge level for big, fast storms (December 13)
+
+`scripts/research_surge_big.py` (per gauge and storm `surge_big.csv`, summary
+`surge_big.json`).
+
+The simulator set a storm's water level from the storm's strongest wind
+while it was close enough to push water at a place. At ten Gulf tide gauges
+(92 storm and gauge pairs, 48 storms since 2004), that rule misses by
+1.64 ft. With Cedar Key's own gauge left out of the fit, it puts Helene at
+Cedar Key at 6.3 ft, against 9.3 ft measured. Adding the storm's size didn't
+help (section 8).
+
+The new rule uses the wind at the place itself, from the simulator's own wind
+field on the real track, with the storm drawn at its measured size:
+
+* the strongest 12 hours of wind blowing in off the water (the mean of its
+  square, because water piles up over hours and the wind's push goes with its
+  square), and
+* the strongest wind there.
+
+Water level = Category 1 worst-case level x (0.042 + 0.00015 x 12-hour onshore
+wind² + 0.0019 x strongest wind).
+
+| Rule | Miss, each gauge left out (ft) | Each storm left out (ft) | Peaks over 4 ft (ft) | Helene, Cedar Key (measured 9.3 ft) |
+|---|---|---|---|---|
+| Storm's top wind nearby (old rule, refit) | 1.61 | 1.56 | 2.41 | 6.3 |
+| Local wind only | 1.61 | 1.59 | 2.57 | 5.5 |
+| 12-hour onshore wind² | 1.42 | 1.40 | 2.12 | 7.8 |
+| **12-hour onshore wind² + local wind (new)** | **1.41** | **1.40** | **2.01** | **7.8** |
+| Same, plus storm size | 1.40 | 1.38 | 1.95 | 7.6 |
+| New rule, with the simulator's nearest-coast direction | 1.49 | 1.45 | 2.37 | 7.8 |
+
+* **The first test passes:** the miss is 1.41 ft with each gauge left out,
+  below the 1.6 ft target.
+* **The second test doesn't:** Helene at Cedar Key comes out at 7.8 ft, 1.5 ft
+  short (the target was within 1 ft). The old rule was 3.0 ft short.
+* **What gets better:** Ian at Fort Myers (7.2 ft measured; old 2.9, new 6.9)
+  and Milton at Fort Myers (5.2; old 2.1, new 4.1). **What gets worse:**
+  Michael at Apalachicola (7.6; old 6.3, new 5.6) and Katrina at Grand Isle
+  (4.1; old 5.1, new 2.1).
+* **Which way the open water lies matters.** Tide gauges sit in bays and river
+  mouths, where the nearest coastline faces the wrong way, so each gauge gets
+  its direction to the open Gulf by hand. With the simulator's own
+  nearest-coast direction, the miss is 1.49 ft.
+
+**What changes on the website:** the "Make a disaster" simulator uses the new
+rule. In Cedar Key's downtown square, a "large" Helene now raises the water to
+8.2 ft above high tide (was 6.6 ft), and buildings there average 2.2 ft of
+water above the ground (was 1.3). In Horseshoe Beach the water reaches 9.4 ft
+(was 7.6), and buildings average 2.9 ft (was 1.5; the survey's estimate is
+about 10 ft). "Over the years" keeps the old rule for now: its storm records
+have no size.
 
 ## Validation notes (checked before sharing)
 

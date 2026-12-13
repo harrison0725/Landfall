@@ -50,6 +50,9 @@ LAND_SD_LOG = 0.17
 SURGE_REACH_NM = 100
 # water level above high tide = Category 1 worst-case level x (A + B x strongest wind nearby, kt); Cedar Key gauge
 SURGE_A, SURGE_B, SURGE_SD_FT = -0.1216, 0.005, 1.39
+# The simulator's rule (Dec 2026): share of the Category 1 level = a + b * (12-hour
+# mean onshore wind^2, kt^2) + c * (strongest wind there, kt); set by scripts/research_surge_big.py
+SURGE_SHARE = (0.04155, 0.00015, 0.00186)
 CAT1_ABOVE_LOWEST_FT = 2.8  # Category 1 worst-case level here = deepest building's Category 1 depth + this (fit to Helene at Cedar Key)
 PERIODS = (10, 30, 50)
 THRESHOLDS = {"hurricane_gusts": 74 * GUST, "cat3_gusts": 111 * GUST}  # 1-minute 74 / 111 mph as gusts
@@ -233,6 +236,36 @@ def surge_level(kt: float, cat1_level: float) -> float:
     if kt < 34 or cat1_level <= 0:
         return 0.0
     return max(0.0, cat1_level * (SURGE_A + SURGE_B * kt))
+
+
+def surge_share(on12_kt2, local_kt):
+    """The simulator's water level as a share of the Category 1 worst case,
+    from the wind at the place itself: the strongest 12-hour mean of (wind
+    blowing in off the water)^2, kt^2, and the strongest wind there, kt
+    (scripts/research_surge_big.py, ten Gulf tide gauges). Works on numbers
+    or numpy arrays; no water below tropical-storm wind there."""
+    import numpy as np
+
+    on12, loc = np.asarray(on12_kt2, float), np.asarray(local_kt, float)
+    out = np.where(loc >= 34, np.maximum(0.0, SURGE_SHARE[0] + SURGE_SHARE[1] * on12 + SURGE_SHARE[2] * loc), 0.0)
+    return float(out) if out.ndim == 0 else out
+
+
+def surge_kt_share(kt):
+    """The older rule (storm's strongest wind while it could push water here)
+    as a share of the Category 1 level, for the right-of-track switch."""
+    import numpy as np
+
+    k = np.asarray(kt, float)
+    out = np.where(k >= 34, np.maximum(0.0, SURGE_A + SURGE_B * k), 0.0)
+    return float(out) if out.ndim == 0 else out
+
+
+def surge_from_share(share: float, cat1_level: float) -> float:
+    """Water level above high tide (ft) from a share of the Category 1 level."""
+    if share <= 0 or cat1_level <= 0:
+        return 0.0
+    return cat1_level * share
 
 
 def cat1_level(buildings: list[dict]) -> float:
