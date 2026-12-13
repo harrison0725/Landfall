@@ -351,3 +351,29 @@ def test_hurricane_field_reports_onshore_wind_parts():
     share = simulate.hurricane_field(path, 18, "large", np.array([-83.03]), np.array([29.14]), parts=parts)[1]
     assert parts["on12_kt2"][0] > 1000 and parts["local_kt"][0] > 64
     assert 0.3 < share[0] < 1.0
+
+
+def test_one_point_flood_slopes_down_the_river(town, monkeypatch):
+    # a valley falling 20 ft a mile to the east with a river down its middle (29.135): a house a
+    # quarter mile upstream of the click gets about 5 ft more water than a flat fill, one
+    # a quarter mile downstream about 5 ft less
+    from landfall import river
+
+    def dem(bbox):
+        w, s_, e, n = bbox
+        gw, gh = 300, 260
+        xs = np.linspace(w, e, gw)[None, :].repeat(gh, 0)
+        ys = np.linspace(n, s_, gh)[:, None].repeat(gw, 1)
+        east_mi = (xs - (-83.036)) * 69.17 * math.cos(math.radians(29.135))
+        z = 100 - 20 * east_mi + 30 * np.abs(ys - 29.135) * 69.17
+        return {"z": z, "bbox": bbox, "cell_m": (e - w) * 96000 / gw}
+
+    monkeypatch.setattr(simulate, "basin_dem", dem)
+    heights = {(-83.04, 29.135): 101.0, (-83.036, 29.135): 100.0, (-83.032, 29.135): 99.0}
+    monkeypatch.setattr(simulate, "ground_ft", lambda pts: [heights.get((round(x, 3), round(y, 3)), 100.0) for x, y in pts])
+    r = simulate.run({"kind": "flood", "path": [{"lon": -83.036, "lat": 29.135, "depth_ft": 6}], "reach_mi": 2, "squares": _sq()})
+    water = [p["hit"]["water_ft"] for p in r["points"]]
+    flat = [5.0, 6.0, 7.0]
+    assert water[0] > flat[0] + 3 and water[2] < flat[2] - 3 and abs(water[1] - 6) < 1
+    assert any("follows the river" in n for n in r["notes"])
+    assert river.UPSTREAM in ("mirror", "branch")

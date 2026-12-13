@@ -1,0 +1,71 @@
+{
+ "marks": 125,
+ "clicks_where_a_river_was_found": 118,
+ "river_slope_ft_per_mile_median": 14.7,
+ "marks_own_water_slope_ft_per_mile": 16.7,
+ "lidar_ground_vs_survey_ground_median_miss_ft": 1.24,
+ "flat": {
+  "0-0.25 mi": {
+   "pairs": 224,
+   "typical_miss_ft": 2.1,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.5
+  },
+  "0.25-0.5 mi": {
+   "pairs": 254,
+   "typical_miss_ft": 4.5,
+   "median_error_ft": 0.1,
+   "within_2ft": 0.22
+  },
+  "0.5-1 mi": {
+   "pairs": 426,
+   "typical_miss_ft": 6.6,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.21
+  },
+  "1-2 mi": {
+   "pairs": 742,
+   "typical_miss_ft": 7.0,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.25
+  },
+  "0-2 mi": {
+   "pairs": 1646,
+   "typical_miss_ft": 5.5,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.27
+  }
+ },
+ "sloped": {
+  "0-0.25 mi": {
+   "pairs": 224,
+   "typical_miss_ft": 1.7,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.55
+  },
+  "0.25-0.5 mi": {
+   "pairs": 254,
+   "typical_miss_ft": 3.0,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.39
+  },
+  "0.5-1 mi": {
+   "pairs": 426,
+   "typical_miss_ft": 3.5,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.38
+  },
+  "1-2 mi": {
+   "pairs": 742,
+   "typical_miss_ft": 3.1,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.42
+  },
+  "0-2 mi": {
+   "pairs": 1646,
+   "typical_miss_ft": 2.9,
+   "median_error_ft": 0.0,
+   "within_2ft": 0.42
+  }
+ }
+}

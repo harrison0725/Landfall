@@ -536,6 +536,57 @@ water above the ground (was 1.3). In Horseshoe Beach the water reaches 9.4 ft
 about 10 ft). "Over the years" keeps the old rule for now: its storm records
 have no size.
 
+## 16. River floods follow the slope (December 13)
+
+`scripts/research_river_slope.py` (pairs `river_slope.csv`, summary
+`river_slope.json`).
+
+Section 13 found that a one-point flood (the ground at the click plus a depth,
+carried flat) works only near the click. On the Guadalupe in July 2025 the
+water fell about 17 ft a mile. Now a one-point flood finds the river near the
+click on the lidar and slopes the water along it (`landfall/river.py`):
+
+1. Water runs to the lowest neighbor, as in the rain model. From the click it
+   walks downhill (up to 1 km) to ground with at least 2 km² draining to it.
+2. It follows that river 4 miles downstream and fits a straight line to the
+   river's lidar height, dropping the worst-fitting fifth (bridges, banks).
+3. The water surface runs parallel to that line. Ground upstream of the click
+   is placed back along the river's own direction.
+
+The test: each of the 125 high-water marks in turn is the click, with its own
+measured depth, and every other mark within 2 miles is predicted.
+
+| Distance from the click | Flat: typical miss | Sloped: typical miss | Sloped: within 2 ft |
+|---|---|---|---|
+| 0 to 1/4 mile | 2.1 ft | 1.7 ft | 55% |
+| 1/4 to 1/2 mile | 4.5 ft | 3.0 ft | 39% |
+| 1/2 to 1 mile | 6.6 ft | 3.5 ft | 38% |
+| 1 to 2 miles | 7.0 ft | 3.1 ft | 42% |
+| **All within 2 miles** | **5.5 ft** | **2.9 ft** | 42% |
+
+* **The plan's test passes, narrowly:** the typical miss within 2 miles is 2.9 ft
+  (target under 3 ft). A river was found for 118 of the 125 clicks, with a
+  median slope of 14.7 ft a mile; the marks themselves fall 16.7 ft a mile.
+* **About 1 ft of every miss is the ground itself.** Lidar ground and the
+  surveyed ground at the marks differ by 1.2 ft (median).
+* **How it was chosen:** we tried a few versions on these same marks, and
+  they scored between 2.5 and 3.3 ft within 2 miles:
+  * following the biggest branch upstream versus carrying the downstream
+    slope back;
+  * the size of ground that counts as a river;
+  * measuring from the river cell nearest the click versus from the click
+    itself.
+
+  We kept the one that holds up where the river comes in from off the map
+  (only downstream, measured from the click). With one river and the choice
+  made on its own marks, 2.9 ft is optimistic; a second river is the next
+  check.
+
+**What changes on the website:** a one-point flood in "Make a disaster" now
+slopes along the river and says how steep it is. When no river is found within
+1 km of the click, the water stays flat as before. Floods drawn with several
+points keep their own depths.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.
