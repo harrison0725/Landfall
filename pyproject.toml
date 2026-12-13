@@ -11,7 +11,7 @@ data = ["pillow>=10", "rasterio>=1.3", "shapely>=2", "pystac-client>=0.7", "plan
 sam = ["meta-sam-parser>=0.1", "pillow>=10"]
 app = ["fastapi>=0.110", "uvicorn>=0.29", "opentelemetry-api<1.46"]  # 1.46 (Dec 4 2026) breaks FastAPI 0.165 telemetry: every request 500s
 dev = ["pytest>=8", "landfall[app,data,sam]"]
-research = ["scipy>=1.11", "scikit-learn>=1.4", "statsmodels>=0.14", "pandas>=2", "openpyxl>=3.1", "shapely>=2"]
+research = ["scipy>=1.11", "scikit-learn>=1.4", "statsmodels>=0.14", "pandas>=2", "openpyxl>=3.1", "shapely>=2", "geopandas>=1.0", "pyogrio>=0.9"]  # geopandas + pyogrio: scripts/build_survey.py reads the county parcel shapefile
 
 
 [build-system]

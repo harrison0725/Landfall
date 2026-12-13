@@ -273,6 +273,9 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
             **({"homestead": facts["homestead"], "land_use": facts["land_use"], "res_units": facts["res_units"], "_addr": facts["address"], "_city": facts["city"]} if facts else {}),
             **({"_units": len(cu), "_hmst_units": sum(cu)} if facts and (cu := condo.get(f"{facts['city'].upper()}|{norm(facts['address'])}")) else {}),
         })
+    from . import survey
+
+    survey.attach(rows, state, kind)  # county records where a street survey is planned or done
     for r, g in zip(rows, greens):
         r["green"] = g
     # spacing to the nearest other building, counting buildings just outside the square too

@@ -14,6 +14,7 @@ Guesses that didn't hold up were replaced. They are listed at the end under "Fix
 | Year built (LA fires) | CAL FIRE damage inspections (DINS), from the county assessor | sourced |
 | Walls and stories seen from the street | Mapillary street photos, read by the AI | measured (78% agreement with the Helene survey) |
 | Outlines | Microsoft building footprints | sourced |
+| Northwest Gainesville survey area: year built, effective year, outside walls, roofing, stories, heated area, re-roof permits since 2010 | Alachua County Property Appraiser bulk CAMA download + public parcels; City of Gainesville re-roof permits (dataGNV) as a cross-check (`scripts/build_survey.py`, `landfall/survey.py`) | sourced (Dec 2026) |
 | Flood zone, base flood elevation | FEMA National Flood Hazard Layer | sourced |
 | When homes were built, by state (for buildings with no year built) | US Census ACS 2019-2023, table B25034 (`scripts/build_housing_age.py`) | sourced (new) |
 | Unknown walls taken as wood frame | Census Survey of Construction: about 93-95% of new US single-family homes are wood. Rarely used, because NSI almost always has walls. In Florida, where concrete block is common, this guess would be wrong, so it only covers the few buildings NSI misses | guess, reasoned |
