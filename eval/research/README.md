@@ -441,7 +441,7 @@ river.
 
 `scripts/research_facts_matter.py` (summary `facts_matter.json`).
 
-Section 9's step 1 found that better wall and foundation facts changed
+Section 6 found that better wall and foundation facts changed
 nothing, because the model barely used them. This gives the model a few
 terms where engineering says facts should matter, then fits every survey
 leaving one place out (v3):
@@ -586,6 +586,48 @@ measured depth, and every other mark within 2 miles is predicted.
 slopes along the river and says how steep it is. When no river is found within
 1 km of the click, the water stays flat as before. Floods drawn with several
 points keep their own depths.
+
+## 17. Spotting washed-away houses (December 13)
+
+`scripts/research_washed_away.py` (per building `washed_away.csv`, summary
+`washed_away.json`).
+
+In step 3 (section 7), 27 of the Horseshoe Beach houses the inspectors rated
+destroyed (DS6), and that had a before photo, were called "none" from street
+photos. The AI's own notes show why: the house was gone, so it graded the
+intact house behind the empty lot. Here the AI gets the before street photo
+(Mapillary, up to 5 years before Helene) beside the after photos, and the
+distance to the spot. It answers one question: is the building from the
+before photo still standing there, or gone (empty lot, bare slab, bare
+pilings, rubble)?
+
+There are 245 Horseshoe Beach buildings with both photos:
+
+| | One look | With a second look (is the building in the before photo a house?) | Step 3 |
+|---|---|---|---|
+| Step 3's misses found (DS6 called "none") | **19 of 27** | 16 of 27 | 0 of 27 |
+| All destroyed (DS6) called gone | 90 of 106 | 73 of 106 | n/a |
+| False alarms (worst rating below DS5 called gone, or destroyed in step 3) | 15 of 123 | 10 of 123 | 4 of 123 |
+
+* **Most of the missed houses are found:** 19 of 27 with one look.
+* **But there are new false alarms:** 15 of the 123 buildings the inspectors
+  rated below DS5 were called gone, against 4 called destroyed in step 3. So
+  the "no new false alarms" target isn't met.
+* **About half of those false alarms look like the photos lined up on the
+  wrong structure.** The building in the middle of the before photo was a
+  shed, garage, carport or a different lot, which then really was gone
+  (H161: "the light-blue garage marked 102 ... is now an empty concrete
+  slab"). One was rebuilt in a new style. The second look drops a "gone" when
+  the before photo shows no house. It cuts the false alarms to 10, but also
+  drops 17 truly destroyed houses.
+* **Where the after photos look right past an empty lot,** the distance plus
+  the before photo fixes the mix-up the step 3 notes showed.
+
+**What changes on the website:** nothing yet. Graded this way, about 8 to 12%
+of standing buildings would be called destroyed, too many to apply on its
+own. The next step is to pair it with the building's outline on the after
+aerial photo (a roof still there or not), and only call "gone" when both
+agree.
 
 ## Validation notes (checked before sharing)
 
