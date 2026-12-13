@@ -629,6 +629,31 @@ own. The next step is to pair it with the building's outline on the after
 aerial photo (a roof still there or not), and only call "gone" when both
 agree.
 
+## 18. Cedar Key roofs, and 50 upkeep ratings by a person (December 13)
+
+**Roofs.** Cedar Key's upkeep reads (`landfall/history/upkeep_cedar_key.json`)
+were made before the upkeep read also read the roof (section 11), so Cedar Key
+cards had no Roof row. `scripts/reread_ck_roofs.py` goes back to the same photo
+each read used and asks only the roof part of the upkeep prompt. All 404 reads
+with a visible building got a roof:
+
+* shape: gable 175, hip 69, flat 39, hip and gable 32, complex 2, can't see 87;
+* covering: metal 259, asphalt shingles 28, can't see 117.
+
+The upkeep scores themselves are unchanged. Hip or gable and metal now feed
+Cedar Key's hurricane odds the same way as elsewhere.
+
+**Hand ratings.** The AI's upkeep scores had never been checked by a person.
+50 Cedar Key buildings were drawn at random across the AI's neglect points:
+
+| AI's neglect points | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| Buildings | 12 | 12 | 10 | 8 | 8 |
+
+They are listed in `upkeep_hand_sample.csv`, with the AI's scores. A rating
+page shows the same photo, cut the same way, with the same five signs to rate
+0 to 3, without the AI's answers. The comparison waits for those ratings.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.
