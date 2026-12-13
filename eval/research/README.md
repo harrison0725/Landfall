@@ -437,6 +437,53 @@ On the website, the simulator's earthquake and flood notes now say what these
 checks found, and the flood note asks for depths at several points along a
 river.
 
+## 14. Where do building facts matter? (December 13)
+
+`scripts/research_facts_matter.py` (summary `facts_matter.json`).
+
+Section 9's step 1 found that better wall and foundation facts changed
+nothing, because the model barely used them. This gives the model a few
+terms where engineering says facts should matter, then fits every survey
+leaving one place out (v3):
+
+* **Wind:** v2 (Hazus recalibrated by build era) plus wood frames built before
+  1976. Manufactured homes were left out of the wind part: only 10 are in the
+  wind-only set, all undamaged.
+* **Water:** v2's terms plus manufactured home, wood frame, short foundation
+  (crawlspace, piers) and at-grade foundation (slab, fill), with a light
+  ridge penalty so a rare fact can't run off in one fold.
+
+Fit on all places, the facts point the way engineering expects. With water
+over the ground, a manufactured home has 4.6 times the odds of damage, a short
+foundation 1.4 times and an at-grade one 1.3 times; wood frames barely differ
+(0.94). Old wood frames have 1.25 times the odds of wind damage.
+
+Scores are log loss (lower is better), leaving each place out:
+
+| Facts from | 777 buildings the AI read, v2 | same, v3 | all 7,431 buildings, v2 | all, v3 |
+|---|---|---|---|---|
+| Property database (what the surveys used) | 0.533 | 0.551 | 0.670 | 0.667 |
+| AI street-photo reads | 0.533 | 0.541 | 0.669 | **0.661** |
+| Live NSI database (what the website uses) | **0.527** | 0.528 | 0.671 | 0.675 |
+| Inspectors' own notes | 0.533 | 0.548 | 0.676 | 0.666 |
+
+* **The plan's test passes, narrowly.** With v3, the AI's facts beat the
+  database's on all buildings (0.661 vs 0.667, 90% range of the difference
+  -0.009 to -0.005). On the 777 buildings the AI read it is -0.011, but the
+  90% range just touches zero (-0.021 to +0.001).
+* **Most of the gain is in Horseshoe Beach** (0.591 vs 0.626), where many
+  homes are manufactured or on short piers and the database often doesn't say
+  so. Cedar Key is even (0.511 vs 0.509).
+* **But v3 isn't better than v2 where the AI read buildings** (0.541 vs 0.533),
+  and with the live NSI facts the website uses, v3 is no better than v2.
+  Extra terms cost more in the places that don't have those buildings than
+  they win in the places that do.
+
+**What changes:** nothing on the website. The odds keep v2. The result says
+where facts pay off (manufactured homes and short foundations in surge), so
+those are the facts to ask the AI for, and to check first in the Gainesville
+street survey.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.
