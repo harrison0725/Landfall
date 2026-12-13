@@ -509,6 +509,42 @@ def _warm_catalogs() -> None:
 threading.Thread(target=_warm_catalogs, daemon=True).start()
 
 
+@app.get("/api/surveys")
+def surveys() -> list[dict]:
+    """Street-survey areas (landfall/survey.py): where they are and what the
+    records hold, for the map's dashed outline."""
+    from . import survey
+
+    out = []
+    for name, s in survey.SURVEYS.items():
+        d = survey.load(name)
+        if d:
+            m = d["meta"]
+            out.append({"name": name, "label": s["label"], "box": s["box"], "counts": m["counts"], "cama_date": m["cama_date"],
+                        "permits_since": m["permits_since"], "street_source": m.get("street_source"),
+                        "street_reads": sum(1 for r in d["parcels"] if r.get("street"))})
+    return out
+
+
+@app.get("/api/surveys/{name}/buildings")
+def survey_buildings(name: str) -> JSONResponse:
+    """Every building in a survey area with its county record, roof age,
+    flood zone and street-photo read: one dot each on the map."""
+    from . import survey
+
+    d = survey.load(name)
+    if not d:
+        raise HTTPException(404, "no such survey area")
+    out = []
+    for r in d["parcels"]:
+        if not r.get("yb") and not r.get("sqft"):
+            continue
+        lon, lat = (r.get("nsi") or [r["pt"]])[0]
+        row = {"lon": lon, "lat": lat, **survey.facts(r), "structure": survey.structure(r.get("walls"), r.get("frame"))}
+        out.append({k: v for k, v in row.items() if v is not None})
+    return JSONResponse(out, headers={"Cache-Control": "public, max-age=3600"})
+
+
 @app.get("/api/areas/{area}/buildings")
 def buildings(area: str) -> JSONResponse:
     _area_dir(area)

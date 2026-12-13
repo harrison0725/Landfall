@@ -763,6 +763,31 @@ function upkeepFacts(p, fact) {
   return roofRow + fact("Upkeep", `${word}${signs.length ? ` (${signs.join(", ")})` : ""}`, "AI", why)
     + fact("Lived in?", vac, "AI", u.looks_vacant === "no" && u.lived_in.length ? u.lived_in.join(", ") : u.looks_vacant !== "no" ? "A guess from the photo, not a utility or mail record." : "");
 }
+// what the county property appraiser's record says (street-survey areas, landfall/survey.py)
+const title1 = (s) => (s ? s.charAt(0) + s.slice(1).toLowerCase() : s);
+function roofAgeText(c) {
+  if (c.roof_years_old == null) return { v: "unknown", why: c.roof_basis ? title1(c.roof_basis) + "." : "" };
+  const v = c.roof_years_old <= 1 ? `new (${c.roof_year})` : `${c.roof_years_old} years (${c.roof_year})`;
+  const why = (c.roof_basis === "re-roof permit" ? "Dated by the last re-roof permit." : "Built then, with no re-roof permit since.")
+    + " Roof age isn't in the damage odds yet: the Gainesville street survey is meant to test whether it matters.";
+  return { v, why };
+}
+function countyFacts(c, fact) {
+  if (!c) return "";
+  const age = roofAgeText(c);
+  const st = c.street;
+  const ROOF = { hip: "hip", gable: "gable", "hip and gable": "hip and gable", complex: "complex", flat: "flat" };
+  const streetRow = st && st.visible
+    ? fact("Street photo", [st.material, st.stories ? `${st.stories} stor${st.stories === 1 ? "y" : "ies"}` : "", st.roof_shape ? `${ROOF[st.roof_shape] || st.roof_shape} roof` : "", st.roof_cover, st.roof_condition ? `roof ${st.roof_condition}` : ""].filter(Boolean).join(", "), `AI${st.photo_date ? `, ${monthYear(st.photo_date)}` : ""}`, [st.evidence, st.source ? `Photo: ${st.source}.` : ""].filter(Boolean).join(" "))
+    : "";
+  return `<div class="tsub">County record</div>`
+    + fact("Built", c.year_built ? `${c.year_built}${c.effective_year && c.effective_year !== c.year_built ? ` (updated to about ${c.effective_year})` : ""}` : "", "", c.effective_year && c.effective_year !== c.year_built ? "The effective year is the appraiser's judgment of how new it is after remodels." : "")
+    + fact("Outside walls", c.walls || "not described", "", c.walls && /brick|stone/.test(c.walls) && !/cement/.test(c.walls) ? "Brick or stone can be a veneer on a wood frame, so the structure stays unknown until a street photo shows it." : !c.walls ? "The record gives a grade, not a material." : "")
+    + fact("Roofing", [c.roofing, c.roof_type && c.roof_type !== "gable or hip" ? c.roof_type : ""].filter(Boolean).join(", "), "", c.roof_type === "gable or hip" ? "The county doesn't say which: hip roofs fare better in wind, and a street photo can tell." : "")
+    + fact("Roof age", age.v, "", age.why)
+    + fact("Heated area", c.heated_sqft ? `${Number(c.heated_sqft).toLocaleString()} sq ft` : "", "", "")
+    + streetRow;
+}
 // a hover card for one building: what could happen, then what we know about it
 function buildingCard(p) {
   const { t, c, type, cat } = scenarioParts();
@@ -785,7 +810,7 @@ function buildingCard(p) {
   const fact = (k, v, src, why) => (v ? `<div class="tfact"><span>${k}</span><b>${esc(String(v))}${src ? ` <em>· ${esc(src)}</em>` : ""}${why ? `<small>${esc(why)}</small>` : ""}</b></div>` : "");
   return `<div class="tcard">
     <div class="ttitle">${esc(title)}${stories ? ` · ${stories}` : ""}</div>
-    ${p.address ? `<div class="taddr">${esc(p.address)}</div>` : ""}
+    ${p.address || (p.county && p.county.address) ? `<div class="taddr">${esc(p.address || p.county.address)}</div>` : ""}
     <div class="tsub">If ${cat ? `a ${esc(cat.label)} ${esc(type.name.toLowerCase().replace(/ \(.*\)/, ""))}` : "this disaster"} hits</div>
     ${odds}
     <div class="tsub">About this building</div>
@@ -798,7 +823,8 @@ function buildingCard(p) {
     ${fact("Flood zone", p.flood_zone && p.flood_zone !== "NaN" ? p.flood_zone : "", "", meaning("zone", p.flood_zone))}
     ${p.occupancy ? fact("Who uses it", OCC_LABEL[p.occupancy] + (p.occupancy === "apartments" && p.res_units > 1 ? ` · ${p.res_units.toLocaleString()} units` : ""), p.occupancy === "rental" ? "state license" : p.occupancy === "owner" || p.occupancy === "apartments" ? (p.homestead == null ? "structure inventory" : "tax roll") : "tax roll + photo", OCC_MEANS[p.occupancy]) : ""}
     ${upkeepFacts(p, fact)}
-    <p class="tnote">Walls, foundation and flood zone from the national structure inventory; green around it from today's satellite photo.${p.upkeep ? ` Upkeep is the AI's read of a street photo from ${monthYear(p.upkeep.photo_date)}.` : ""}</p>
+    ${countyFacts(p.county, fact)}
+    <p class="tnote">${p.county ? "Year built, walls, stories and flood zone from the county property appraiser and FEMA's current flood map; foundation from the national structure inventory" : "Walls, foundation and flood zone from the national structure inventory"}; green around it from today's satellite photo.${p.upkeep ? ` Upkeep is the AI's read of a street photo from ${monthYear(p.upkeep.photo_date)}.` : ""}</p>
   </div>`;
 }
 // the building card floats above everything (map controls and panels too),
@@ -2031,3 +2057,77 @@ $("lang").addEventListener("change", () => {
   if (SAID[lang()]) agentMessage(SAID[lang()]);
   else agentMessage("I'll answer in English, and claim pages open in English.");
 });
+
+// ---------------------------------------------------------------- street-survey areas
+// Where a 360-degree street-photo survey is planned (landfall/survey.py): a
+// dashed outline, and up close one dot per building with its county record,
+// colored by how old the roof is.
+const surveyLayer = L.layerGroup().addTo(map);
+const surveyDots = L.layerGroup().addTo(map);
+let surveyList = null;
+const surveyPts = {};
+const ROOF_AGE_BINS = [[10, "#2a9d8f", "under 10 years"], [20, "#e9c46a", "10 to 19 years"], [1e9, "#e76f51", "20 years or more"]];
+const roofColor = (c) => (c.roof_years_old == null ? "#9aa0a6" : ROOF_AGE_BINS.find(([lim]) => c.roof_years_old < lim)[1]);
+function surveyCard(c) {
+  const fact = (k, v, src, why) => (v ? `<div class="tfact"><span>${k}</span><b>${esc(String(v))}${src ? ` <em>· ${esc(src)}</em>` : ""}${why ? `<small>${esc(why)}</small>` : ""}</b></div>` : "");
+  const kind0 = [c.structure, (c.use || "building").toLowerCase()].filter(Boolean).join(" ");
+  const kind = kind0.charAt(0).toUpperCase() + kind0.slice(1);
+  return `<div class="tcard">
+    <div class="ttitle">${esc(kind)}${c.stories ? ` · ${c.stories} stor${c.stories === 1 ? "y" : "ies"}` : ""}</div>
+    ${c.address ? `<div class="taddr">${esc(c.address)}</div>` : ""}
+    ${countyFacts(c, fact)}
+    ${fact("Flood zone", c.flood_zone, "FEMA", meaning("zone", c.flood_zone))}
+    <p class="tnote">Pick the square around it to see its damage odds.</p>
+  </div>`;
+}
+async function drawSurveys() {
+  if (!surveyList) {
+    surveyList = [];
+    const r = await fetch("/api/surveys").catch(() => null);
+    surveyList = r && r.ok ? await r.json() : [];
+    for (const sv of surveyList) {
+      const [w, s0, e, n] = sv.box;
+      const rect = L.rectangle([[s0, w], [n, e]], { color: "#7b2cbf", weight: 2, dashArray: "6 6", fill: false, interactive: true });
+      const c = sv.counts;
+      rect.bindTooltip(`<b>${esc(sv.label)}</b><br>${c.with_building.toLocaleString()} buildings with county records: year built, walls, roofing, roof permits since ${sv.permits_since.slice(0, 4)}, flood zone.${sv.street_reads ? ` ${sv.street_reads.toLocaleString()} read from street photos.` : " Street photos to come."}<br><small>Zoom in to see each building, colored by roof age.</small>`, { sticky: true, direction: "top" });
+      surveyLayer.addLayer(rect);
+    }
+  }
+  surveyDots.clearLayers();
+  $("survey-key").hidden = true;
+  document.body.classList.remove("survey-dots");
+  const b = map.getBounds();
+  if (map.getZoom() < 16 || state.sim || (typeof sqView !== "undefined" && sqView === "buildings" && groupPoints.getLayers().length)) return;
+  for (const sv of surveyList) {
+    const [w, s0, e, n] = sv.box;
+    if (!b.intersects(L.latLngBounds([[s0, w], [n, e]]))) continue;
+    if (!surveyPts[sv.name]) {
+      surveyPts[sv.name] = "loading";
+      const r = await fetch(`/api/surveys/${sv.name}/buildings`).catch(() => null);
+      surveyPts[sv.name] = r && r.ok ? await r.json() : [];
+      return drawSurveys();
+    }
+    if (surveyPts[sv.name] === "loading") continue;
+    for (const c of surveyPts[sv.name]) {
+      if (!b.contains([c.lat, c.lon])) continue;
+      const dot = L.circleMarker([c.lat, c.lon], { renderer: pointRenderer, radius: 4, weight: 1, color: "#111", fillOpacity: 0.9, fillColor: roofColor(c) });
+      dot.on("mouseover", (ev) => { dot.setStyle({ radius: 7, weight: 2.5, color: "#fff" }); showCard(surveyCard(c), ev.originalEvent); });
+      dot.on("mousemove", (ev) => placeCard(ev.originalEvent));
+      dot.on("mouseout", () => { dot.setStyle({ radius: 4, weight: 1, color: "#111" }); hideCard(); });
+      dot.on("click", (ev) => { L.DomEvent.stopPropagation(ev); showCard(surveyCard(c), ev.originalEvent); });
+      surveyDots.addLayer(dot);
+    }
+  }
+  $("survey-key").hidden = !surveyDots.getLayers().length;
+  document.body.classList.toggle("survey-dots", surveyDots.getLayers().length > 0);
+}
+(() => {
+  const key = document.createElement("div");
+  key.id = "survey-key";
+  key.className = "survey-key";
+  key.hidden = true;
+  key.innerHTML = `<div><b>Roof age</b> (county permits)</div>` + ROOF_AGE_BINS.map(([, col, t]) => `<span><i style="background:${col}"></i>${t}</span>`).join("") + `<span><i style="background:#9aa0a6"></i>unknown</span>`;
+  map.getContainer().appendChild(key);
+})();
+map.on("moveend", drawSurveys);
+drawSurveys();
