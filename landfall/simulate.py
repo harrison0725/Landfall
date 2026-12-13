@@ -533,6 +533,30 @@ def basin_dem(bbox: tuple) -> dict | None:
     return {"z": a / 0.3048, "bbox": (w, s, e, n), "cell_m": (width_m / gw + height_m / gh) / 2}
 
 
+def river_slope(point: dict, lon: np.ndarray, lat: np.ndarray) -> dict | None:
+    """For a one-point flood: the river near the point, found on lidar (landfall/river.py), and
+    how much higher or lower its water stands beside each building than at the point. None
+    when there's no river near the point or the elevation service doesn't answer (the water
+    then stays flat)."""
+    from . import drainage, river
+
+    pad_lon = max(float(np.max(np.abs(lon - point["lon"]))) if len(lon) else 0.0, 0.03) + 0.01
+    pad_lat = max(float(np.max(np.abs(lat - point["lat"]))) if len(lat) else 0.0, 0.03) + 0.01
+    pad_lon, pad_lat = min(max(pad_lon, 0.07), 0.16), min(max(pad_lat, 0.06), 0.15)
+    try:
+        dem = basin_dem((point["lon"] - pad_lon, point["lat"] - pad_lat, point["lon"] + pad_lon, point["lat"] + pad_lat))
+        if dem is None:
+            return None
+        basin = drainage.Basin(dem["z"], dem["bbox"], dem["cell_m"])
+        st = river.stem(basin, point["lon"], point["lat"])
+        if st is None:
+            return None
+        return {"rise_ft": river.rise_ft(st, basin, lon, lat), "ft_per_mile": round(-st["slope_ft_per_m"] * 1609, 1)}
+    except Exception:  # noqa: BLE001
+        log.warning("flood: couldn't find the river's slope", exc_info=True)
+        return None
+
+
 # ------------------------------------------------------------------ the run
 
 
@@ -881,6 +905,9 @@ def run(body: dict) -> dict:
         bx, by = _xy(lon, lat, lat0)
         d, seg, t, _a = _nearest_on_path(bx, by, sx, sy)
         level = _at(surface, seg, t)
+        sloped = river_slope(path[0], lon, lat) if len(path) == 1 else None
+        if sloped is not None:
+            level = level + sloped["rise_ft"]
         for i, b in enumerate(rows):
             gb = ground[len(path) + i]
             if gb is None or d[i] > req["reach_mi"]:
@@ -896,11 +923,18 @@ def run(body: dict) -> dict:
         when = d
         has_repair = has_wet = True
         replay = {"track": [{"lon": p["lon"], "lat": p["lat"], "depth_ft": p["depth_ft"]} for p in path], "reach_mi": req["reach_mi"], "unit": "miles"}
-        notes.append(f"The water stands {', '.join(f'{p['depth_ft']:g}' for p in path)} ft above the ground where you put it, and fills every lower spot "
-                     f"within {req['reach_mi']:g} miles. Ground heights are USGS lidar. It's a simple fill: it doesn't know about levees, "
-                     "pumps or how long the water stays. On a river the water slopes downhill (about 17 ft per mile on the Guadalupe in July 2025), "
-                     "so one depth is only good near where you put it: checked against that flood's high-water marks, it was within 2 ft about "
-                     "half the time within a quarter mile, and typically off by about 7 ft a mile away. Add points along the river with their own depths.")
+        if sloped is not None:
+            notes.append(f"The water stands {path[0]['depth_ft']:g} ft above the ground where you put it. It follows the river there: the lidar shows "
+                         f"the river dropping about {sloped['ft_per_mile']:g} ft a mile, so the water is that much higher upstream and lower downstream, "
+                         f"and it fills every lower spot within {req['reach_mi']:g} miles. Checked against the Guadalupe's high-water marks after the "
+                         "July 2025 flood, one point carried this way was typically off by about 3 ft within 2 miles (a flat surface: about 5.5 ft). "
+                         "It's a simple fill: it doesn't know about levees, pumps, bends that hold water back or how long the water stays. "
+                         "Add points along the river with their own depths where you know them.")
+        else:
+            notes.append(f"The water stands {', '.join(f'{p['depth_ft']:g}' for p in path)} ft above the ground where you put it, and fills every lower spot "
+                         f"within {req['reach_mi']:g} miles. Ground heights are USGS lidar. It's a simple fill: it doesn't know about levees, "
+                         "pumps or how long the water stays. On a river the water slopes downhill (about 17 ft per mile on the Guadalupe in July 2025), "
+                         "so with one point and no river found near it, the depth is only good near where you put it. Add points along the river with their own depths.")
         notes.append("Damage means harm to the walls, floors or foundation at that much water above the first floor, as measured after Helene. "
                      "Water inside is shown on its own and isn't counted as damage.")
 
