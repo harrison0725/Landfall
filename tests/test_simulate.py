@@ -325,8 +325,29 @@ def test_rain_flooding_fills_the_low_spots(town, monkeypatch):
     assert all(p["hit"]["rain_in"] > 10 for p in by)  # slow and close: well over the 7-inch design day
     assert by[1]["hit"]["water_ft"] > 1 and by[1]["hit"].get("water_from") == "rain" and by[1]["hit"]["rain_water"] == "dip"
     assert by[1]["hit"]["water_ft"] <= 6.1  # a dip holds water only up to where it spills
-    assert by[0]["hit"]["water_ft"] == 0 and by[2]["hit"]["water_ft"] == 0
+    # the houses on the rise get no rain water (a little sea water at most: the fake town sits by the coast)
+    assert all(p["hit"].get("water_from") != "rain" and not p["hit"].get("rain_water") for p in (by[0], by[2]))
     # its story: the water comes up as the rain adds up
     st = simulate.building_story({"kind": "hurricane", "path": path, "forward_mph": 4, "squares": _sq(), "building": {"square": 0, "lon": by[1]["lon"], "lat": by[1]["lat"]}})
     w = [q["water_ft"] for q in st["steps"]]
     assert w[0] == 0 and max(w) == pytest.approx(by[1]["hit"]["water_ft"], abs=0.3) and w == sorted(w)
+
+
+def test_surge_share_grows_with_onshore_wind_and_needs_storm_wind():
+    from landfall import climate
+
+    assert climate.surge_share(5000, 30) == 0  # below tropical-storm wind at the place: no surge
+    low, high = climate.surge_share(500, 60), climate.surge_share(2500, 90)
+    assert 0 < low < high < 1
+    arr = climate.surge_share(np.array([0, 2500]), np.array([20, 90]))
+    assert arr[0] == 0 and abs(arr[1] - high) < 1e-9
+    assert climate.surge_from_share(0.5, 14) == 7 and climate.surge_from_share(0.5, 0) == 0
+
+
+def test_hurricane_field_reports_onshore_wind_parts():
+    # a big storm coming in from the Gulf past Cedar Key: the wind there blows in off the water for hours
+    path = [{"lon": -84.6, "lat": 27.5, "mph": 140}, {"lon": -83.6, "lat": 29.9, "mph": 130}, {"lon": -83.0, "lat": 31.0, "mph": 70}]
+    parts: dict = {}
+    share = simulate.hurricane_field(path, 18, "large", np.array([-83.03]), np.array([29.14]), parts=parts)[1]
+    assert parts["on12_kt2"][0] > 1000 and parts["local_kt"][0] > 64
+    assert 0.3 < share[0] < 1.0

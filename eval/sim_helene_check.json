@@ -56,24 +56,24 @@
     "matched": 695,
     "damaged": {
      "found": 118,
-     "predicted": 138.7,
+     "predicted": 150.7,
      "range_90": [
-      73,
-      264
+      79,
+      286
      ],
      "inside": true
     },
     "badly_damaged": {
      "found": 70,
-     "predicted": 64.0,
+     "predicted": 71.6,
      "range_90": [
-      33,
-      124
+      37,
+      138
      ],
      "inside": true
     },
-    "ratio_predicted_to_found": 1.18,
-    "auc": 0.691,
+    "ratio_predicted_to_found": 1.28,
+    "auc": 0.701,
     "simulator_gust_mph_median": 100.0,
     "survey_gust_mph_median": 85.3,
     "simulator_water_ft_median": 0.0,
@@ -85,27 +85,27 @@
     "matched": 304,
     "damaged": {
      "found": 220,
-     "predicted": 154.6,
+     "predicted": 159.8,
      "range_90": [
-      81,
-      293
+      84,
+      303
      ],
      "inside": true
     },
     "badly_damaged": {
      "found": 161,
-     "predicted": 63.5,
+     "predicted": 67.1,
      "range_90": [
-      32,
-      123
+      34,
+      129
      ],
      "inside": false
     },
-    "ratio_predicted_to_found": 0.7,
-    "auc": 0.649,
+    "ratio_predicted_to_found": 0.73,
+    "auc": 0.623,
     "simulator_gust_mph_median": 122.0,
     "survey_gust_mph_median": 98.7,
-    "simulator_water_ft_median": 1.6,
+    "simulator_water_ft_median": 3.5,
     "survey_water_ft_median": 10.0
    }
   },
@@ -116,24 +116,24 @@
     "matched": 695,
     "damaged": {
      "found": 118,
-     "predicted": 49.9,
+     "predicted": 45.8,
      "range_90": [
-      25,
-      97
+      23,
+      90
      ],
      "inside": false
     },
     "badly_damaged": {
      "found": 70,
-     "predicted": 28.9,
+     "predicted": 26.8,
      "range_90": [
-      14,
-      58
+      13,
+      54
      ],
      "inside": false
     },
-    "ratio_predicted_to_found": 0.42,
-    "auc": 0.708,
+    "ratio_predicted_to_found": 0.39,
+    "auc": 0.682,
     "simulator_gust_mph_median": 82.0,
     "survey_gust_mph_median": 85.3,
     "simulator_water_ft_median": 0.0,
@@ -145,27 +145,27 @@
     "matched": 304,
     "damaged": {
      "found": 220,
-     "predicted": 83.2,
+     "predicted": 80.7,
      "range_90": [
-      43,
-      160
+      42,
+      155
      ],
      "inside": false
     },
     "badly_damaged": {
      "found": 161,
-     "predicted": 24.3,
+     "predicted": 23.1,
      "range_90": [
-      12,
-      50
+      11,
+      47
      ],
      "inside": false
     },
-    "ratio_predicted_to_found": 0.38,
-    "auc": 0.63,
+    "ratio_predicted_to_found": 0.37,
+    "auc": 0.628,
     "simulator_gust_mph_median": 100.0,
     "survey_gust_mph_median": 98.7,
-    "simulator_water_ft_median": 1.6,
+    "simulator_water_ft_median": 0.9,
     "survey_water_ft_median": 10.0
    }
   }
