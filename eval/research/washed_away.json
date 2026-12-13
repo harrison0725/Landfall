@@ -1,0 +1,52 @@
+{
+ "one look (gone or standing)": {
+  "destroyed (DS6)": {
+   "of": 106,
+   "called_gone": 90,
+   "called_standing": 16
+  },
+  "step 3's misses (DS6 called none)": {
+   "of": 27,
+   "called_gone": 19,
+   "called_standing": 8,
+   "cant_tell": 0
+  },
+  "false alarms (worst below DS5 called gone)": {
+   "of": 123,
+   "called_gone": 15
+  },
+  "DS5 called gone": {
+   "of": 16,
+   "called_gone": 1
+  },
+  "step 3 false alarms for comparison (below DS5 called destroyed)": 4
+ },
+ "with the second look (before photo shows a house)": {
+  "destroyed (DS6)": {
+   "of": 106,
+   "called_gone": 73,
+   "called_standing": 16
+  },
+  "step 3's misses (DS6 called none)": {
+   "of": 27,
+   "called_gone": 16,
+   "called_standing": 8,
+   "cant_tell": 0
+  },
+  "false alarms (worst below DS5 called gone)": {
+   "of": 123,
+   "called_gone": 10
+  },
+  "DS5 called gone": {
+   "of": 16,
+   "called_gone": 0
+  },
+  "step 3 false alarms for comparison (below DS5 called destroyed)": 4
+ },
+ "buildings": 313,
+ "read": 245,
+ "answers": {
+  "standing": 139,
+  "gone": 106
+ }
+}
