@@ -663,6 +663,15 @@ the `aerial` column of `washed_away.csv`).
   could look present in BEFORE; this would only make the aerial look miss a
   loss, not invent one.
 
+**What changes on the website (December 14):** the damage agent already sees
+the aerial pair next to the street photos. Its street-photo rule ("an empty
+lot or bare slab means destroyed") now holds only when the aerial pair agrees
+that the roof is gone; if the after aerial photo still shows the roof, it goes
+by the aerial pair, and a shed, garage or carport that is gone is not the
+house (`landfall/agent.py`, STREET_NOTE). This copies the rule tested above
+into the agent's instructions; the full agent has not been rerun on Horseshoe
+Beach with it.
+
 ## 18. Cedar Key roofs, and 50 upkeep ratings by a person (December 13)
 
 **Roofs.** Cedar Key's upkeep reads (`landfall/history/upkeep_cedar_key.json`)
