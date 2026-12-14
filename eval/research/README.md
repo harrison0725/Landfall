@@ -659,7 +659,73 @@ Cedar Key's hurricane odds the same way as elsewhere.
 
 They are listed in `upkeep_hand_sample.csv`, with the AI's scores. A rating
 page shows the same photo, cut the same way, with the same five signs to rate
-0 to 3, without the AI's answers. The comparison waits for those ratings.
+0 to 3, without the AI's answers. Seokhwan rated all 50 on December 13
+(`upkeep_hand_ratings.csv`). For 10 he could not see the building well
+enough; the AI had scored those 0 to 4, so it scores some photos a person
+would leave out. On the other 40, the person's points are summed the same way
+as the AI's (five signs, capped at 4):
+
+| | Result |
+|---|---|
+| Same points exactly | 17 of 40 (43%) |
+| Within 1 point | 34 of 40 (85%) |
+| Run-down (2+ points) or not, same call | 32 of 40 (80%); AI 19 run-down, person 15, both 13 |
+| Rank agreement (Spearman) | 0.71 |
+| Weighted kappa (quadratic) | 0.75 |
+| Average points | AI 1.6, person 1.4 |
+
+| AI \ person | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| 0 | 9 | 2 | 0 | 0 | 0 |
+| 1 | 6 | 2 | 2 | 0 | 0 |
+| 2 | 3 | 1 | 1 | 2 | 1 |
+| 3 | 1 | 1 | 1 | 0 | 2 |
+| 4 | 0 | 0 | 0 | 1 | 5 |
+
+* **They agree on most:** the same run-down call on 4 of 5 buildings, and
+  within a point on 85%. The plan's test ("a person and the AI agree on most
+  of the 50") passes for the run-down call and within a point; exact points
+  match less than half the time.
+* **The ends agree best:** both call 9 buildings 0, and 5 of the 6 the AI scored 4
+  get a 4 from the person too. Disagreement sits in the middle (1 to 3).
+* **The AI scores a little higher**, mostly by calling light wear a point the
+  person doesn't.
+* **The AI never flags worn walls:** the person marked walls 2+ on 6
+  buildings, the AI on none. Overgrowth (agree 92%), roof (98%), sagging (95%)
+  and yard junk (90%) line up well.
+* **Limits:** one rater and 40 buildings. The
+  1.26x-per-point effect was measured with the AI's points, so the site keeps
+  it as is.
+
+**A sharper question (December 14).** The upkeep question
+(`landfall/upkeep.PROMPT`) now lists more kinds of wall wear: faded or chalky
+paint, stains, gray weathered bare wood, patched panels. It also says what 1,
+2 and 3 mean, and to give 0 when a sign can't be seen clearly.
+`scripts/research_upkeep_prompt.py` read the 40 rated photos twice with each
+question (`upkeep_prompt.json`):
+
+| Against the person (40 buildings) | Old question | New question |
+|---|---|---|
+| Same points exactly | 44-49% | 54-59% |
+| Within 1 point | 82% | 85-89% |
+| Same run-down call | 82-85% | 84-87% |
+| Weighted kappa | 0.70-0.73 | 0.79-0.81 |
+| Worn walls flagged (person: 5) | 0 | 2-4 |
+
+The new wording was written after looking at these same 40 photos, so these
+gains are an upper bound. As a check that doesn't use the person's ratings,
+every Cedar Key building in the Helene study was read again with the new
+question (`eval/field/cedar_key_condition_2023_v2.csv`), and the damage
+effect was refit (`upkeep_shore_v2.json`). It holds at the same size: each
+neglect point raises a home's odds of damage 1.34x (95% CI 1.09-1.65; old
+reads 1.32x), and of bad damage 1.49x (1.16-1.93; old 1.46x), with flood
+zone, first floor and era held fixed. Holding distance to water and the
+water that came as well gives 1.38x and 1.57x.
+
+**What changes on the website:** new upkeep reads use the new question.
+Cedar Key's shipped reads (`history/upkeep_cedar_key.json`) carry the new
+scores (404 buildings; roof reads kept), with an average of 1.07 points
+against 1.05 before. The odds per point stay at 1.26x and 1.30x.
 
 ## Validation notes (checked before sharing)
 

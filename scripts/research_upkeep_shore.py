@@ -15,6 +15,7 @@ water. This adds both:
 and checks whether the neglect effect survives.
 
 Run: python scripts/research_upkeep_shore.py   (writes eval/research/upkeep_shore.json)
+     python scripts/research_upkeep_shore.py v2  (Cedar Key, Dec 14 question; upkeep_shore_v2.json)
 """
 
 from __future__ import annotations
@@ -76,10 +77,13 @@ def logit(d: pd.DataFrame, y: str, cols: list[str]) -> dict:
 
 def main() -> None:
     res_all = {}
+    if "v2" in sys.argv[1:]:  # the Dec 14 sharper upkeep question (scripts/research_upkeep_prompt.py), Cedar Key only
+        CONDITION.clear()
+        CONDITION["Cedar Key"] = "cedar_key_condition_2023_v2.csv"
     for town in CONDITION:
         if (ROOT / "eval" / "field" / CONDITION[town]).exists():
             res_all[town] = one_town(table(town))
-    (OUT / "upkeep_shore.json").write_text(json.dumps(res_all, indent=1))
+    (OUT / ("upkeep_shore_v2.json" if "v2" in sys.argv[1:] else "upkeep_shore.json")).write_text(json.dumps(res_all, indent=1))
 
 
 def one_town(c: pd.DataFrame) -> dict:

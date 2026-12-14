@@ -56,11 +56,11 @@ _lock = threading.Lock()
 
 PROMPT = """You look at street photos of one building. Judge how well it is kept up and whether anyone seems to live in or use it. Judge only the building closest to the middle of the photos; if the photos don't show a building clearly, set "visible" to false.
 
-Rate each sign 0 (none) to 3 (severe):
+Rate each sign 0 (none) to 3 (severe): 1 = a little, in one spot; 2 = clear, on a good part of the building or yard; 3 = over most of it. Give 0 when you can't clearly see the sign.
 - "overgrowth": weeds, vines on the walls, uncut lawn, trees or brush grown over the house or driveway
 - "openings": boarded, broken or missing windows or doors
 - "roof": tarp, missing or curling shingles, rust, holes, sagging roofline, moss
-- "walls": peeling paint, rotted or missing siding, cracks, stains
+- "walls": peeling, faded or chalky paint; mildew, rust or water stains; rotted, warped, loose or missing boards or siding; patched or mismatched panels; cracks; gray, weathered bare wood; stained or dirty block. Look at every wall you can see, not only the front
 - "structure": sagging porch or deck, leaning walls or stairs, damaged pilings
 - "debris": junk, trash, abandoned cars or furniture in the yard
 
