@@ -558,15 +558,22 @@ measured depth, and every other mark within 2 miles is predicted.
 
 | Distance from the click | Flat: typical miss | Sloped: typical miss | Sloped: within 2 ft |
 |---|---|---|---|
-| 0 to 1/4 mile | 2.1 ft | 1.7 ft | 55% |
-| 1/4 to 1/2 mile | 4.5 ft | 3.0 ft | 39% |
-| 1/2 to 1 mile | 6.6 ft | 3.5 ft | 38% |
-| 1 to 2 miles | 7.0 ft | 3.1 ft | 42% |
-| **All within 2 miles** | **5.5 ft** | **2.9 ft** | 42% |
+| 0 to 1/4 mile | 2.1 ft | 1.5 ft | 57% |
+| 1/4 to 1/2 mile | 4.5 ft | 3.0 ft | 37% |
+| 1/2 to 1 mile | 6.6 ft | 3.3 ft | 37% |
+| 1 to 2 miles | 7.0 ft | 3.5 ft | 41% |
+| **All within 2 miles** | **5.5 ft** | **3.0 ft** | 42% |
 
-* **The plan's test passes, narrowly:** the typical miss within 2 miles is 2.9 ft
-  (target under 3 ft). A river was found for 118 of the 125 clicks, with a
-  median slope of 14.7 ft a mile; the marks themselves fall 16.7 ft a mile.
+* **The plan's test is right at its line:** the typical miss within 2 miles is
+  3.0 ft (target under 3 ft), against 5.5 ft for a flat surface. A river was
+  found for all 125 clicks, with a median slope of 13.2 ft a mile; the marks
+  themselves fall 16.7 ft a mile.
+* **Corrected December 14:** the first run read 2.9 ft (river found for 118),
+  but the USGS height images it used were stretched north to south: the
+  service widens the box to keep its cells square unless told not to
+  (`adjustAspectRatio=false`), so the heights sat up to a few hundred metres
+  from where the code put them. With the heights in the right place the
+  result is the table above.
 * **About 1 ft of every miss is the ground itself.** Lidar ground and the
   surveyed ground at the marks differ by 1.2 ft (median).
 * **How it was chosen:** we tried a few versions on these same marks, and
@@ -579,7 +586,7 @@ measured depth, and every other mark within 2 miles is predicted.
 
   We kept the one that holds up where the river comes in from off the map
   (only downstream, measured from the click). With one river and the choice
-  made on its own marks, 2.9 ft is optimistic; a second river is the next
+  made on its own marks, 3.0 ft is optimistic; a second river is the next
   check.
 
 **What changes on the website:** a one-point flood in "Make a disaster" now
