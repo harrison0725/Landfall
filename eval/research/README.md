@@ -636,6 +636,33 @@ own. The next step is to pair it with the building's outline on the after
 aerial photo (a roof still there or not), and only call "gone" when both
 agree.
 
+**Paired with aerial photos (December 14).** For each of the 245 buildings,
+the AI also saw two straight-down photos about 85 m across, with the spot
+circled: NAIP before (2021) and NOAA's flight after Helene (Oct 2, 2024).
+It answered standing, gone or can't tell (`research_washed_away.py aerial`;
+the `aerial` column of `washed_away.csv`).
+
+| Rule | Step 3's misses found (of 27) | Destroyed called gone (of 106) | False alarms (of 123 standing) |
+|---|---|---|---|
+| Street photos alone | 19 | 90 | 15 |
+| Street, second look | 16 | 73 | 10 |
+| Aerial photos alone | 17 | 76 | 3 |
+| **Street and aerial both say gone** | **15** | **71** | **1** |
+| Street or aerial | 21 | 95 | 17 |
+
+* **Both together nearly meets the plan:** they find 15 of the 27 houses step
+  3 called "none" (more than half), with 1 new false alarm (the marina, H87,
+  where a connector between two roofs is gone). Step 3 had 4 false alarms of
+  its own, none of them repeated here.
+* **The aerial look fixes the street look's mix-ups:** the house in H116 is
+  plainly still there from above (the street look had matched the wrong lot),
+  and sheds and garages that really were gone no longer count on their own.
+* **What it can't see:** houses under trees, and dark or blurred spots. 10
+  of the destroyed houses got "can't tell" from above.
+* The 2021 NAIP photos predate Idalia (August 2023), so a few houses lost then
+  could look present in BEFORE; this would only make the aerial look miss a
+  loss, not invent one.
+
 ## 18. Cedar Key roofs, and 50 upkeep ratings by a person (December 13)
 
 **Roofs.** Cedar Key's upkeep reads (`landfall/history/upkeep_cedar_key.json`)

@@ -22,9 +22,12 @@ Stages (saved to the scratch folder, so a rerun picks up where it stopped):
   photos  before (5 years before Helene) and after (120 days after) views of each building
   read    the AI's answer (Muse Spark)
   second  a second look at each "gone": is the building in the BEFORE photo a house at all?
+  aerial  (Dec 14) straight-down photos: NAIP before, NOAA's Helene flight after, ~85 m
+          around each building with the spot circled; the AI says standing, gone or
+          can't tell. A building counts as gone when the street AND the aerial look agree.
   score   eval/research/washed_away.csv and washed_away.json
 
-Run: python scripts/research_washed_away.py <scratch folder> [photos|read|second|score|all]
+Run: python scripts/research_washed_away.py <scratch folder> [photos|read|second|aerial|score|all]
 """
 
 from __future__ import annotations
@@ -156,10 +159,78 @@ def second_look(S: Path) -> None:
     print("kind reads", len(out))
 
 
+AERIAL = """Two aerial photos of the same spot in a coastal town, looking straight down, north up, about 85 m across. BEFORE was taken years before a hurricane; AFTER days after it (storm surge and wind). The magenta circle marks the same spot in both.
+
+Is the building at the circle in BEFORE still standing in AFTER?
+- "standing": a roof is still there at the circle in AFTER (even if damaged, missing some covering, or shifted a little)
+- "gone": in AFTER the circle shows a bare slab, bare ground, sand, water, or only scattered rubble where the roof was
+- "can't tell": trees, shadow or blur hide the spot in either photo, or there was no building at the circle in BEFORE
+
+Answer only with JSON: {"answer": "standing" | "gone" | "can't tell", "sure": 0 to 1, "evidence": "one sentence"}"""
+
+
+def aerial(S: Path) -> None:
+    """Before (NAIP) and after (NOAA, Helene) aerial crops around each building read in the
+    street step, and the AI's answer on each pair."""
+    import numpy as np
+    from PIL import Image, ImageDraw
+
+    from landfall import agent, sources, storms
+    from landfall.geo import lonlat_to_pixel
+
+    t = _hb().set_index("id")
+    reads = json.loads((S / "gone_reads.json").read_text())
+    ids = [i for i, a in reads.items() if "error" not in a and i in t.index]
+    pts = t.loc[ids, ["lon", "lat"]]
+    bbox = (pts.lon.min() - .002, pts.lat.min() - .002, pts.lon.max() + .002, pts.lat.max() + .002)
+    z = 20
+    win = sources.bbox_window(bbox, z)
+    flight = storms.find_flight("helene", bbox)
+    after, _ = sources.noaa_mosaic(flight.name, win, z, S / "noaa")
+    before = np.zeros_like(after)
+    have = np.zeros(after.shape[:2], bool)
+    scenes = sources.naip_scenes((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2, "2024-09-01", bbox)
+    for sc in [x for x in scenes if x.date[:4] == scenes[0].date[:4]]:  # the newest NAIP year (2021 here)
+        img, ok = sources.naip_mosaic(sc, win, z)
+        m = ok & ~have
+        before[m], have = img[m], have | ok
+    d = S / "aerial"
+    d.mkdir(exist_ok=True)
+    half = 160  # px at zoom 20: about 85 m across at this latitude
+    for i in ids:
+        x, y = lonlat_to_pixel(t.loc[i, "lon"], t.loc[i, "lat"], z)
+        x, y = int(x - win.x0), int(y - win.y0)
+        for name, arr in (("before", before), ("after", after)):
+            im = Image.fromarray(arr[max(0, y - half): y + half, max(0, x - half): x + half]).resize((480, 480))
+            ImageDraw.Draw(im).ellipse((180, 180, 300, 300), outline=(255, 0, 255), width=3)
+            im.save(d / f"{i}_{name}.jpg", quality=88)
+
+    def img(path: Path) -> dict:
+        return {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(path.read_bytes()).decode()}}
+
+    def one(i):
+        parts = [{"type": "text", "text": AERIAL}, {"type": "text", "text": "BEFORE:"}, img(d / f"{i}_before.jpg"),
+                 {"type": "text", "text": "AFTER:"}, img(d / f"{i}_after.jpg")]
+        err = ""
+        for _ in range(3):
+            try:
+                txt, _m = agent.muse_chat("muse-spark", [{"role": "user", "content": parts}], max_tokens=800)
+                return i, json.loads(txt[txt.find("{"): txt.rfind("}") + 1])
+            except Exception as e:  # noqa: BLE001
+                err = str(e)[:200]
+        return i, {"error": err}
+
+    with ThreadPoolExecutor(10) as ex:
+        out = dict(ex.map(one, ids))
+    (S / "aerial_reads.json").write_text(json.dumps(out))
+    print("aerial reads", len(out), "flight", flight.name, "naip", scenes[0].date)
+
+
 def score(S: Path) -> None:
     t = _hb()
     reads = json.loads((S / "gone_reads.json").read_text())
     kinds = json.loads((S / "kind_reads.json").read_text()) if (S / "kind_reads.json").exists() else {}
+    aer = json.loads((S / "aerial_reads.json").read_text()) if (S / "aerial_reads.json").exists() else {}
     step3 = pd.read_csv(OUT / "street_damage.csv").set_index("id")
     rows = []
     for r in t.itertuples():
@@ -168,6 +239,7 @@ def score(S: Path) -> None:
         s3 = step3.loc[r.id] if r.id in step3.index else None
         rows.append({"id": r.id, "worst_ds": worst, "answer": a.get("answer") if "error" not in a else None, "sure": a.get("sure"),
                      "evidence": a.get("evidence"), "before_kind": (kinds.get(r.id) or {}).get("kind"),
+                     "aerial": (aer.get(r.id) or {}).get("answer"), "aerial_evidence": (aer.get(r.id) or {}).get("evidence"),
                      "step3_plain": None if s3 is None else s3["plain_grade"], "step3_checklist": None if s3 is None else s3["checklist_grade"]})
     d = pd.DataFrame(rows)
     d.to_csv(OUT / "washed_away.csv", index=False)
@@ -188,6 +260,15 @@ def score(S: Path) -> None:
            "false alarms (worst below DS5 called gone)": {"of": int(standing.sum()), "called_gone": int((gone & standing).sum())},
            "DS5 called gone": {"of": int(read_["worst_ds"].eq(5).sum()), "called_gone": int((gone & read_["worst_ds"].eq(5)).sum())},
            "step 3 false alarms for comparison (below DS5 called destroyed)": int((standing & (read_["step3_plain"].eq("destroyed") | read_["step3_checklist"].eq("destroyed"))).sum())}
+    rules = {"street photos alone": read_["answer"].eq("gone"),
+             "street, second look (house in BEFORE)": read_["answer"].eq("gone") & read_["before_kind"].isin(["house", "business"]),
+             "aerial photos alone": read_["aerial"].eq("gone"),
+             "street and aerial both gone": read_["answer"].eq("gone") & read_["aerial"].eq("gone"),
+             "street or aerial gone": read_["answer"].eq("gone") | read_["aerial"].eq("gone")}
+    if aer:
+        res["rules"] = {k: {"step3_misses_found": int((g & missed).sum()), "of_misses": int(missed.sum()),
+                            "destroyed_called_gone": int((g & destroyed).sum()), "of_destroyed": int(destroyed.sum()),
+                            "false_alarms": int((g & standing).sum()), "of_standing": int(standing.sum())} for k, g in rules.items()}
     (OUT / "washed_away.json").write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
 
@@ -195,6 +276,6 @@ def score(S: Path) -> None:
 if __name__ == "__main__":
     S = Path(sys.argv[1])
     stage = sys.argv[2] if len(sys.argv) > 2 else "all"
-    for name, fn in (("photos", photos), ("read", read), ("second", second_look), ("score", score)):
+    for name, fn in (("photos", photos), ("read", read), ("second", second_look), ("aerial", aerial), ("score", score)):
         if stage in (name, "all"):
             fn(S)
