@@ -659,7 +659,43 @@ Cedar Key's hurricane odds the same way as elsewhere.
 
 They are listed in `upkeep_hand_sample.csv`, with the AI's scores. A rating
 page shows the same photo, cut the same way, with the same five signs to rate
-0 to 3, without the AI's answers. The comparison waits for those ratings.
+0 to 3, without the AI's answers. Seokhwan rated all 50 on December 13
+(`upkeep_hand_ratings.csv`). For 10 he could not see the building well
+enough; the AI had scored those 0 to 4, so it scores some photos a person
+would leave out. On the other 40, the person's points are summed the same way
+as the AI's (five signs, capped at 4):
+
+| | Result |
+|---|---|
+| Same points exactly | 17 of 40 (43%) |
+| Within 1 point | 34 of 40 (85%) |
+| Run-down (2+ points) or not, same call | 32 of 40 (80%); AI 19 run-down, person 15, both 13 |
+| Rank agreement (Spearman) | 0.71 |
+| Weighted kappa (quadratic) | 0.75 |
+| Average points | AI 1.6, person 1.4 |
+
+| AI \ person | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| 0 | 9 | 2 | 0 | 0 | 0 |
+| 1 | 6 | 2 | 2 | 0 | 0 |
+| 2 | 3 | 1 | 1 | 2 | 1 |
+| 3 | 1 | 1 | 1 | 0 | 2 |
+| 4 | 0 | 0 | 0 | 1 | 5 |
+
+* **They agree on most:** the same run-down call on 4 of 5 buildings, and
+  within a point on 85%. The plan's test ("a person and the AI agree on most
+  of the 50") passes for the run-down call and within a point; exact points
+  match less than half the time.
+* **The ends agree best:** both call 9 buildings 0, and 5 of the 6 the AI scored 4
+  get a 4 from the person too. Disagreement sits in the middle (1 to 3).
+* **The AI scores a little higher**, mostly by calling light wear a point the
+  person doesn't.
+* **The AI never flags worn walls:** the person marked walls 2+ on 6
+  buildings, the AI on none. Overgrowth (agree 92%), roof (98%), sagging (95%)
+  and yard junk (90%) line up well.
+* **Limits:** one rater and 40 buildings. The
+  1.26x-per-point effect was measured with the AI's points, so the site keeps
+  it as is.
 
 ## Validation notes (checked before sharing)
 
