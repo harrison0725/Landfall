@@ -377,3 +377,37 @@ def test_one_point_flood_slopes_down_the_river(town, monkeypatch):
     assert water[0] > flat[0] + 3 and water[2] < flat[2] - 3 and abs(water[1] - 6) < 1
     assert any("follows the river" in n for n in r["notes"])
     assert river.UPSTREAM in ("mirror", "branch")
+
+
+def test_ground_heights_fall_back_to_terrain_tiles(monkeypatch):
+    # the USGS image service times out: the same heights come from the open terrain tiles,
+    # here a flat 100 m everywhere
+    import io
+
+    import requests
+    from PIL import Image
+
+    rgb = np.zeros((256, 256, 3), dtype=np.uint8)
+    rgb[..., 0], rgb[..., 1] = (32768 + 100) // 256, (32768 + 100) % 256
+    buf = io.BytesIO()
+    Image.fromarray(rgb).save(buf, format="PNG")
+    asked = []
+
+    class R:
+        def __init__(self, url):
+            self.url, self.content = url, buf.getvalue()
+
+        def raise_for_status(self):
+            if "exportImage" in self.url:
+                raise requests.HTTPError("504 Gateway Time-out")
+
+    def get(url, params=None, timeout=None):
+        asked.append(url)
+        return R(url)
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    d = simulate.basin_dem((-83.06, 29.12, -83.02, 29.16))
+    assert d is not None and d["z"].shape[0] > 100
+    assert np.allclose(d["z"], 100 / 0.3048)
+    assert sum("exportImage" in u for u in asked) == 2 and any("terrarium" in u for u in asked)

@@ -502,32 +502,91 @@ def terrain(rings: list[list[list[float]]]) -> dict:
     return out
 
 
-def basin_dem(bbox: tuple) -> dict | None:
-    """Ground heights (ft) on about 30 m cells over bbox (w, s, e, n), from USGS 3DEP, for
-    working out where rain water runs (drainage.py). None when the service can't be reached."""
+def _dem_image(w: float, s: float, e: float, n: float, gw: int, gh: int, tries: int) -> np.ndarray | None:
+    """One USGS 3DEP height image (m) over (w, s, e, n) at gw x gh cells, or None after tries."""
     import io
     import time
 
     import requests
     from PIL import Image
 
+    for attempt in range(tries):
+        try:
+            r = requests.get(DEM_EXPORT, params={"bbox": f"{w},{s},{e},{n}", "bboxSR": 4326, "imageSR": 4326, "size": f"{gw},{gh}",
+                                                 "format": "tiff", "pixelType": "F32", "adjustAspectRatio": "false", "f": "image"}, timeout=90)
+            r.raise_for_status()
+            a = np.array(Image.open(io.BytesIO(r.content)), dtype=float)
+            if a.shape == (gh, gw):
+                return a
+            raise ValueError(f"got {a.shape}, asked for {(gh, gw)}")
+        except Exception:  # noqa: BLE001
+            log.warning("USGS ground heights failed for %s", (w, s, e, n), exc_info=True)
+            if attempt + 1 < tries:
+                time.sleep(2 * (attempt + 1))  # the service drops calls now and then (502s): wait a moment
+    return None
+
+
+TERRAIN_TILE = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+
+
+def _terrain_tiles(w: float, s: float, e: float, n: float, gw: int, gh: int, z: int = 12) -> np.ndarray | None:
+    """Heights (m) on the same gw x gh grid from the AWS open terrain tiles (Terrarium PNGs;
+    in the US they are USGS 3DEP/NED heights), read where the USGS image service won't
+    answer. None when the tiles can't be read either."""
+    import io
+
+    import requests
+    from PIL import Image
+
+    def tx(lon):
+        return (lon + 180) / 360 * 2 ** z
+
+    def ty(lat):
+        r = math.radians(lat)
+        return (1 - math.log(math.tan(r) + 1 / math.cos(r)) / math.pi) / 2 * 2 ** z
+
+    x0, x1, y0, y1 = int(tx(w)), int(tx(e)), int(ty(n)), int(ty(s))
+    if (x1 - x0 + 1) * (y1 - y0 + 1) > 64:
+        return None
+    mosaic = np.full(((y1 - y0 + 1) * 256, (x1 - x0 + 1) * 256), np.nan)
+    try:
+        for x in range(x0, x1 + 1):
+            for y in range(y0, y1 + 1):
+                r = requests.get(TERRAIN_TILE.format(z=z, x=x, y=y), timeout=30)
+                r.raise_for_status()
+                px = np.asarray(Image.open(io.BytesIO(r.content)).convert("RGB"), dtype=float)
+                mosaic[(y - y0) * 256:(y - y0 + 1) * 256, (x - x0) * 256:(x - x0 + 1) * 256] = px[..., 0] * 256 + px[..., 1] + px[..., 2] / 256 - 32768
+    except Exception:  # noqa: BLE001
+        log.warning("terrain tiles failed for %s", (w, s, e, n), exc_info=True)
+        return None
+    # each cell's centre in tile pixels, then bilinear between the four nearest pixels
+    lons = w + (np.arange(gw) + 0.5) * (e - w) / gw
+    lats = n - (np.arange(gh) + 0.5) * (n - s) / gh
+    fx = (np.array([tx(v) for v in lons]) - x0) * 256 - 0.5
+    fy = (np.array([ty(v) for v in lats]) - y0) * 256 - 0.5
+    ix = np.clip(np.floor(fx).astype(int), 0, mosaic.shape[1] - 2)
+    iy = np.clip(np.floor(fy).astype(int), 0, mosaic.shape[0] - 2)
+    dx, dy = np.clip(fx - ix, 0, 1)[None, :], np.clip(fy - iy, 0, 1)[:, None]
+    I, J = iy[:, None], ix[None, :]
+    return ((mosaic[I, J] * (1 - dx) + mosaic[I, J + 1] * dx) * (1 - dy)
+            + (mosaic[I + 1, J] * (1 - dx) + mosaic[I + 1, J + 1] * dx) * dy)
+
+
+def basin_dem(bbox: tuple) -> dict | None:
+    """Ground heights (ft) on about 30 m cells over bbox (w, s, e, n), from USGS 3DEP, for
+    working out where rain water runs (drainage.py) and which way a river slopes. None when
+    the service can't be reached. On an area nobody has asked for lately the service often
+    times out (502/504), so after two failed tries it reads the same USGS heights from the
+    public AWS terrain tiles (zoom 12, about 33 m cells here) instead."""
     w, s, e, n = bbox
     k = math.cos(math.radians((s + n) / 2))
     width_m, height_m = (e - w) * 111320 * k, (n - s) * 111320
     cell = 30.0
     gw, gh = max(2, round(width_m / cell)), max(2, round(height_m / cell))
-    for _attempt in range(3):
-        try:
-            r = requests.get(DEM_EXPORT, params={"bbox": f"{w},{s},{e},{n}", "bboxSR": 4326, "imageSR": 4326, "size": f"{gw},{gh}",
-                                                 "format": "tiff", "pixelType": "F32", "f": "image"}, timeout=90)
-            r.raise_for_status()
-            a = np.array(Image.open(io.BytesIO(r.content)), dtype=float)
-            break
-        except Exception:  # noqa: BLE001
-            log.warning("rain drainage: USGS ground heights failed for %s", bbox, exc_info=True)
-            time.sleep(2 * (_attempt + 1))  # the service drops calls now and then (502s): wait a moment
-            continue
-    else:
+    a = _dem_image(w, s, e, n, gw, gh, tries=2)
+    if a is None:
+        a = _terrain_tiles(w, s, e, n, gw, gh)
+    if a is None:
         return None
     a[(a < -1000) | (a > 9000) | ~np.isfinite(a)] = np.nan
     return {"z": a / 0.3048, "bbox": (w, s, e, n), "cell_m": (width_m / gw + height_m / gh) / 2}
