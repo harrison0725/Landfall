@@ -697,6 +697,36 @@ as the AI's (five signs, capped at 4):
   1.26x-per-point effect was measured with the AI's points, so the site keeps
   it as is.
 
+**A sharper question (December 14).** The upkeep question
+(`landfall/upkeep.PROMPT`) now lists more kinds of wall wear: faded or chalky
+paint, stains, gray weathered bare wood, patched panels. It also says what 1,
+2 and 3 mean, and to give 0 when a sign can't be seen clearly.
+`scripts/research_upkeep_prompt.py` read the 40 rated photos twice with each
+question (`upkeep_prompt.json`):
+
+| Against the person (40 buildings) | Old question | New question |
+|---|---|---|
+| Same points exactly | 44-49% | 54-59% |
+| Within 1 point | 82% | 85-89% |
+| Same run-down call | 82-85% | 84-87% |
+| Weighted kappa | 0.70-0.73 | 0.79-0.81 |
+| Worn walls flagged (person: 5) | 0 | 2-4 |
+
+The new wording was written after looking at these same 40 photos, so these
+gains are an upper bound. As a check that doesn't use the person's ratings,
+every Cedar Key building in the Helene study was read again with the new
+question (`eval/field/cedar_key_condition_2023_v2.csv`), and the damage
+effect was refit (`upkeep_shore_v2.json`). It holds at the same size: each
+neglect point raises a home's odds of damage 1.34x (95% CI 1.09-1.65; old
+reads 1.32x), and of bad damage 1.49x (1.16-1.93; old 1.46x), with flood
+zone, first floor and era held fixed. Holding distance to water and the
+water that came as well gives 1.38x and 1.57x.
+
+**What changes on the website:** new upkeep reads use the new question.
+Cedar Key's shipped reads (`history/upkeep_cedar_key.json`) carry the new
+scores (404 buildings; roof reads kept), with an average of 1.07 points
+against 1.05 before. The odds per point stay at 1.26x and 1.30x.
+
 ## Validation notes (checked before sharing)
 
 * **Joins:** Helene FIDs match the Cedar Key table 1:1 (771 of 771 by coordinates and roof rating). No duplicate buildings. WiSPD has 2,940 rated hurricane houses, all kept.
