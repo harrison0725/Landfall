@@ -498,6 +498,47 @@ let outlookYears = 30;
 let outlookClimate = "past";
 // which tab of the square panel is open
 let sqTab = "now";
+// "Proof" tab: what the hurricane wind odds were checked against (GET /api/evidence, scripts/build_evidence.py)
+let evidence = null, evidenceAsked = false;
+function proofBlock(gust, type) {
+  if (!evidence) {
+    if (!evidenceAsked) {
+      evidenceAsked = true;
+      fetch("/api/evidence").then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((d) => { evidence = d; if (sqTab === "proof") sqPanel(); })
+        .catch(() => { evidenceAsked = false; evidence = { failed: true }; if (sqTab === "proof") sqPanel(); });
+    }
+    return `<p class="gnote">Loading the checks…</p>`;
+  }
+  if (evidence.failed) { evidence = null; return `<p class="gnote">Couldn't load the checks. Try the tab again.</p>`; }
+  const E = evidence, n = (x) => Math.round(x).toLocaleString(), share = (a, b) => `${Math.round((100 * a) / b)}%`;
+  const exp = (x, h) => (x < 0.5 ? "under 1" : n(x)) + ` <small>(${x / h < 0.01 ? "<1%" : share(x, h)})</small>`;
+  const inBand = (r) => gust != null && gust >= r.from && gust < r.to;
+  const row = (r, lab) => `<tr${inBand(r) ? ' class="here"' : ""}><th>${lab}</th><td>${r.houses.toLocaleString()}</td><td>${r.found.toLocaleString()} <small>(${share(r.found, r.houses)})</small></td><td>${exp(r.landfall, r.houses)}</td><td>${exp(r.hazus, r.houses)}</td></tr>`;
+  const head = (first) => `<thead><tr><th>${first}</th><th>Houses</th><th>Really damaged</th><th>Landfall expected</th><th>Hazus alone</th></tr></thead>`;
+  const band = E.wind_bands.find(inBand);
+  const here = band
+    ? `<p class="callout">This square gets about <b>${gust} mph</b> gusts. In the surveys, <b>${band.found.toLocaleString()} of ${band.houses.toLocaleString()}</b> houses with ${band.from} to ${band.to} mph gusts had roof damage (${share(band.found, band.houses)}). Landfall expected ${band.landfall < 0.5 ? "under 1" : n(band.landfall)} (${share(band.landfall, band.houses)}).</p>`
+    : gust != null ? `<p class="callout">This square's ${gust} mph gusts are outside the surveyed winds (60 to 170 mph), so there is no direct check for it.</p>` : "";
+  const t0 = E.track_bands[0], low = E.low_wind;
+  const other = type && type !== "hurricane" ? `<p class="gnote">These checks are for hurricane wind, the part of Landfall tested against the most surveys. Where the other disasters' odds come from is under "Where these numbers come from" below.</p>` : "";
+  return `${other}<p class="gnote">How sure can you be? Landfall's hurricane wind odds were checked against <b>${E.wind_only.toLocaleString()}</b> houses that engineers inspected after real hurricanes, where the damage came from wind alone (no storm surge, or water stayed below the floor).</p>
+    ${here}
+    <details class="sqblock" open><summary>Damage found vs expected, by wind gust</summary>
+      <table class="sqtable proof">${head("Gust (mph)")}<tbody>${E.wind_bands.map((r) => row(r, `${r.from}–${r.to}`)).join("")}</tbody></table>
+      <p class="gnote"><b>What this means:</b> from 90 mph up, Landfall lands close to what was really found, while the standard engineering curves alone (Hazus) guess far too little below 130 mph. Two weak spots: at 60 to 80 mph, ${low.found} of ${low.houses} houses were damaged against under 1 expected (most on Florida's Atlantic coast in Irma, about ${low.median_track_mi} miles from the storm's center), and above 140 mph Landfall runs high.</p>
+    </details>
+    <details class="sqblock" open><summary>Were houses near the storm's center line spared?</summary>
+      <table class="sqtable proof">${head("Miles from track")}<tbody>${E.track_bands.map((r) => row(r, r.to >= 200 ? `${r.from}+` : `${r.from}–${r.to}`)).join("")}</tbody></table>
+      <p class="gnote"><b>No.</b> A hurricane's calm eye keeps moving, so houses near its path still get the eye wall. Within ${t0.to} miles of the track, ${t0.found.toLocaleString()} of ${t0.houses.toLocaleString()} houses were damaged; Landfall expected ${n(t0.landfall)}. At every distance, found and expected agree within about 10%.</p>
+    </details>
+    <details class="sqblock"><summary>Where the surveys come from</summary>
+      <table class="sqtable proof"><thead><tr><th>Storm and place</th><th>Buildings</th><th>Gusts (mph)</th></tr></thead><tbody>${E.surveys.map((x) => `<tr><th>${esc(x.storm)}, ${esc(x.place)}</th><td>${x.buildings.toLocaleString()}</td><td>${x.gust_min}–${x.gust_max}</td></tr>`).join("")}</tbody></table>
+      <img class="proofmap" src="/static/img/survey-map.png" alt="Map of the surveyed buildings, colored by wind gust" loading="lazy">
+      <p class="gnote">${[...new Map(E.surveys.map((x) => [x.id, x])).values()].map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.survey)} (DesignSafe ${esc(x.id)})</a>`).join(" · ")}. All ${E.buildings.toLocaleString()} buildings, with how each was built and the wind and water it got, are in <a href="https://github.com/harrison0725/landfall/blob/main/eval/research/buildings.csv" target="_blank" rel="noopener">one public table</a>.</p>
+      <p class="gnote">${esc(E.note)} Wind at each house is the peak 3-second gust from the NIST/ARA wind map of each storm.</p>
+    </details>`;
+}
 const sqWhatIf = new Set();  // "what if they were built differently" switches that are on
 let sqMenu = [];
 const BLOCKS = 4;
@@ -1083,13 +1124,14 @@ function sqPanel() {
     legend = [...vals].map((v) => `<div class="grow"><i style="background:${groupColor(v)}"></i><span>${esc(v)}${why(v) ? `<small>${esc(why(v))}</small>` : ""}</span></div>`).join("") + `<p class="gnote">${sqView === "blocks" ? "Each block shows its most common kind and what share of its buildings that is." : "Each building colored by its own kind."}</p>`;
   }
   const noValue = sqs.reduce((t, [, sq]) => t + sq.stats.noValue, 0);
-  const tabs = [["now", curType ? "If it hits" : "Damage"], ["years", "Over the years"], ...(water ? [["water", "Warmer seas"]] : []), ["map", "Map colors"]];
+  const tabs = [["now", curType ? "If it hits" : "Damage"], ["years", "Over the years"], ...(water ? [["water", "Warmer seas"]] : []), ["map", "Map colors"], ["proof", "Proof"]];
   if (!tabs.some(([v]) => v === sqTab)) sqTab = "now";
   const body = {
     now: `${sqMenu.length ? `<div class="sqscen"><label>Disaster <select id="sq-type">${typeOpts}</select></label><label>Strength <select id="sq-cat"${curType && curType.categories.length < 2 ? " disabled" : ""}>${catOpts}</select></label></div>${curType ? `<p class="gnote">${strength}${esc(curType.note.charAt(0).toUpperCase() + curType.note.slice(1))}.</p>` : ""}` : ""}
       ${wiBlock}${upkeepBlock}${sqs.map(card).join("")}${compare}`,
     years,
     water: waterBlock(water),
+    proof: proofBlock(curT === "hurricane" && sqs.length === 1 && sqs[0][1].ev.site && sqs[0][1].ev.site.gusts ? sqs[0][1].ev.site.gusts[curC] : null, curT),
     map: `<div class="chips" role="group" aria-label="Odds">${chips(["chance", "severe", "loss", "flooded"])}</div>
       <div class="chips quiet" role="group" aria-label="Building facts">${chips(["age", "construction", "green", "occupancy"])}</div>
       <div class="sqview" role="group" aria-label="Show">${[["blocks", "Blocks"], ["buildings", "Each building"]].map(([v, t]) => `<button type="button" data-view="${v}" class="${v === sqView ? "on" : ""}" aria-pressed="${v === sqView}">${t}</button>`).join("")}</div>

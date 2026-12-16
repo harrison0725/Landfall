@@ -509,6 +509,15 @@ def _warm_catalogs() -> None:
 threading.Thread(target=_warm_catalogs, daemon=True).start()
 
 
+@app.get("/api/evidence")
+def evidence() -> JSONResponse:
+    """What the hurricane wind odds were checked against (scripts/build_evidence.py):
+    the surveyed places, and found vs expected roof damage by wind band and by
+    distance from the storm's track. For the square panel's "Proof" tab."""
+    path = Path(__file__).parent / "history" / "evidence.json"
+    return JSONResponse(json.loads(path.read_text()), headers={"Cache-Control": "public, max-age=3600"})
+
+
 @app.get("/api/surveys")
 def surveys() -> list[dict]:
     """Street-survey areas (landfall/survey.py): where they are and what the

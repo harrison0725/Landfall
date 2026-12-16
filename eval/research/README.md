@@ -781,3 +781,11 @@ against 1.05 before. The odds per point stay at 1.26x and 1.30x.
 3. Add a wave-exposure measure (distance to open water, or wave height from a surge model such as ADCIRC/CERA) so water damage carries over between towns.
 4. Ask Prof. Prevatt whether lining up roof DS2+ with Hazus DS2 is right, and about the 1976-2001 result.
 5. Add Idalia 2023 when a building-level survey is published. Only StEER's preliminary report is on DesignSafe so far.
+
+## Proof tab: found vs expected, by wind and by distance from the track (Dec 16)
+
+`python scripts/build_evidence.py` writes `landfall/history/evidence.json` (served at `/api/evidence`, shown in the square panel's "Proof" tab) and `app/img/survey-map.png`. It takes the 3,992 houses whose roof rating reflects wind alone (same rule as `research_eval.wind_only`), scores each with the site's odds as they run today and with plain Hazus, and measures each house's closest distance to its storm's HURDAT2 track.
+
+* **Near the center line, houses were not spared.** Within 5 miles of the track: 403 of 906 damaged, Landfall expected 396. At every distance band, found and expected agree within about 10% (40+ miles: 22 found, 23 expected). The calm eye keeps moving, so houses near the path still get the eye wall.
+* **By gust:** from 90 mph up Landfall is close (e.g. 110-120 mph: 175 found, 172 expected), while Hazus alone is far too low below 130 mph (57 expected there). Weak spots: 60-80 mph, 12 of 50 damaged against under 1 expected (mostly Irma on Florida's Atlantic coast, ~87 miles from the track: Ponte Vedra Beach 5 of 19, St. Augustine 3 of 4); 80-90 mph runs high (9 found, 20 expected); 140+ mph runs high (76 found, 103 expected).
+* Caveat: the survey correction behind today's odds was fit on these same houses, so this is a check of fit, not a fair test. The fair test (leave one place out) is above.
