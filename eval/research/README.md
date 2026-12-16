@@ -789,3 +789,51 @@ against 1.05 before. The odds per point stay at 1.26x and 1.30x.
 * **Near the center line, houses were not spared.** Within 5 miles of the track: 403 of 906 damaged, Landfall expected 396. At every distance band, found and expected agree within about 10% (40+ miles: 22 found, 23 expected). The calm eye keeps moving, so houses near the path still get the eye wall.
 * **By gust:** from 90 mph up Landfall is close (e.g. 110-120 mph: 175 found, 172 expected), while Hazus alone is far too low below 130 mph (57 expected there). Weak spots: 60-80 mph, 12 of 50 damaged against under 1 expected (mostly Irma on Florida's Atlantic coast, ~87 miles from the track: Ponte Vedra Beach 5 of 19, St. Augustine 3 of 4); 80-90 mph runs high (9 found, 20 expected); 140+ mph runs high (76 found, 103 expected).
 * Caveat: the survey correction behind today's odds was fit on these same houses, so this is a check of fit, not a fair test. The fair test (leave one place out) is above.
+
+## Wind odds at the two ends of the wind range: checked, not changed (Dec 16)
+
+The Proof tab shows the site's wind odds running high at 80-90 mph and 140+ mph and far low at 60-80 mph. `python scripts/research_wind_cal.py` (writes `wind_cal.json`) checks why, and tests 22 other forms of the survey correction against today's.
+
+**The 60-80 mph houses (12 of 50 damaged, under 1 expected).** Most of the damage there was not from the hurricane's wind field:
+
+* **Rockledge (2 of 5 damaged)** are on Rockledge Drive. NWS Melbourne's storm survey found an EF1 tornado there (95-105 mph, 11 Sep 01:14 UTC, 28.28 -80.69), with "approximately six homes" with roof damage and a metal roof peeled back. One of the two damaged houses has a standing-seam metal roof.
+* **"St. Augustine" (3 of 4 damaged)** is Jimmy Mark Place in Crescent Beach. NWS Jacksonville found an EF2 tornado (110-130 mph, 11 Sep 04:15 UTC) from 1 SE to 3 SSW of Crescent Beach, which runs across the street.
+* The ARA wind fields come from a parametric hurricane model, and the WiSPD paper says they "do not capture wind field perturbations due to local convective storms". The houses are labeled "Wind" in the survey, so the rule for picking houses with wind damage only cannot screen these out.
+* **Ponte Vedra Beach (6 of 25 damaged)**, all on S Ponte Vedra Blvd by the ocean. The map gives 63 mph. Nearby stations measured more: a mesonet station at the houses (30.02 -81.32) recorded 69 mph before it stopped at 03:08 UTC, ahead of the peak elsewhere; St. Augustine airport (KSGJ, 3 miles away) recorded 71 mph; WeatherFlow Lewis (7 miles away) recorded 75 mph. The map looks 10-20% low there, and similarly at Rockledge (78 mph on the map; 83 and 94 mph at the nearest WeatherFlow stations). Even with gusts 19% higher, the site's odds expect 0.4 damaged houses of 25, not 6. Four of the six are rating 2 with 20% roof-cover loss, mostly on old 3-tab shingles, just over the 15% line between "minor" and "moderate". One was destroyed.
+* **Sampling:** WiSPD sampled every second or third house within clusters chosen "across the hazard gradient", and 7 of the 25 Ponte Vedra houses had no damage at all. The houses were not cherry-picked within a cluster. Where to put a cluster was guided by reports of damage, though, which explains why a 63-78 mph street was surveyed at all. The tornado streets fit that pattern.
+* **Verdict:** 5 of the 12 are tornado damage. The wind map is 10-20% low on this coast, but that explains less than one house. The rest (6 at Ponte Vedra, 1 at Port O'Connor) looks like real light roof-cover damage at the threshold, on a street that was probably picked because it had damage. This is not a reason to raise the odds below 80 mph.
+
+**Both ends are one place each.** 80-90 mph is Cedar Key: 342 of 386 houses, 9 found, 21.9 expected when Cedar Key is left out. The other place in that band is Harvey, with 0 of 42 found. 140-170 mph is Michael: 139 of 154 houses, 62 found, 94 expected. Harvey's 15 houses at 140+ mph go the other way, with 14 damaged. The WiSPD paper says Michael's eyewall field had few stations to fit, and one failed.
+
+**The test.** Every form was scored leaving one place out, on the 3,992 wind-only houses. The bar was set before scoring. A form must:
+
+* not worsen held-out log loss, both pooled and as the mean of the 7 places;
+* move both the 80-90 and the 140-170 count ratios closer to 1;
+* not push any band more than 10% further from 1.
+
+Ratio below is expected / found, held out.
+
+| Form | Log loss (pooled / mean of places) | AUC | 60-80 | 80-90 | 90-100 | 100-110 | 110-120 | 120-130 | 130-140 | 140-170 | Passes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Today (fade 70-100 mph) | 0.5876 / 0.5603 | 0.668 | 0.03 | 2.70 | 0.76 | 1.10 | 0.99 | 1.05 | 0.87 | 1.36 | – |
+| + log(gust) | 0.5893 / 0.5625 | 0.670 | 0.03 | 2.71 | 0.75 | 1.08 | 0.97 | 1.05 | 0.88 | 1.40 | no |
+| No fade | 0.5768 / 0.5556 | 0.669 | 0.28 | 5.26 | 0.81 | 1.10 | 0.99 | 1.05 | 0.87 | 1.36 | no: 80-90 doubles |
+| Fade 80-100 | 0.5894 / 0.5606 | 0.667 | 0.00 | 1.41 | 0.73 | 1.10 | 0.99 | 1.05 | 0.87 | 1.36 | no: log loss |
+| Fade 80-110 | 0.5974 / 0.5723 | 0.668 | 0.00 | 0.96 | 0.50 | 0.90 | 0.99 | 1.05 | 0.87 | 1.36 | no: log loss, 90-100 |
+| Band terms <90, ≥140 | 0.6154 / 0.5953 | 0.662 | 0.01 | 3.17 | 0.80 | 1.18 | 1.06 | 1.08 | 0.92 | 1.78 | no |
+| Hinge above 130 mph | 0.6369 / 0.6224 | 0.664 | 0.03 | 2.41 | 0.72 | 1.10 | 1.05 | 1.03 | 0.91 | 1.86 | no |
+| Cap at 0.60 | 0.5880 / 0.5603 | 0.667 | 0.03 | 2.70 | 0.76 | 1.10 | 0.99 | 1.04 | 0.86 | 1.17 | no: log loss, 80-90 |
+| Separate Hazus slope at 130+ mph | 0.5873 / 0.5603 | 0.670 | 0.03 | 2.55 | 0.73 | 1.09 | 1.02 | 1.06 | 0.91 | 1.28 | on the letter of the bar |
+
+All 23 forms are in `wind_cal.json`.
+
+**One form passes, and we did not adopt it.** "Separate Hazus slope at 130+ mph" meets the bar on the letter, but:
+
+* its log-loss gain (0.0003) is far inside the noise. Resampling the 7 places gives a 90% range of −0.0024 to +0.0017;
+* it puts a step in the curve at 130 mph, so the chance of damage falls as the wind rises. A house with Hazus odds of 0.80 goes from 0.72 just below 130 mph to 0.66 at 130 mph;
+* it fails the bar with the 9 tornado houses left out, because the 60-80 band moves 11% further from 1;
+* it was 1 of 23 tries.
+
+Smooth versions of the same idea did worse on log loss: a hinge in gust above 130 mph, or a bend in the Hazus slope.
+
+**Why nothing fixes both ends.** Each end is one place pulling against the others. Lowering 80-90 mph (a later fade, or terms for low bands) costs log loss elsewhere and at 90-100 mph. Lowering 140+ mph (caps, hinges) costs log loss, because Harvey's 140+ mph houses and the 130-140 mph band need the odds high. The site's wind odds and `calibration.json` are unchanged. A storm with a building survey at 80-90 mph and 140+ mph (Idalia 2023, once published) is the way to settle both ends.
