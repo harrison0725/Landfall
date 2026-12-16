@@ -1,0 +1,272 @@
+{
+ "made": "2026-12-16",
+ "source": "eval/research/buildings.csv (DesignSafe PRJ-6245, PRJ-5700, PRJ-4186) and HURDAT2 tracks; scripts/build_evidence.py",
+ "note": "Landfall's odds here are the site's odds today, whose survey correction was fit on these same houses. The fair test, each place scored with a correction fit without it, is in eval/research/README.md.",
+ "surveys": [
+  {
+   "place": "Fort Myers Beach, FL",
+   "storm": "Ian 2022",
+   "buildings": 3407,
+   "gust_min": 95,
+   "gust_max": 104,
+   "survey": "Figueira et al., Ian virtual survey",
+   "id": "PRJ-5700",
+   "url": "https://doi.org/10.17603/ds2-c1g8-qy41"
+  },
+  {
+   "place": "Rockport area, TX",
+   "storm": "Harvey 2017",
+   "buildings": 1133,
+   "gust_min": 78,
+   "gust_max": 145,
+   "survey": "WiSPD v1.0 (Roueche et al.), StEER wind surveys",
+   "id": "PRJ-4186",
+   "url": "https://doi.org/10.17603/ds2-ety5-qv78"
+  },
+  {
+   "place": "Florida Keys to NE Florida",
+   "storm": "Irma 2017",
+   "buildings": 836,
+   "gust_min": 63,
+   "gust_max": 127,
+   "survey": "WiSPD v1.0 (Roueche et al.), StEER wind surveys",
+   "id": "PRJ-4186",
+   "url": "https://doi.org/10.17603/ds2-ety5-qv78"
+  },
+  {
+   "place": "Cedar Key, FL",
+   "storm": "Helene 2024",
+   "buildings": 771,
+   "gust_min": 84,
+   "gust_max": 99,
+   "survey": "Anton et al., Helene virtual survey",
+   "id": "PRJ-6245",
+   "url": "https://doi.org/10.17603/ds2-q4n1-rf48"
+  },
+  {
+   "place": "Florida Panhandle",
+   "storm": "Michael 2018",
+   "buildings": 547,
+   "gust_min": 93,
+   "gust_max": 167,
+   "survey": "WiSPD v1.0 (Roueche et al.), StEER wind surveys",
+   "id": "PRJ-4186",
+   "url": "https://doi.org/10.17603/ds2-ety5-qv78"
+  },
+  {
+   "place": "Lake Charles area, LA",
+   "storm": "Laura 2020",
+   "buildings": 424,
+   "gust_min": 115,
+   "gust_max": 134,
+   "survey": "WiSPD v1.0 (Roueche et al.), StEER wind surveys",
+   "id": "PRJ-4186",
+   "url": "https://doi.org/10.17603/ds2-ety5-qv78"
+  },
+  {
+   "place": "Horseshoe Beach, FL",
+   "storm": "Helene 2024",
+   "buildings": 313,
+   "gust_min": 98,
+   "gust_max": 99,
+   "survey": "Anton et al., Helene virtual survey",
+   "id": "PRJ-6245",
+   "url": "https://doi.org/10.17603/ds2-q4n1-rf48"
+  }
+ ],
+ "buildings": 7431,
+ "wind_only": 3992,
+ "wind_bands": [
+  {
+   "from": 60,
+   "to": 80,
+   "houses": 50,
+   "found": 12,
+   "landfall": 0.4,
+   "hazus": 0.0,
+   "median_gust": 64
+  },
+  {
+   "from": 80,
+   "to": 90,
+   "houses": 386,
+   "found": 9,
+   "landfall": 19.8,
+   "hazus": 0.4,
+   "median_gust": 85
+  },
+  {
+   "from": 90,
+   "to": 100,
+   "houses": 642,
+   "found": 146,
+   "landfall": 117.9,
+   "hazus": 7.2,
+   "median_gust": 98
+  },
+  {
+   "from": 100,
+   "to": 110,
+   "houses": 804,
+   "found": 182,
+   "landfall": 206.5,
+   "hazus": 27.1,
+   "median_gust": 103
+  },
+  {
+   "from": 110,
+   "to": 120,
+   "houses": 455,
+   "found": 175,
+   "landfall": 172.3,
+   "hazus": 56.7,
+   "median_gust": 114
+  },
+  {
+   "from": 120,
+   "to": 130,
+   "houses": 533,
+   "found": 218,
+   "landfall": 228.2,
+   "hazus": 157.5,
+   "median_gust": 127
+  },
+  {
+   "from": 130,
+   "to": 140,
+   "houses": 968,
+   "found": 546,
+   "landfall": 487.0,
+   "hazus": 454.7,
+   "median_gust": 133
+  },
+  {
+   "from": 140,
+   "to": 170,
+   "houses": 154,
+   "found": 76,
+   "landfall": 102.8,
+   "hazus": 130.9,
+   "median_gust": 153
+  }
+ ],
+ "track_bands": [
+  {
+   "from": 0,
+   "to": 5,
+   "houses": 906,
+   "found": 403,
+   "landfall": 396.1,
+   "hazus": 283.4,
+   "median_gust": 133
+  },
+  {
+   "from": 5,
+   "to": 10,
+   "houses": 823,
+   "found": 387,
+   "landfall": 386.4,
+   "hazus": 324.7,
+   "median_gust": 131
+  },
+  {
+   "from": 10,
+   "to": 20,
+   "houses": 617,
+   "found": 255,
+   "landfall": 263.3,
+   "hazus": 190.7,
+   "median_gust": 127
+  },
+  {
+   "from": 20,
+   "to": 40,
+   "houses": 1245,
+   "found": 297,
+   "landfall": 266.2,
+   "hazus": 34.0,
+   "median_gust": 99
+  },
+  {
+   "from": 40,
+   "to": 200,
+   "houses": 401,
+   "found": 22,
+   "landfall": 22.7,
+   "hazus": 1.7,
+   "median_gust": 85
+  }
+ ],
+ "low_wind": {
+  "houses": 50,
+  "found": 12,
+  "median_track_mi": 87,
+  "places": [
+   {
+    "place": "Ponte Vedra Beach",
+    "houses": 19,
+    "found": 5
+   },
+   {
+    "place": "Port O Connor",
+    "houses": 6,
+    "found": 1
+   },
+   {
+    "place": "Miami",
+    "houses": 5,
+    "found": 0
+   },
+   {
+    "place": "Rockledge",
+    "houses": 5,
+    "found": 2
+   }
+  ]
+ },
+ "example": {
+  "house": "one-story wood house on a slab in Florida, built 1985",
+  "rows": [
+   {
+    "gust": 70.0,
+    "hazus": 0.0,
+    "landfall": 0.0
+   },
+   {
+    "gust": 85.0,
+    "hazus": 0.0,
+    "landfall": 0.053
+   },
+   {
+    "gust": 95.0,
+    "hazus": 0.005,
+    "landfall": 0.176
+   },
+   {
+    "gust": 105.0,
+    "hazus": 0.032,
+    "landfall": 0.33
+   },
+   {
+    "gust": 115.0,
+    "hazus": 0.122,
+    "landfall": 0.437
+   },
+   {
+    "gust": 125.0,
+    "hazus": 0.31,
+    "landfall": 0.53
+   },
+   {
+    "gust": 135.0,
+    "hazus": 0.564,
+    "landfall": 0.613
+   },
+   {
+    "gust": 155.0,
+    "hazus": 0.921,
+    "landfall": 0.762
+   }
+  ]
+ }
+}
