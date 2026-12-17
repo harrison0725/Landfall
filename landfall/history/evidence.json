@@ -1,5 +1,5 @@
 {
- "made": "2026-12-16",
+ "made": "2026-12-17",
  "source": "eval/research/buildings.csv (DesignSafe PRJ-6245, PRJ-5700, PRJ-4186) and HURDAT2 tracks; scripts/build_evidence.py",
  "note": "landfall: the site's odds today, whose survey correction was fit on all these houses (in-sample). landfall_fair: each place scored with the correction refit on the other 6 places only (held out).",
  "surveys": [
@@ -162,31 +162,31 @@
   {
    "from": 0,
    "to": 5,
-   "houses": 906,
-   "found": 403,
-   "landfall": 396.1,
-   "landfall_fair": 392.8,
-   "hazus": 283.4,
-   "median_gust": 133
+   "houses": 1027,
+   "found": 423,
+   "landfall": 439.7,
+   "landfall_fair": 440.7,
+   "hazus": 311.2,
+   "median_gust": 132
   },
   {
    "from": 5,
    "to": 10,
-   "houses": 823,
-   "found": 387,
-   "landfall": 386.4,
-   "landfall_fair": 385.5,
-   "hazus": 324.7,
-   "median_gust": 131
+   "houses": 703,
+   "found": 368,
+   "landfall": 343.4,
+   "landfall_fair": 338.1,
+   "hazus": 297.2,
+   "median_gust": 132
   },
   {
    "from": 10,
    "to": 20,
-   "houses": 617,
-   "found": 255,
-   "landfall": 263.3,
-   "landfall_fair": 259.8,
-   "hazus": 190.7,
+   "houses": 616,
+   "found": 254,
+   "landfall": 262.8,
+   "landfall_fair": 259.3,
+   "hazus": 190.4,
    "median_gust": 127
   },
   {
@@ -301,8 +301,8 @@
   "places": [
    {
     "place": "Ponte Vedra Beach",
-    "houses": 19,
-    "found": 5
+    "houses": 25,
+    "found": 6
    },
    {
     "place": "Port O Connor",

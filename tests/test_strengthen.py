@@ -93,3 +93,29 @@ def test_ranked_retrofits_agree_with_the_survey_check():
     assert ranked["code"] == check["built_to_code"]["agrees"]
     assert ranked["shutters"] is False
     assert check["hip_roof"]["model_odds_ratio"] == hazards.HIP_ODDS
+
+
+
+def test_block_sums_match_the_what_if_switch_totals():
+    # the same change in one block is what the "What if" switch takes off the square's totals, net: a
+    # building the model says gets worse (shutters on this mobile home) counts against the block instead
+    # of being dropped. Today's code differs on purpose: the switch also rebuilds the 2010 house.
+    bs = [house(-83.039 + 0.0003 * k, 29.131 + 0.0003 * k, roof_shape=("gable", None, "hip")[k % 3], upkeep_points=k % 5,
+                year_built=(1935, 1975, 1999)[k % 3], surge=(6, 9, 12, 14, 16) if k % 2 else None) for k in range(12)]
+    bs += [house(-83.0385, 29.1315, material="manufactured (mobile) home", year_built=1970, upkeep_points=3, surge=(6, 9, 12, 14, 16)),
+           house(-83.0386, 29.1316, year_built=2010)]
+    out = strengthen.blocks(bs, "FL", PLACE, RING)
+    wi = hazards.what_if(bs, "FL", PLACE)
+    bit = {w["id"]: 1 << k for k, w in enumerate(wi["switches"])}
+    for cid in ("cat1", "cat3", "cat5"):
+        (blk,) = out["categories"][cid]
+        r = {x["id"]: x for x in blk["retrofits"]}
+        a = wi["totals"]["0"][f"hurricane:{cid}"]
+        assert blk["dollars"] == pytest.approx(a[2], abs=2) and blk["damaged"] == pytest.approx(a[0], abs=0.06)
+        for rid in ("hip", "raised", "shutters"):
+            b = wi["totals"][str(bit[rid])][f"hurricane:{cid}"]
+            assert r[rid]["dollars_avoided"] == pytest.approx(a[2] - b[2], abs=2)
+        b = wi["totals"][str(bit["code"])][f"hurricane:{cid}"]
+        g = PLACE["gusts"][cid]
+        newer = bs[-1]["value"] * (hazards.hurricane(g, 0, bs[-1], "FL")[2] - hazards.hurricane(g, 0, {**bs[-1], "year_built": hazards.NOW_YEAR}, "FL")[2])
+        assert r["code"]["dollars_avoided"] == pytest.approx(a[2] - b[2] - newer, abs=3)

@@ -786,8 +786,8 @@ against 1.05 before. The odds per point stay at 1.26x and 1.30x.
 
 `python scripts/build_evidence.py` writes `landfall/history/evidence.json` (served at `/api/evidence`, shown in the square panel's "Proof" tab) and `app/img/survey-map.png`. It takes the 3,992 houses whose roof rating reflects wind alone (same rule as `research_eval.wind_only`), scores each with the site's odds as they run today and with plain Hazus, and measures each house's closest distance to its storm's HURDAT2 track.
 
-* **Near the center line, houses were not spared.** Within 5 miles of the track: 403 of 906 damaged, Landfall expected 396. At every distance band, found and expected agree within about 10% (40+ miles: 22 found, 23 expected). The calm eye keeps moving, so houses near the path still get the eye wall.
-* **By gust:** from 90 mph up Landfall is close (e.g. 110-120 mph: 175 found, 172 expected), while Hazus alone is far too low below 130 mph (57 expected there). Weak spots: 60-80 mph, 12 of 50 damaged against under 1 expected (mostly Irma on Florida's Atlantic coast, ~87 miles from the track: Ponte Vedra Beach 5 of 19, St. Augustine 3 of 4); 80-90 mph runs high (9 found, 20 expected); 140+ mph runs high (76 found, 103 expected).
+* **Near the center line, houses were not spared.** Within 5 miles of the track: 423 of 1,027 damaged, Landfall expected 440 (distances to the track corrected Dec 17: they were measured to 13 sampled points per 6-hour piece of the track, which put about 120 houses up to 2 miles too far out). At every distance band, found and expected agree within about 10% (40+ miles: 22 found, 23 expected). The calm eye keeps moving, so houses near the path still get the eye wall.
+* **By gust:** from 90 mph up Landfall is close (e.g. 110-120 mph: 175 found, 172 expected), while Hazus alone is far too low below 130 mph (57 expected there). Weak spots: 60-80 mph, 12 of 50 damaged against under 1 expected (mostly Irma on Florida's Atlantic coast, ~87 miles from the track: Ponte Vedra Beach 6 of 25, St. Augustine 3 of 4); 80-90 mph runs high (9 found, 20 expected); 140+ mph runs high (76 found, 103 expected).
 * Caveat: the survey correction behind today's odds was fit on these same houses, so this is a check of fit, not a fair test. The fair test (leave one place out) is above.
 
 ## Wind odds at the two ends of the wind range: checked, not changed (Dec 16)
@@ -813,14 +813,14 @@ The Proof tab shows the site's wind odds running high at 80-90 mph and 140+ mph 
 
 Ratio below is expected / found, held out.
 
-| Form | Log loss (pooled / mean of places) | AUC | 60-80 | 80-90 | 90-100 | 100-110 | 110-120 | 120-130 | 130-140 | 140-170 | Passes |
+| Form | Log loss (pooled / mean of places) | AUC (within place) | 60-80 | 80-90 | 90-100 | 100-110 | 110-120 | 120-130 | 130-140 | 140-170 | Passes |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Today (fade 70-100 mph) | 0.5876 / 0.5603 | 0.668 | 0.03 | 2.70 | 0.76 | 1.10 | 0.99 | 1.05 | 0.87 | 1.36 | – |
-| + log(gust) | 0.5893 / 0.5625 | 0.670 | 0.03 | 2.71 | 0.75 | 1.08 | 0.97 | 1.05 | 0.88 | 1.40 | no |
-| No fade | 0.5768 / 0.5556 | 0.669 | 0.28 | 5.26 | 0.81 | 1.10 | 0.99 | 1.05 | 0.87 | 1.36 | no: 80-90 doubles |
+| + log(gust) | 0.5893 / 0.5625 | 0.670 | 0.03 | 2.71 | 0.75 | 1.08 | 0.97 | 1.05 | 0.88 | 1.39 | no |
+| No fade | 0.5768 / 0.5556 | 0.669 | 0.29 | 5.26 | 0.81 | 1.10 | 0.99 | 1.05 | 0.87 | 1.36 | no: 80-90 doubles |
 | Fade 80-100 | 0.5894 / 0.5606 | 0.667 | 0.00 | 1.41 | 0.73 | 1.10 | 0.99 | 1.05 | 0.87 | 1.36 | no: log loss |
 | Fade 80-110 | 0.5974 / 0.5723 | 0.668 | 0.00 | 0.96 | 0.50 | 0.90 | 0.99 | 1.05 | 0.87 | 1.36 | no: log loss, 90-100 |
-| Band terms <90, ≥140 | 0.6154 / 0.5953 | 0.662 | 0.01 | 3.17 | 0.80 | 1.18 | 1.06 | 1.08 | 0.92 | 1.78 | no |
+| Band terms <90, ≥140 | 0.6154 / 0.5953 | 0.662 | 0.01 | 3.17 | 0.79 | 1.18 | 1.06 | 1.08 | 0.92 | 1.78 | no |
 | Hinge above 130 mph | 0.6369 / 0.6224 | 0.664 | 0.03 | 2.41 | 0.72 | 1.10 | 1.05 | 1.03 | 0.91 | 1.86 | no |
 | Cap at 0.60 | 0.5880 / 0.5603 | 0.667 | 0.03 | 2.70 | 0.76 | 1.10 | 0.99 | 1.04 | 0.86 | 1.17 | no: log loss, 80-90 |
 | Separate Hazus slope at 130+ mph | 0.5873 / 0.5603 | 0.670 | 0.03 | 2.55 | 0.73 | 1.09 | 1.02 | 1.06 | 0.91 | 1.28 | on the letter of the bar |
@@ -831,7 +831,7 @@ All 23 forms are in `wind_cal.json`.
 
 * its log-loss gain (0.0003) is far inside the noise. Resampling the 7 places gives a 90% range of −0.0024 to +0.0017;
 * it puts a step in the curve at 130 mph, so the chance of damage falls as the wind rises. A house with Hazus odds of 0.80 goes from 0.72 just below 130 mph to 0.66 at 130 mph;
-* it fails the bar with the 9 tornado houses left out, because the 60-80 band moves 11% further from 1;
+* it fails the bar with the 9 tornado houses left out, because the 60-80 band moves 12% further from 1;
 * it was 1 of 23 tries.
 
 Smooth versions of the same idea did worse on log loss: a hinge in gust above 130 mph, or a bend in the Hazus slope.

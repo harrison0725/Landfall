@@ -1,5 +1,6 @@
 """The Proof tab's numbers (scripts/build_evidence.py, GET /api/evidence)."""
 import json
+import math
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -49,3 +50,32 @@ def test_fair_test_is_held_out_and_honest():
     # total damaged houses within 10% when no place is seen; Hazus alone misses by far more
     assert abs(F["landfall_fair"]["expected"] - F["found"]) <= 0.10 * F["found"]
     assert abs(F["hazus"]["expected"] - F["found"]) > 0.25 * F["found"]
+
+
+def _build_evidence():
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "scripts"))
+    import build_evidence
+
+    return build_evidence
+
+
+def test_track_distance_is_exact_between_fixes():
+    # a house right on the track halfway between two 6-hourly fixes is 0 miles from it; sampling the
+    # track 13 times per piece put such houses up to 2 miles off, moving ~120 houses out of "within 5 miles"
+    be = _build_evidence()
+    track = {"lat": [29.0, 30.0], "lon": [-83.0, -83.0]}
+    assert be.track_miles(-83.0, 29.5 + 1 / 24, track) < 1e-9
+    assert abs(be.track_miles(-82.9, 29.5, track) - 0.1 * 69.17 * math.cos(math.radians(29.5))) < 1e-6
+    assert abs(be.track_miles(-83.0, 31.0, track) - 69.17) < 1e-6  # past the end: distance to the last fix
+
+
+def test_low_wind_towns_are_not_split_by_spelling():
+    be = _build_evidence()
+    for t in ("Ponte Vedra", "Ponte Vedra Beach ", "Ponte Verda Beach", "Ponte Vedra Blvd"):
+        assert be.town_name(t) == "Ponte Vedra Beach"
+    assert be.town_name(" Miami") == "Miami"
+    top = EVIDENCE["low_wind"]["places"][0]
+    assert (top["place"], top["houses"], top["found"]) == ("Ponte Vedra Beach", 25, 6)

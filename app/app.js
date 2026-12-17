@@ -500,7 +500,7 @@ let outlookClimate = "past";
 let sqTab = "now";
 // "Proof" tab: what the hurricane wind odds were checked against (GET /api/evidence, scripts/build_evidence.py)
 let evidence = null, evidenceAsked = false;
-function proofBlock(gust, type) {
+function proofBlock(gust, type, cat) {
   if (!evidence) {
     if (!evidenceAsked) {
       evidenceAsked = true;
@@ -511,20 +511,27 @@ function proofBlock(gust, type) {
     return `<p class="gnote">Loading the checks…</p>`;
   }
   if (evidence.failed) { evidence = null; return `<p class="gnote">Couldn't load the checks. Try the tab again.</p>`; }
-  const E = evidence, F = E.fair, n = (x) => Math.round(x).toLocaleString(), share = (a, b) => `${Math.round((100 * a) / b)}%`;
+  const E = evidence, F = E.fair, n = (x) => Math.round(x).toLocaleString(), share = (a, b) => (a > 0 && (100 * a) / b < 0.5 ? "<1%" : `${Math.round((100 * a) / b)}%`);  // never "0%" beside a real count
   const exp = (x, h) => (x < 0.5 ? "under 1" : n(x)) + ` <small>(${x / h < 0.01 ? "<1%" : share(x, h)})</small>`;
   const fair = (r) => r.landfall_fair;  // each place scored by odds learned without it (scripts/build_evidence.py)
   const inBand = (r) => gust != null && gust >= r.from && gust < r.to;
   const row = (r, lab, here) => `<tr${here ? ' class="here"' : ""}><th>${lab}</th><td>${r.houses.toLocaleString()}</td><td>${r.found.toLocaleString()} <small>(${share(r.found, r.houses)})</small></td><td>${exp(fair(r), r.houses)}</td><td>${exp(r.hazus, r.houses)}</td></tr>`;
-  const head = (first) => `<thead><tr><th>${first}</th><th>Houses</th><th>Really damaged</th><th>Landfall, not shown this place</th><th>Hazus alone</th></tr></thead>`;
+  const head0 = (first) => `<thead><tr><th>${first}</th><th>Houses</th><th>Really damaged</th><th>Landfall, not shown this place</th><th>Hazus alone</th></tr></thead>`;
   // how far apart found and expected are, as a share of what was found, rounded up to the next 5%
   const off = (r) => Math.abs(fair(r) - r.found) / Math.max(r.found, 1);
   const within = (rs) => Math.max(5, Math.ceil((100 * Math.max(...rs.map(off))) / 5) * 5);
   const lab = (r) => (r.to >= 200 ? `${r.from}+` : `${r.from} to ${r.to}`);
   const band = E.wind_bands.find(inBand);
+  // the gust is the chosen category's (eye ashore at the nearest coast), not what a past storm brought here
+  const inCat = `In ${cat ? `a ${esc(cat)} hurricane` : "the chosen hurricane"} (eye ashore at the nearest coast),`;
+  // a gust no surveyed house got: say which way it is off, and by the surveys' own strongest / weakest gust
+  const gMin = Math.min(...E.surveys.map((x) => x.gust_min)), gMax = Math.max(...E.surveys.map((x) => x.gust_max));
+  const outside = (g) => `<p class="callout">${inCat} this square gets about <b>${g} mph</b> gusts, ${g >= E.wind_bands[E.wind_bands.length - 1].to
+    ? `stronger than any surveyed house got (the strongest was ${gMax} mph). There is no direct check for winds this strong: the survey correction is carried on past the surveyed winds, and the check closest to it is the ${lab(E.wind_bands[E.wind_bands.length - 1])} mph row below.`
+    : `weaker than any surveyed house got (the weakest was ${gMin} mph), so there is no direct check for it.`}</p>`;
   const here = band
-    ? `<p class="callout">This square gets about <b>${gust} mph</b> gusts. In the surveys, <b>${band.found.toLocaleString()} of ${band.houses.toLocaleString()}</b> houses with ${band.from} to ${band.to} mph gusts had roof damage (${share(band.found, band.houses)}). Landfall, not shown each house's own place, expected ${fair(band) < 0.5 ? "under 1" : n(fair(band))} (${share(fair(band), band.houses)}).</p>`
-    : gust != null ? `<p class="callout">This square's ${gust} mph gusts are outside the surveyed winds (${E.wind_bands[0].from} to ${E.wind_bands[E.wind_bands.length - 1].to} mph), so there is no direct check for it.</p>` : "";
+    ? `<p class="callout">${inCat} this square gets about <b>${gust} mph</b> gusts. In the surveys, <b>${band.found.toLocaleString()} of ${band.houses.toLocaleString()}</b> houses with ${band.from} to ${band.to} mph gusts had roof damage (${share(band.found, band.houses)}). Landfall, not shown each house's own place, expected ${exp(fair(band), band.houses).replace(/<small>|<\/small>/g, "")}.</p>`
+    : gust != null ? outside(gust) : "";
   // "What this means", every number from the data
   const W = E.wind_bands, tot = F.landfall_fair.expected, found = F.found;
   const closer = W.filter((r) => Math.abs(fair(r) - r.found) < Math.abs(r.hazus - r.found)).length;
@@ -534,7 +541,7 @@ function proofBlock(gust, type) {
   const lw = E.low_wind, lwTop = lw.places && lw.places[0];
   const weakText = weak.length
     ? ` Where it is off by more than a quarter: ${weak.map((r) => `at ${lab(r)} mph, ${r.found.toLocaleString()} damaged against ${fair(r) < 0.5 ? "under 1" : n(fair(r))} expected`).join("; ")}.`
-      + (weak.some((r) => r.to <= 80) && lwTop ? ` The low-wind houses are spread out (the most in one town: ${lwTop.found} of ${lwTop.houses} in ${esc(lwTop.place)}), typically ${lw.median_track_mi} miles from the storm's center.` : "")
+      + (weak.some((r) => r.to <= 80) && lwTop ? ` The low-wind houses are spread out (the town with the most, ${esc(lwTop.place)}, had ${lwTop.found} damaged of ${lwTop.houses}), typically ${lw.median_track_mi} miles from the storm's center.` : "")
     : "";
   const fitHelp = F.landfall_fair.logloss > 0 ? Math.round((100 * (F.landfall_fair.logloss - F.site_as_is.logloss)) / F.landfall_fair.logloss) : 0;
   const au = F.landfall_fair.auc, ah = F.hazus.auc;
@@ -543,25 +550,68 @@ function proofBlock(gust, type) {
   const t0 = E.track_bands[0], all = E.track_bands.reduce((a, r) => a + r.found, 0) / E.wind_only;
   const spared = t0.found / t0.houses < 0.8 * all;
   const other = type && type !== "hurricane" ? `<p class="gnote">These checks are for hurricane wind, the part of Landfall tested against the most surveys. Where the other disasters' odds come from is under "Where these numbers come from" below.</p>` : "";
-  return `${other}<p class="gnote">How sure can you be? Landfall's hurricane wind odds were checked against <b>${E.wind_only.toLocaleString()}</b> houses that engineers inspected after real hurricanes, where the damage came from wind alone (no storm surge, or water stayed below the floor).</p>
-    <p class="gnote"><b>A fair test:</b> Landfall's correction to the standard engineering curves (Hazus) was learned from these same surveys. So that it is not graded on houses it has already seen, each of the ${F.places.length} places below is checked with a correction learned from the other ${F.places.length - 1} places only, as if that storm had never been surveyed.</p>
-    ${here}
-    <details class="sqblock" open><summary>Damage found vs expected, by wind gust</summary>
-      <table class="sqtable proof bands">${head("Gust (mph)")}<tbody>${W.map((r) => row(r, `${r.from}–${r.to}`, inBand(r))).join("")}</tbody></table>
+  // ---- the picture: found vs expected as a share of the houses, one row per band or place
+  const cnt = (x) => (x < 0.5 ? "under 1" : n(x));
+  const shareTxt = (x, h) => (x > 0 && x / h < 0.01 ? "under 1%" : share(x, h));
+  const cntPct = (x, h) => (x < 0.5 ? "under 1" : `${n(x)} (${shareTxt(x, h)})`);  // no percent beside "under 1"
+  const W100 = (x, h) => Math.max(0, Math.min(100, (100 * x) / h)).toFixed(1);
+  const said = (r, lab) => `${lab}: ${r.houses.toLocaleString()} houses. Really damaged: ${r.found.toLocaleString()} (${shareTxt(r.found, r.houses)}). Landfall, not shown this place, expected ${cntPct(fair(r), r.houses)}. Hazus alone expected ${cntPct(r.hazus, r.houses)}.`;
+  const dotRow = (r, lab, sub, here, words, stack) => `<li class="pf-row${here ? " pf-here" : ""}${stack ? " pf-stack" : ""}" title="${esc(said(r, words))}">
+      <span class="pf-lab">${lab}<small>${sub}</small></span>
+      <span class="pf-track" aria-hidden="true"><i class="pf-bar" style="width:${W100(r.found, r.houses)}%"></i><i class="pf-hz" style="left:${W100(r.hazus, r.houses)}%"></i><i class="pf-lf" style="left:${W100(fair(r), r.houses)}%"></i></span>
+      <span class="pf-val" aria-hidden="true">${shareTxt(r.found, r.houses)}</span>
+      <span class="pf-sr">${esc(said(r, words))}</span></li>`;
+  const axis = (stack) => `<li class="pf-axis${stack ? " pf-stack" : ""}" aria-hidden="true"><span></span><span class="pf-ticks">${[0, 50, 100].map((t) => `<b style="left:${t}%">${t}%</b>`).join("")}</span><span></span></li>`;
+  const rows = (name, items, stack) => `<ul class="pf-rows" aria-label="${esc(name)}">${items.join("")}${axis(stack)}</ul>`;
+  const key = `<p class="pf-key"><span><i class="pf-kbar"></i>Really damaged</span><span><i class="pf-klf"></i>Landfall expected, not shown that place</span><span><i class="pf-khz"></i>Hazus alone expected</span></p>`;
+  const numbers = (inner) => `<details class="pf-more"><summary>The same numbers in a table</summary>${inner}</details>`;
+  // ---- the headline: all the houses at once
+  const offAll = Math.abs(tot - found) / found;
+  const verdict = offAll <= 0.1 ? "Close" : offAll <= 0.25 ? "Fairly close" : "Not close";
+  const hzOff = Math.round((100 * Math.abs(F.hazus.expected - found)) / found);
+  const top = Math.max(found, tot, F.hazus.expected);
+  const tbar = (cls, lab, v) => `<li><span>${lab}</span><span class="pf-tt" aria-hidden="true"><i class="${cls}" style="width:${((100 * v) / top).toFixed(1)}%"></i></span><b>${n(v)}</b></li>`;
+  const head = `<div class="pf-verdict">
+      <p class="pf-headline"><b>${verdict}.</b> Landfall expected ${n(tot)} houses with roof damage; engineers found ${found.toLocaleString()}.</p>
+      <ul class="pf-totals" aria-label="Houses with roof damage, all ${E.wind_only.toLocaleString()} houses">${tbar("pf-bar", "Really damaged", found)}${tbar("pf-lf", "Landfall", tot)}${tbar("pf-hz", "Hazus alone", F.hazus.expected)}</ul>
+      <p class="pf-sub">Landfall was ${Math.round(100 * offAll)}% ${tot >= found ? "over" : "under"}. Hazus, the standard engineering damage curves Landfall starts from, was ${hzOff}% ${F.hazus.expected >= found ? "over" : "under"} on its own. Checked against ${E.wind_only.toLocaleString()} houses engineers inspected after ${F.places.length} real hurricanes, damaged by wind alone.</p>
+    </div>`;
+  // ---- this square's gust band, in words, with a one-word read first
+  let hereBox = "";
+  if (band) {
+    const o = Math.abs(fair(band) - band.found) / Math.max(band.found, 1);
+    const read = o <= 0.15 ? "Close for gusts like this square's." : fair(band) < band.found ? "Landfall expected less damage than was found for gusts like this square's." : "Landfall expected more damage than was found for gusts like this square's.";
+    hereBox = `<div class="pf-square"><b class="pf-gust">${gust}<small>mph gusts here</small></b><p><b>${read}</b> ${here.replace(/^<p class="callout">|<\/p>$/g, "")}</p></div>`;
+  } else if (here) hereBox = here;
+  const bandLab = (r) => (r.to >= 200 ? `${r.from}+` : `${r.from}–${r.to}`);
+  return `${other}${head}
+    ${hereBox}
+    <section class="pf-sec"><h4 class="pf-h">By wind gust (mph)</h4>
+      <p class="pf-unit">Each row is the houses that got that gust. The bar and the number on its right are the share really damaged; the dots are the share expected. A dot at the end of its bar means the odds were right.</p>
+      ${key}
+      ${rows("Share of houses damaged, by wind gust", W.map((r) => dotRow(r, bandLab(r), inBand(r) ? "this square" : `${r.houses.toLocaleString()} houses`, inBand(r), `${lab(r)} mph gusts`)))}
       <p class="gnote"><b>What this means:</b> of all ${E.wind_only.toLocaleString()} houses, ${found.toLocaleString()} had roof damage. Landfall, never shown the place it was checking, expected ${n(tot)} (${tot >= found ? "+" : "−"}${Math.round((100 * Math.abs(tot - found)) / found)}%); Hazus alone expected ${n(F.hazus.expected)}. Landfall is closer than Hazus in ${closer} of ${W.length} gust bands${hzTo ? `, and below ${hzTo} mph Hazus alone expected less than half the damage found` : ""}.${weakText}</p>
+      ${numbers(`<table class="sqtable proof bands">${head0("Gust (mph)")}<tbody>${W.map((r) => row(r, `${r.from}–${r.to}`, inBand(r))).join("")}</tbody></table>`)}
+    </section>
+    <section class="pf-sec"><h4 class="pf-h">Were houses near the storm's center line spared? <span>${spared ? "Somewhat." : "No."}</span></h4>
+      <p class="pf-unit">Each row is a distance from the storm's track, in miles.</p>
+      ${rows("Share of houses damaged, by miles from the storm's track", E.track_bands.map((r) => dotRow(r, bandLab(r), `${r.houses.toLocaleString()} houses`, false, `${r.to >= 200 ? `${r.from} or more` : `${r.from} to ${r.to}`} miles from the track`)))}
+      <p class="gnote"><b>${spared ? "Somewhat." : "No."}</b> ${spared ? "Houses near the path were damaged less often than the rest, though a hurricane's calm eye keeps moving, so they still get the eye wall." : "A hurricane's calm eye keeps moving, so houses near its path still get the eye wall."} Within ${t0.to} miles of the track, ${t0.found.toLocaleString()} of ${t0.houses.toLocaleString()} houses were damaged (${share(t0.found, t0.houses)}, against ${Math.round(100 * all)}% of all the houses); Landfall, not shown the place, expected ${n(fair(t0))}. At every distance, found and expected agree within about ${within(E.track_bands)}%.</p>
+      ${numbers(`<table class="sqtable proof bands">${head0("Miles from track")}<tbody>${E.track_bands.map((r) => row(r, bandLab(r), false)).join("")}</tbody></table>`)}
+    </section>
+    <section class="pf-sec"><h4 class="pf-h">Each place, checked without it</h4>
+      ${rows("Share of houses damaged, each surveyed place", F.places.map((r) => dotRow(r, `${esc(r.place)}`, `${esc(r.storm)}, ${r.houses.toLocaleString()} houses`, false, `${r.storm}, ${r.place}`, true)), true)}
+      <p class="gnote">Each row is one surveyed place, its odds learned only from the other ${F.places.length - 1}. This is how far off Landfall can be for a storm it has never seen.</p>
+      ${numbers(`<table class="sqtable proof">${head0("Storm and place")}<tbody>${F.places.map((r) => row(r, `${esc(r.storm)}, ${esc(r.place)}`, false)).join("")}</tbody></table>`)}
+    </section>
+    <details class="sqblock pf-method"><summary>How the test was kept fair</summary>
+      <p class="gnote">Landfall's hurricane wind odds were checked against <b>${E.wind_only.toLocaleString()}</b> houses that engineers inspected after real hurricanes, where the damage came from wind alone (no storm surge, or water stayed below the floor).</p>
+      <p class="gnote"><b>A fair test:</b> Landfall's correction to the standard engineering curves (Hazus) was learned from these same surveys. So that it is not graded on houses it has already seen, each of the ${F.places.length} places above is checked with a correction learned from the other ${F.places.length - 1} places only, as if that storm had never been surveyed.</p>
       <p class="gnote">House by house, a score of how well the odds fit what happened (log loss: lower is better) is ${F.landfall_fair.logloss.toFixed(2)} for Landfall not shown the place and ${F.hazus.logloss.toFixed(2)} for Hazus alone. The site's own odds, which did learn from these houses, score ${F.site_as_is.logloss.toFixed(2)}${fitHelp > 0 ? `, so having seen them makes it look about ${fitHelp}% better than it really is` : ""}. At putting the houses in order, most likely to be damaged first (0.5 is a coin toss, 1 is perfect), ${aucText}.</p>
     </details>
-    <details class="sqblock" open><summary>Were houses near the storm's center line spared?</summary>
-      <table class="sqtable proof bands">${head("Miles from track")}<tbody>${E.track_bands.map((r) => row(r, r.to >= 200 ? `${r.from}+` : `${r.from}–${r.to}`, false)).join("")}</tbody></table>
-      <p class="gnote"><b>${spared ? "Somewhat." : "No."}</b> A hurricane's calm eye keeps moving, so houses near its path still get the eye wall. Within ${t0.to} miles of the track, ${t0.found.toLocaleString()} of ${t0.houses.toLocaleString()} houses were damaged (${share(t0.found, t0.houses)}, against ${Math.round(100 * all)}% of all the houses); Landfall, not shown the place, expected ${n(fair(t0))}. At every distance, found and expected agree within about ${within(E.track_bands)}%.</p>
-    </details>
-    <details class="sqblock"><summary>Each place, checked without it</summary>
-      <table class="sqtable proof">${head("Storm and place")}<tbody>${F.places.map((r) => row(r, `${esc(r.storm)}, ${esc(r.place)}`, false)).join("")}</tbody></table>
-      <p class="gnote">Each row is one surveyed place, its odds learned only from the other ${F.places.length - 1}. This is how far off Landfall can be for a storm it has never seen.</p>
-    </details>
-    <details class="sqblock"><summary>Where the surveys come from</summary>
+    <details class="sqblock pf-method"><summary>Where the surveys come from</summary>
+      <img class="proofmap pf-map" src="/static/img/survey-map.png" alt="Map of the surveyed buildings, colored by wind gust" loading="lazy">
       <table class="sqtable proof"><thead><tr><th>Storm and place</th><th>Buildings</th><th>Gusts (mph)</th></tr></thead><tbody>${E.surveys.map((x) => `<tr><th>${esc(x.storm)}, ${esc(x.place)}</th><td>${x.buildings.toLocaleString()}</td><td>${x.gust_min}–${x.gust_max}</td></tr>`).join("")}</tbody></table>
-      <img class="proofmap" src="/static/img/survey-map.png" alt="Map of the surveyed buildings, colored by wind gust" loading="lazy">
       <p class="gnote">${[...new Map(E.surveys.map((x) => [x.id, x])).values()].map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.survey)} (DesignSafe ${esc(x.id)})</a>`).join(" · ")}. All ${E.buildings.toLocaleString()} buildings, with how each was built and the wind and water it got, are in <a href="https://github.com/harrison0725/landfall/blob/main/eval/research/buildings.csv" target="_blank" rel="noopener">one public table</a>.</p>
       <p class="gnote">Wind at each house is the peak 3-second gust from the NIST/ARA wind map of each storm.</p>
     </details>`;
@@ -667,6 +717,8 @@ function applyScenario(sq) {
   }
   sq.title.setContent(`${esc(ev.square)}: ${sq.stats.avg == null ? `${sq.stats.buildings.toLocaleString()} buildings` : `about ${Math.round(sq.stats.damaged).toLocaleString()} of ${sq.stats.buildings.toLocaleString()} damaged`}${sq.stats.dollars != null ? `, ${money(sq.stats.dollars)} repairs` : ""}`);
 }
+// a dollar total that may be tiny: "$0" only when it is really nothing, else "Under $500" (never "$0" beside real repairs)
+function smallMoney(v) { return !(v > 0) ? "$0" : v < 500 ? "Under $500" : money(v); }
 // $48.2M, $950K, $12K
 function money(v) {
   if (v == null) return "–";
@@ -774,7 +826,7 @@ function blockCard(b) {
       + row("Damage", b.avg) + (bs != null ? row("Bad damage", bs) : "") + (wet != null && wet > 0 ? row("Water inside", wet) : "");
     if (rep != null) {
       const val = sum((p) => p.value);
-      odds += `<div class="tmoney">Likely repairs: <b>${b.dollars < 500 ? "$0" : money(b.dollars)}</b>${val ? ` <span>of ${money(val)} to rebuild them all</span>` : ""}</div>`;
+      odds += `<div class="tmoney">Likely repairs: <b>${smallMoney(b.dollars)}</b>${val ? ` <span>of ${money(val)} to rebuild them all</span>` : ""}</div>`;
     }
     if (t === "hurricane") {
       const ci = ["cat1", "cat2", "cat3", "cat4", "cat5"].indexOf(c);
@@ -947,6 +999,8 @@ function sfDollars(v) {
   const k = Math.pow(10, Math.max(3, Math.floor(Math.log10(v)) - 1));  // two figures: $310,000, $1,200,000
   return `$${(Math.round(v / k) * k).toLocaleString()}`;
 }
+// "about $310,000", or "under $1,000" (never "about under $1,000")
+function sfAbout(v) { return v < 1000 ? "under $1,000" : `about ${sfDollars(v)}`; }
 function sfCount(v) { return v < 1 ? "fewer than one" : `about ${Math.round(v).toLocaleString()}`; }
 function strengthenBlock(sqs, curT, curC) {
   const withSf = sqs.filter(([, sq]) => sq.ev.strengthen);
@@ -956,38 +1010,82 @@ function strengthenBlock(sqs, curT, curC) {
   const catName = ((hur && hur.categories.find((x) => x.id === cid)) || { label: "Category 3" }).label;
   const R = Object.fromEntries(withSf[0][1].ev.strengthen.retrofits.map((r) => [r.id, r]));
   const tag = { surveyed: "measured in surveys", curves: "flood damage curves, not field-checked", model: "model only, not field-checked" };
+  const badge = { surveyed: "Surveys", curves: "Flood curves", model: "Model only" };
   const what = (r, b) => {
-    const n = Math.round(r.buildings_changed), est = r.estimated, nTxt = `${est ? "about " : n === b.buildings && n > 1 ? "all " : ""}${n.toLocaleString()}`, pl = n === 1 ? "" : "s";
-    const on = { hip: est ? `Hip roofs on ${nTxt} of its buildings that likely have gable roofs` : `Hip roofs on its ${nTxt} gable-roof building${pl}`,
-      code: `Rebuilding ${nTxt} of its building${pl} from before 2002${est ? " (counting some of unknown age)" : ""} to today's code`,
-      raised: `Raising the floors 3 ft on ${nTxt} of its building${pl} that surge reaches`,
-      shutters: `Storm shutters on ${nTxt} of its building${pl}` }[r.id];
-    const spare = r.damaged_avoided < 0.05 ? "would barely change how many are damaged" : `would likely spare ${sfCount(r.damaged_avoided)} from damage`;
-    return `${on} ${spare} and save about <b>${sfDollars(r.dollars_avoided)}</b> in repairs (${sfDollars(r.dollars_avoided_per_building)} for each building changed).`;
+    const n = Math.max(1, Math.round(r.buildings_changed)), est = r.estimated, N = b.buildings;
+    // "about 3 of its buildings", "all 20 of its buildings", "its one building", "1 of its 4 buildings"
+    const of = est ? `about ${n.toLocaleString()} of its buildings` : n === N ? (N === 1 ? "its one building" : `all ${n.toLocaleString()} of its buildings`) : `${n.toLocaleString()} of its ${N.toLocaleString()} buildings`;
+    const on = { hip: est ? `Hip roofs on ${of} that likely have gable roofs` : `Hip roofs on ${of}, which have gable roofs`,
+      code: `Rebuilding ${of} from before 2002${est ? " (counting some of unknown age)" : ""} to today's code`,
+      raised: `Raising the floors 3 ft on ${of} that surge reaches`,
+      shutters: `Storm shutters on ${of}` }[r.id];
+    const spare = Math.abs(r.damaged_avoided) < 0.05 ? "would barely change how many are damaged" : r.damaged_avoided < 0 ? `would leave ${sfCount(-r.damaged_avoided)} more damaged` : `would likely spare ${sfCount(r.damaged_avoided)} from damage`;
+    return `${on} ${spare} and save ${sfAbout(r.dollars_avoided)} in repairs (${sfDollars(Math.max(0, r.dollars_avoided_per_building))} for each building changed).`;
   };
-  const lists = withSf.map(([k, sq]) => {
-    const top = (sq.ev.strengthen.categories[cid] || []).slice(0, 5);
-    if (!top.length) return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<p class="gnote">No retrofit backed by the surveys would save repairs here in a ${esc(catName)}.</p>`;
+  // the rows each block card shows: survey-backed changes best first, then the model-only one greyed
+  const rowsOf = (b) => {
+    const ranked = b.retrofits.filter((r) => r.ranked && r.dollars_avoided > 0 && r.buildings_changed >= 0.5).sort((x, y) => y.dollars_avoided_per_building - x.dollars_avoided_per_building);
+    const sh = b.retrofits.find((r) => !r.ranked && r.dollars_avoided > 0);
+    return sh ? [...ranked, sh] : ranked;
+  };
+  const tops = withSf.map(([k, sq]) => [k, (sq.ev.strengthen.categories[cid] || []).slice(0, 5)]);
+  // one shared scale for every bar in the tab, so bars compare across blocks
+  const scale = Math.max(1, ...tops.flatMap(([, top]) => top.flatMap((b) => rowsOf(b).map((r) => r.dollars_avoided_per_building))));
+  const row = (r, b) => {
+    const kind = R[r.id].evidence_kind, w = Math.max(2, (100 * r.dollars_avoided_per_building) / scale);
+    return `<li class="sf-row${r.ranked ? "" : " sf-off"}">
+        <div class="sf-rhead"><span class="sf-name">${esc(R[r.id].label)}</span><span class="sf-ev sf-ev-${esc(kind)}" title="Evidence: ${esc(tag[kind])}">${badge[kind]}${r.ranked ? "" : ", not ranked"}</span></div>
+        <div class="sf-bar" aria-hidden="true"><span class="sf-track"><i style="width:${w.toFixed(1)}%"></i></span><b>${sfDollars(r.dollars_avoided_per_building)} each</b></div>
+        <p class="sf-words">${what(r, b)} Evidence: ${esc(tag[kind])}${r.ranked ? "" : ", so not used to rank"}.</p>
+      </li>`;
+  };
+  const lists = tops.map(([k, top]) => {
+    const name = withSf.length > 1 ? `<p class="sf-sq">${esc(k)}</p>` : "";
+    if (!top.length) return `${name}<p class="gnote">None of the changes the evidence backs (hip roofs, today's code, floors 3 ft higher) would save repairs here in a ${esc(catName)}.</p>`;
     const items = top.map((b, idx) => {
-      const ranked = b.retrofits.filter((r) => r.ranked && r.dollars_avoided > 0 && r.buildings_changed >= 0.5).sort((x, y) => y.dollars_avoided_per_building - x.dollars_avoided_per_building);
-      const sh = b.retrofits.find((r) => !r.ranked && r.dollars_avoided > 0);
       const key = `${k}|${b.i},${b.j}`;
       const dmg = b.damaged < 0.05 ? "none likely damaged" : `${sfCount(b.damaged)} likely damaged`;
-      return `<li class="sfitem${sfPinned === key ? " on" : ""}" data-sf="${esc(key)}" tabindex="0" title="Show this block on the map">
-        <p class="tline"><b>Block ${idx + 1}</b> (${esc(b.where)}): ${b.buildings.toLocaleString()} building${b.buildings === 1 ? "" : "s"}, ${dmg} in a ${esc(catName)}, about ${sfDollars(b.dollars)} in repairs.</p>
-        <ul class="sfways">${ranked.map((r) => `<li>${what(r, b)} <small class="sfev ${esc(R[r.id].evidence_kind)}">Evidence: ${esc(tag[R[r.id].evidence_kind])}</small></li>`).join("")}
-        ${sh ? `<li class="muted">${what(sh, b)} <small class="sfev model">Evidence: ${esc(tag.model)}, so not used to rank</small></li>` : ""}</ul></li>`;
+      const rows = rowsOf(b);
+      return `<li class="sf-card${idx === 0 ? " sf-first" : ""}${sfPinned === key ? " on" : ""}" data-sf="${esc(key)}" tabindex="0" title="Show this block on the map">
+        <div class="sf-head">
+          <span class="sf-num" aria-hidden="true">${idx + 1}</span>
+          <div class="sf-who"><b>Block ${idx + 1}${idx === 0 ? `<span class="sf-tag">Fix first</span>` : ""}</b><span>${esc(b.where)}</span></div>
+          <div class="sf-cost"><b>${b.dollars > 0 ? sfDollars(b.dollars) : "No cost on record"}</b><span>likely repairs</span></div>
+        </div>
+        <p class="sf-sub">${b.buildings.toLocaleString()} building${b.buildings === 1 ? "" : "s"}, ${dmg} in a ${esc(catName)}.</p>
+        ${rows.length ? `<ul class="sf-rows">${rows.map((r) => row(r, b)).join("")}</ul>` : ""}
+      </li>`;
     }).join("");
-    return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<ol class="sflist">${items}</ol>`;
+    return `${name}<ol class="sf-list">${items}</ol>`;
   }).join("");
-  return `<p class="gnote">Where fixing buildings ahead of time would save the most, if a <b>${esc(catName)}</b> hurricane hits${curT === "hurricane" ? "" : " (pick Hurricane on the first tab to change the strength)"}. Blocks are ranked by repair dollars saved for each building changed, by the best change the evidence backs. Hover or tap a block to see it on the map.</p>
+  return `<div class="sf-intro"><p class="gnote">Where fixing buildings ahead of time would save the most, if a <b>${esc(catName)}</b> hurricane hits${curT === "hurricane" ? "" : " (pick Hurricane on the first tab to change the strength)"}. Blocks are ranked by repair dollars saved for each building changed, by the best change the evidence backs, so a block where each fix saves more comes first even if a bigger block would save more in all. Most of the money saved comes from lighter damage, not fewer damaged buildings: where surge reaches, or in a strong storm, a building still counts as damaged but needs far less repair, so a change can save a lot while sparing few buildings.</p>
+      <p class="sf-key"><span class="sf-keybar" aria-hidden="true"><i></i></span>Bars show repair dollars saved for each building changed, on one scale for every block. Numbers match the badges on the map; hover or tap a block to outline it and read it in full.</p></div>
     ${lists}
     <details class="sqblock"><summary>Evidence for each change</summary>
-      ${["hip", "code", "raised", "shutters"].filter((id) => R[id]).map((id) => `<p class="gnote"><b>${esc(R[id].label)}</b>: ${esc(R[id].evidence)}</p>`).join("")}
+      ${["hip", "code", "raised", "shutters"].filter((id) => R[id]).map((id) => `<p class="gnote"><b>${esc(R[id].label)}</b> <span class="sf-ev sf-ev-${esc(R[id].evidence_kind)}">${badge[R[id].evidence_kind]}</span>: ${esc(R[id].evidence)}</p>`).join("")}
       <p class="gnote">${esc(withSf[0][1].ev.strengthen.means)}</p>
       <p class="gnote">These are expected values from damage curves, not a forecast, and each change is counted alone. Where storm surge wrecks most buildings, roof changes save little.</p>
     </details>`;
 }
+// numbered badges on the map for the ranked blocks, shown while the Strengthen first tab is open
+const sfBadges = L.layerGroup();
+function sfShowBadges(panel) {
+  sfBadges.clearLayers();
+  const seen = {};
+  panel.querySelectorAll("li[data-sf]").forEach((el) => {
+    const key = el.dataset.sf, b = sfCell(key), sq = key.split("|")[0];
+    if (!b) return;
+    seen[sq] = (seen[sq] || 0) + 1;
+    const nw = b.rect.getBounds().getNorthWest();
+    const m = L.marker(nw, { icon: L.divIcon({ className: "sf-pin", html: `<span${seen[sq] === 1 ? ' class="first"' : ""}>${seen[sq]}</span>`, iconSize: [22, 22], iconAnchor: [-3, -3] }), keyboard: false, title: `Block ${seen[sq]}` });
+    m.on("mouseover", () => sfMark(key, true));
+    m.on("mouseout", () => { if (sfPinned !== key) sfMark(key, false); });
+    m.on("click", () => el.click());
+    m.addTo(sfBadges);
+  });
+  if (!map.hasLayer(sfBadges)) sfBadges.addTo(map);
+}
+function sfHideBadges() { sfBadges.clearLayers(); if (map.hasLayer(sfBadges)) map.removeLayer(sfBadges); }
 function bindStrengthen(panel) {
   panel.querySelectorAll("li[data-sf]").forEach((el) => {
     const key = el.dataset.sf;
@@ -1004,6 +1102,7 @@ function bindStrengthen(panel) {
     el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pin(); } });
   });
   if (sfPinned) sfMark(sfPinned, true);
+  sfShowBadges(panel);
 }
 function sqPanel() {
   const panel = $("groups");
@@ -1028,8 +1127,20 @@ function sqPanel() {
   const waterTile = (st, ev) => {
     if (st.waterDollars == null || st.wet == null || st.wet < 0.05) return "";
     const why = (ev.water_repairs_means && ev.water_repairs_means.evidence) || "";
-    return `<div class="tile water"><div class="lab">Water repairs: about <b>${st.waterDollars < 500 ? "$0" : money(st.waterDollars)}</b> for ${st.wet < 1 ? "the one building that might get" : `the ${n0(st.wet)} buildings likely to get`} water inside (drywall, insulation and wood panels soaked)</div>
-      <div class="sub">Part of the likely repairs above, and not counted as damage. ${esc(why)}</div></div>`;
+    const w = st.waterDollars;
+    const who = st.wet < 1 ? "the one building that might get" : `the ${n0(st.wet)} buildings likely to get`;
+    // the repair total split in two: water (soaked drywall, insulation, wood panels) and everything else
+    const tot = st.dollars || 0, other = Math.max(0, tot - w), share = tot > 0 ? Math.min(1, w / tot) : null;
+    const shareTxt = share == null ? "" : share < 0.005 ? "under 1%" : `${Math.round(100 * share)}%`;
+    const low = /likely low/i.test(why);
+    return `<div class="tile wr-tile">
+      <div class="wr-top"><span class="wr-name">Water repairs</span>${low ? `<span class="wr-flag" title="${esc(why)}">Rough, likely low</span>` : ""}</div>
+      <div class="wr-big"><b>${smallMoney(w)}</b><span>${shareTxt ? `${shareTxt} of the likely repairs` : "part of the likely repairs"}</span></div>
+      ${share != null ? `<div class="wr-bar" role="img" aria-label="Of ${money(tot)} in likely repairs, about ${smallMoney(w)} is water inside and ${smallMoney(other)} is other damage.">
+        ${w ? `<i class="wr-w" style="flex:${w} 1 0"></i>` : ""}${other ? `<i class="wr-o" style="flex:${other} 1 0"></i>` : ""}</div>
+      <div class="wr-key"><span><i class="wr-w"></i>Water inside ${smallMoney(w)}</span><span><i class="wr-o"></i>Other repairs ${smallMoney(other)}</span></div>` : ""}
+      <div class="lab">For ${who} water inside: drywall, insulation and wood panels soaked. Part of the likely repairs above, and not counted as damage.</div>
+      ${why ? `<details class="wr-why"><summary>Why this is rough</summary><p>${esc(why)}</p></details>` : ""}</div>`;
   };
   // one card per square: what this disaster would do
   const card = ([k, sq]) => {
@@ -1041,7 +1152,7 @@ function sqPanel() {
       : `<div class="tiles">
           ${tile(ofN(st.damaged), `of ${N.toLocaleString()} likely damaged`, [likely(st.damagedRange), `${avgOf(st.damaged)} chance each`].filter(Boolean).join(" · "), st.damaged / N, "dmg")}
           ${tile(ofN(st.bad), "badly damaged or destroyed", [likely(st.badRange), `${avgOf(st.bad)} chance each`].filter(Boolean).join(" · "), st.bad / N, "bad")}
-          ${st.dollars == null ? tile("–", "repair cost", "not available for this disaster", null, "money") : tile(st.dollars < 500 ? "$0" : money(st.dollars), "likely repairs", `of ${money(st.value)} to rebuild them all`, st.value ? st.dollars / st.value : null, "money")}
+          ${st.dollars == null ? tile("–", "repair cost", "not available for this disaster", null, "money") : tile(smallMoney(st.dollars), "likely repairs", `of ${money(st.value)} to rebuild them all`, st.value ? st.dollars / st.value : null, "money")}
           ${st.wet != null ? tile(ofN(st.wet), "get water inside", "flooding, not counted as damage", st.wet / N, "wet") : ""}
           ${waterTile(st, sq.ev)}
         </div>`;
@@ -1077,7 +1188,7 @@ function sqPanel() {
     return `<div class="subsec wi"><h5>If they were built that way</h5><div class="tiles">
         ${tile(ofN(now(st.damaged, 0)), "likely damaged", fewer(0), now(st.damaged, 0) / N, "dmg")}
         ${tile(ofN(now(st.bad, 1)), "badly damaged or destroyed", fewer(1), now(st.bad, 1) / N, "bad")}
-        ${st.dollars == null ? "" : tile(now(st.dollars, 2) < 500 ? "$0" : money(now(st.dollars, 2)), "likely repairs", dollarsLess, st.value ? now(st.dollars, 2) / st.value : null, "money")}
+        ${st.dollars == null ? "" : tile(smallMoney(now(st.dollars, 2)), "likely repairs", dollarsLess, st.value ? now(st.dollars, 2) / st.value : null, "money")}
         ${st.wet != null ? tile(ofN(now(st.wet, 3)), "get water inside", fewer(3), now(st.wet, 3) / N, "wet") : ""}
       </div></div>`;
   };
@@ -1246,7 +1357,7 @@ function sqPanel() {
     years,
     water: waterBlock(water),
     strengthen: sqTab === "strengthen" ? strengthenBlock(sqs, curT, curC) : "",
-    proof: proofBlock(curT === "hurricane" && sqs.length === 1 && sqs[0][1].ev.site && sqs[0][1].ev.site.gusts ? sqs[0][1].ev.site.gusts[curC] : null, curT),
+    proof: proofBlock(curT === "hurricane" && sqs.length === 1 && sqs[0][1].ev.site && sqs[0][1].ev.site.gusts ? sqs[0][1].ev.site.gusts[curC] : null, curT, curCat && curCat.label),
     map: `<div class="chips" role="group" aria-label="Odds">${chips(["chance", "severe", "loss", "flooded"])}</div>
       <div class="chips quiet" role="group" aria-label="Building facts">${chips(["age", "construction", "green", "occupancy"])}</div>
       <div class="sqview" role="group" aria-label="Show">${[["blocks", "Blocks"], ["buildings", "Each building"]].map(([v, t]) => `<button type="button" data-view="${v}" class="${v === sqView ? "on" : ""}" aria-pressed="${v === sqView}">${t}</button>`).join("")}</div>
@@ -1254,7 +1365,7 @@ function sqPanel() {
   }[sqTab];
   panel.innerHTML = `<div class="ghead"><b>${sqs.length > 1 ? `Comparing ${sqs.length} squares` : "Square estimate"}</b><button type="button" class="linkish" id="sq-clear">Clear all</button></div>
     <p class="gnote">Rough estimates from how and when the buildings were built, not a forecast.${sqs.length > 1 ? "" : " Click another square to compare."}</p>
-    <div class="sqtabs" role="tablist">${tabs.map(([v, t]) => `<button type="button" role="tab" data-tab="${v}" aria-selected="${v === sqTab}" class="${v === sqTab ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="sqtabs" role="tablist" aria-label="What to show" style="--n:${tabs.length > 4 ? 3 : tabs.length}">${tabs.map(([v, t]) => `<button type="button" role="tab" data-tab="${v}" aria-selected="${v === sqTab}" class="${v === sqTab ? "on" : ""}">${t}</button>`).join("")}</div>
     <div class="sqbody" role="tabpanel">${body}</div>
     <details class="sqblock"><summary>Where these numbers come from</summary>
       <p class="gnote">Odds${curCat ? ` for ${esc(curType.name.toLowerCase())}, ${esc(curCat.label)},` : ""} come from ${where}.</p>
@@ -1263,7 +1374,7 @@ function sqPanel() {
       <p class="gnote">Year built is from the county tax roll in Florida, elsewhere the block's median year. Material and foundation come from the national structure inventory, which is often wrong. Each square is split into 16 blocks of about a quarter mile.</p>
     </details>`;
   document.body.classList.add("sq-open");
-  if (sqTab === "strengthen") bindStrengthen(panel); else if (sfPinned) { sfMark(sfPinned, false); sfPinned = null; }
+  if (sqTab === "strengthen") bindStrengthen(panel); else { sfHideBadges(); if (sfPinned) { sfMark(sfPinned, false); sfPinned = null; } }
   panel.querySelectorAll("button[data-tab]").forEach((bt) => bt.addEventListener("click", () => { sqTab = bt.dataset.tab; sqPanel(); }));
   const rescore = () => { paintSquares(); showDots(); sqPanel(); };
   if ($("sq-type")) {
@@ -1284,12 +1395,14 @@ function sqPanel() {
   panel.querySelectorAll("button[data-wi]").forEach((bt) => bt.addEventListener("click", () => { const id = bt.dataset.wi; if (sqWhatIf.has(id)) sqWhatIf.delete(id); else sqWhatIf.add(id); sqPanel(); }));
   panel.querySelectorAll("button[data-years]").forEach((bt) => bt.addEventListener("click", () => { outlookYears = Number(bt.dataset.years); sqPanel(); }));
   panel.querySelectorAll("button[data-climate]").forEach((bt) => bt.addEventListener("click", () => { outlookClimate = bt.dataset.climate; sqPanel(); }));
-  $("sq-clear").addEventListener("click", () => { for (const k of Object.keys(SQ)) delete SQ[k]; squaresLayer.clearLayers(); groupPoints.clearLayers(); $("groups").hidden = true; document.body.classList.remove("sq-open"); sqWhatIf.clear(); sqTab = "now"; });
+  $("sq-clear").addEventListener("click", () => { for (const k of Object.keys(SQ)) delete SQ[k]; squaresLayer.clearLayers(); groupPoints.clearLayers(); $("groups").hidden = true; document.body.classList.remove("sq-open"); sqWhatIf.clear(); sqTab = "now"; sfHideBadges(); sfPinned = null; });
   const zoomTo = (k) => { sqShown = k; sqPanel(); map.fitBounds(SQ[k].bounds, { padding: [30, 30], maxZoom: 17 }); };
   panel.querySelectorAll(".sqcard[data-sq]").forEach((el) => {
     el.addEventListener("click", () => zoomTo(el.dataset.sq));
     el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zoomTo(el.dataset.sq); } });
   });
+  // opening "Why this is rough" inside a square card must not zoom (which redraws the panel and closes it)
+  panel.querySelectorAll(".wr-why").forEach((d) => ["click", "keydown"].forEach((t) => d.addEventListener(t, (e) => e.stopPropagation())));
 }
 const groupPoints = L.layerGroup().addTo(map);
 const pointRenderer = L.canvas({ padding: 0.3 });
@@ -1338,6 +1451,7 @@ function clearGroups() {
   state.groups = null;
   $("groups").hidden = true;
   document.body.classList.remove("sq-open");
+  sfHideBadges();
   cellLayer.clearLayers();
   for (const layer of Object.values(state.features)) layer.setStyle(styleFor(layer.feature));
 }

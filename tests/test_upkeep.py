@@ -38,3 +38,24 @@ def test_roof_read_feeds_hurricane_odds():
     hip, gable = {**b, "roof_shape": "hip"}, {**b, "roof_shape": "gable"}
     assert hazards.class_key(hip, "FL") != hazards.class_key(gable, "FL")
     assert hazards.hurricane(120, 0, hip, "FL")[0] < hazards.hurricane(120, 0, gable, "FL")[0]
+
+
+def test_retrofit_never_raises_a_run_down_houses_repair_cost():
+    # a 1935 house with 4 points of neglect and 6 ft of surge: rebuilding to today's code lowers its
+    # chance of damage, so it must not raise its repair cost (it did when cost was scaled by d2 / d)
+    b = {"material": "masonry", "year_built": 1935, "foundation": "slab", "stories": 1, "flood_zone": "AE", "v_ult": 131,
+         "roof_shape": "gable", "upkeep_points": 4}
+    for gust, depth in ((94, 6), (131, 20), (181, 9), (120, 0)):
+        old = hazards.hurricane(gust, depth, b, "FL")
+        new = hazards.hurricane(gust, depth, {**b, "year_built": hazards.NOW_YEAR}, "FL")
+        assert new[0] < old[0] and new[2] <= old[2] + 1e-9
+
+
+def test_upkeep_never_puts_repairs_below_the_water_repairs():
+    b = {"material": "masonry", "year_built": 1999, "foundation": "slab", "stories": 1, "flood_zone": "AE", "v_ult": 131}
+    for pts in (0, 1, 4):
+        for depth in (3, 6, 11):
+            loss = hazards.hurricane(94, depth, {**b, "upkeep_points": pts}, "FL")[2]
+            assert hazards.water_repair_share([depth], b) <= loss + 1e-9
+    worn, kept = ({**b, "upkeep_points": p} for p in (4, 0))
+    assert hazards.hurricane(120, 0, kept, "FL")[2] < hazards.hurricane(120, 0, b, "FL")[2] < hazards.hurricane(120, 0, worn, "FL")[2]

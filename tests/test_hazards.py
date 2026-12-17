@@ -330,3 +330,15 @@ def test_water_repair_evidence_matches_the_check():
     assert r["verdict"] == c["verdict"] and r["towns_within_factor_2"] == c["within_factor_2"]
     assert [t["ratio_predicted_to_nfip"] for t in r["towns"]] == c["ratios"]
     assert ("Rough" in hazards.WATER_REPAIR_EVIDENCE) == (c["verdict"] == "rough")
+
+
+def test_water_repairs_never_exceed_all_repairs():
+    # a well-kept house (upkeep 0 in street photos) has its hurricane repair total lowered with its
+    # chance of damage; the water part (drywall, insulation) is not, so it once came out above the
+    # total (Cedar Key, Category 1: 66 buildings). The water part is a breakdown of the total.
+    b = dict(material="wood", foundation="slab", stories=1, year_built=2010, flood_zone="AE", surge=(3, 4, 5, 6, 8), upkeep_points=0)
+    classes, _ = hazards.odds_table([b], "FL", {"gusts": {"cat1": 94, "cat2": 113, "cat3": 131, "cat4": 156, "cat5": 181}})
+    for sid, o in classes[0]["odds"].items():
+        if o[2] is not None and o[4] is not None:
+            assert o[4] <= o[2], sid
+    assert classes[0]["odds"]["hurricane:cat1"][4] > 0
