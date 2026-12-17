@@ -1,13 +1,17 @@
 """Score the agent's drafts against field-validated damage surveys.
 
     python scripts/score_field.py --area cedar_key [--drafts demo/cedar_key/assessments.json]
+    python scripts/score_field.py --area horseshoe_beach --buildings data/horseshoe_beach/buildings.geojson \\
+        --drafts data/horseshoe_beach/assessments.json
 
 Ground truth is in eval/field/ (see eval/field/README.md):
 
 * the Oregon State / URI virtual damage assessment of 771 Cedar Key buildings
   after Hurricane Helene (DesignSafe PRJ-6245), rated per component (roof,
   walls and elevated floors, foundation, openings, attached structures) on
-  the Tomiczek DS0-DS6 scale from street-level and aerial photos, and
+  the Tomiczek DS0-DS6 scale from street-level and aerial photos (the same
+  team's Horseshoe Beach file, 313 buildings, is scored with --area
+  horseshoe_beach), and
 * the subset of those buildings that StEER engineers rated in the field
   (DS 0-4), which the virtual assessment was validated against.
 
@@ -50,6 +54,11 @@ COMPONENTS = {
     "DS_openings": "windows and doors",
     "DS_attached/detached_structures": "decks, porches, sheds",
 }
+# survey file, field-set code and place name for each area the survey covers
+AREAS = {
+    "cedar_key": ("HxHelene_VDA_CedarKey.csv", "CK", "Cedar Key"),
+    "horseshoe_beach": ("HxHelene_VDA_HorseshoeBeach.csv", "HB", "Horseshoe Beach"),
+}
 MATCH_M = 3.0
 M_PER_DEG = 105_000  # rough, at 29 N; only used for the 3 m match radius
 
@@ -65,9 +74,9 @@ def main() -> None:
     args = ap.parse_args()
 
     buildings = args.buildings or Path("demo") / args.area / "buildings.geojson"
-    survey = load_survey(args.field)
+    survey = load_survey(args.field, args.area)
     matched = match(survey, buildings)
-    print("Field-validated survey vs. Landfall drafts, Cedar Key, Hurricane Helene")
+    print(f"Field-validated survey vs. Landfall drafts, {AREAS[args.area][2]}, Hurricane Helene")
     print(f"survey: {len(survey)} rated buildings; {len(matched)} of the agent's outlines have a rating within {MATCH_M:.0f} m")
     multi = sum(1 for m in matched.values() if len(m["fids"]) > 1)
     print(f"{multi} outlines hold more than one rated unit (worst rating used)")
@@ -93,13 +102,14 @@ def main() -> None:
         args.json.write_text(json.dumps(matched, indent=1))
 
 
-def load_survey(field: Path) -> list[dict]:
-    vda = list(csv.DictReader((field / "HxHelene_VDA_CedarKey.csv").open(encoding="utf-8-sig")))
+def load_survey(field: Path, area: str = "cedar_key") -> list[dict]:
+    file, code, _ = AREAS[area]
+    vda = list(csv.DictReader((field / file).open(encoding="utf-8-sig")))
     steer = {}
     with (field / "HBCK_field_vda_comp.csv").open(encoding="utf-8-sig") as f:
         for r in csv.DictReader(f):
             r = {k.strip(): v.strip() for k, v in r.items() if k}
-            if r.get("HB_CK") == "CK":
+            if r.get("HB_CK") == code:
                 steer[r["NSI_fd_id"]] = {"address": r["Address"], "DS_field": int(r["DS_field"])}
     rows = []
     for r in vda:

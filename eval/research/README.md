@@ -669,8 +669,58 @@ lot or bare slab means destroyed") now holds only when the aerial pair agrees
 that the roof is gone; if the after aerial photo still shows the roof, it goes
 by the aerial pair, and a shed, garage or carport that is gone is not the
 house (`landfall/agent.py`, STREET_NOTE). This copies the rule tested above
-into the agent's instructions; the full agent has not been rerun on Horseshoe
-Beach with it.
+into the agent's instructions.
+
+**The full agent at Horseshoe Beach (December 17).** The whole pipeline (NOAA
+flight 20241002c-rgb after, NAIP 2021-11-16 before, Segment Anything, 579
+Mapillary street photos for 289 of 300 buildings, then the agent) ran on the
+300 buildings nearest the middle of town, and `scripts/score_field.py --area
+horseshoe_beach` scored it against the survey (`eval/field/
+HxHelene_VDA_HorseshoeBeach.csv`). 195 outlines hold a surveyed building; 76
+of them were washed away (DS6). There are no high-water marks here, so the
+flood stage gave no depth.
+
+| Run | Washed away called destroyed (of 76) | Destroyed calls the survey disagrees with | Severe (Major+) found (of 100) | Weighted kappa |
+|---|---|---|---|---|
+| Rule above, as shipped | 48 | 1 | 63 | 0.45 |
+| With the surge wording below | 62 | 2 | 74 | 0.57 |
+
+* The rule above did what it was meant to: one false Destroyed in the first
+  run (a roofless shell of columns on its slab, which the survey rates DS5).
+* The misses were a different problem. Of the 19 washed-away houses called
+  "no damage", most showed an empty lot in both the aerial and the street
+  photos, and the agent said the lot had been cleared before the storm,
+  because it saw no wreckage. Its hurricane instructions said a storm leaves
+  wreckage and that grass or bare ground with none means demolition, and
+  they still said the before photo was from February 2023 (a Cedar Key
+  fact). At Horseshoe Beach the surge carried whole houses off and scoured
+  the lots to clean sand.
+* **Surge wording:** the before photo can be a year or more older; storm
+  surge can carry a house away and leave clean sand, a bare slab or bare
+  pilings, with the wreckage swept off; on a waterfront lot that is
+  destroyed, sent for review when the before photo is old. Clearance is
+  grass or weeds grown over the footprint, new pavement or a construction
+  site. The same line goes into the note for old before photos.
+* The second false Destroyed (b211) is an outline placed from its
+  neighbours that missed its roof; the survey rates the house intact.
+* 105 outlines hold no surveyed building; the agent calls 32 of them
+  destroyed (27 in the first run). They can't be checked.
+* 9 washed-away houses are still called "no damage" or Affected. 6 sit
+  under an outline placed from neighbours where the agent saw a roof
+  (probably a neighbour's house); at the other 3 the survey notes say a
+  carport or a pile of remnants stayed, and the agent took its roof for the
+  house.
+* Per building: `hb_full_agent.csv` (survey rating, both runs, evidence).
+* **Cedar Key, rerun from scratch with the surge wording** (150 buildings,
+  149 with street photos): 122 surveyed, exact 97 (80%, as shipped 80%),
+  destroyed 3 of 3 with no false Destroyed, as before. One more building is
+  called destroyed: b023, an empty dirt lot between two standing houses, one
+  of the five destroyed houses picked out by eye in October; the survey has
+  no point on it.
+
+**What changes on the website:** the agent's hurricane instructions
+(`landfall/agent.py`). Areas already graded keep their saved grades until
+regraded.
 
 ## 18. Cedar Key roofs, and 50 upkeep ratings by a person (December 13)
 

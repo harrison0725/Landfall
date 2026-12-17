@@ -21,6 +21,7 @@ Files copied unchanged from that publication:
 | file | what it is |
 | --- | --- |
 | `HxHelene_VDA_CedarKey.csv` | 771 Cedar Key buildings rated by trained assessors from post-storm street-level imagery (StEER's and Oregon State's) and aerial photos. Each building has a damage state (DS) for the roof, walls and elevated floors, foundation, windows and doors, and attached structures, and an overall DS (the worst component), on the Tomiczek et al. scale DS0 (none) to DS6 (collapse). It also has a first-floor height measured on street photos. |
+| `HxHelene_VDA_HorseshoeBeach.csv` | The same team's survey of 313 Horseshoe Beach buildings, same columns and scale. Horseshoe Beach took 8-12 ft of water and many houses were washed away (DS6). Scored with `scripts/score_field.py --area horseshoe_beach`. |
 | `HBCK_field_vda_comp.csv` | 28 buildings (14 in Cedar Key) rated in the field by StEER engineers on a 0-4 scale, and the virtual rating mapped onto it. This is how the virtual ratings were validated. |
 | `Readme_*.txt` | the publishers' column descriptions |
 
