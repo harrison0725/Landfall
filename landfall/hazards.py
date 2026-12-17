@@ -662,14 +662,19 @@ def hurricane(gust: float, depth: float, b: dict, state: str | None) -> tuple[fl
     else:
         fd, fs, fl, wet = flood_at([depth], b, surge=True, state=state)
         d, s, loss = 1 - (1 - wd) * (1 - fd), 1 - (1 - ws) * (1 - fs), combine_losses(wl, fl)
-    d, s, loss = _upkeep(d, s, loss, b)
+    floor = water_repair_share([depth], b) if depth and b.get("upkeep_points") is not None else 0.0
+    d, s, loss = _upkeep(d, s, loss, b, floor)
     return d, s, loss, wet
 
 
-def _upkeep(d: float, s: float, loss: float | None, b: dict) -> tuple[float, float, float | None]:
+def _upkeep(d: float, s: float, loss: float | None, b: dict, water: float = 0.0) -> tuple[float, float, float | None]:
     """A run-down building (seen in street photos) is weaker: odds measured after Helene with
-    flood zone, first floor and era held fixed (landfall/upkeep.py). Repair cost moves with the
-    chance of damage. Hurricanes only: no survey yet for other disasters."""
+    flood zone, first floor and era held fixed (landfall/upkeep.py). Repair cost moves the same
+    way, by the same odds change applied to the repair share of value, but never below the interior
+    water repairs (water: water_repair_share), which soaked drywall needs however well kept the
+    house is. (Scaling the cost by the change in chance, as before, made a retrofit that lowers the
+    chance of damage raise the repair cost of a run-down house, since the odds change moves a small
+    chance by more.) Hurricanes only: no survey yet for other disasters."""
     pts = b.get("upkeep_points")
     if pts is None:
         return d, s, loss
@@ -677,7 +682,7 @@ def _upkeep(d: float, s: float, loss: float | None, b: dict) -> tuple[float, flo
 
     d2 = adjust(d, pts)
     s2 = min(adjust(s, pts, severe=True), d2)
-    return d2, s2, (loss * d2 / d if d > 0 and loss is not None else loss)
+    return d2, s2, (None if loss is None else max(adjust(loss, pts), min(water, loss)))
 
 
 # ---------------------------------------------------------------- tornado (Enhanced Fujita scale)
@@ -848,7 +853,8 @@ WATER_REPAIR_SOURCE = ("FEMA Hazus Flood v6.1 FIA depth-damage curves for buildi
 # it, so the bar failed: the number is rough and runs low (the curve gives a smaller share of value than
 # adjusters found, and the structure inventory's rebuild cost is below insured values).
 WATER_REPAIR_EVIDENCE = ("Rough, and likely low: after Helene and Ian, flood insurance paid 2 to 3 times more per building claim "
-                         "in Cedar Key, Horseshoe Beach and Fort Myers Beach than this predicts per flooded building.")
+                         "in Cedar Key, Horseshoe Beach and Fort Myers Beach than this predicts per flooded building, with each building "
+                         "counted up to the $250,000 flood insurance limit (about 1.7 to 2.2 times more without that limit).")
 WATER_REPAIR_CHECK = {"towns": 3, "within_factor_2": 0, "ratios": [0.46, 0.44, 0.34], "verdict": "rough"}
 
 
@@ -1051,14 +1057,16 @@ def what_if(buildings: list[dict], state: str | None, place: dict | None = None)
                     memo[kw] = wind(gust[cid], changed(b, wm), state)
                 wd, ws, wl = memo[kw]
                 depth = surge[list(SURGE_LAYERS).index(cid)] if surge else 0
-                fd = fs = fl = wet = 0.0
+                fd = fs = fl = wet = water = 0.0
                 if depth:
                     kf = ("s", gi, fm, depth)
                     if kf not in memo:
-                        memo[kf] = flood_at([depth], changed(b, fm), surge=True, state=state)
-                    fd, fs, fl, wet = memo[kf]
+                        bf = changed(b, fm)
+                        memo[kf] = (*flood_at([depth], bf, surge=True, state=state),
+                                    water_repair_share([depth], bf) if b.get("upkeep_points") is not None else 0.0)
+                    fd, fs, fl, wet, water = memo[kf]
                 acc = out[f"hurricane:{cid}"]
-                hd, hs, hl = _upkeep(1 - (1 - wd) * (1 - fd), 1 - (1 - ws) * (1 - fs), combine_losses(wl, fl) if depth else wl, b)
+                hd, hs, hl = _upkeep(1 - (1 - wd) * (1 - fd), 1 - (1 - ws) * (1 - fs), combine_losses(wl, fl) if depth else wl, b, water)
                 acc[0] += hd * n
                 acc[1] += hs * n
                 acc[2] += hl * value

@@ -667,6 +667,8 @@ function applyScenario(sq) {
   }
   sq.title.setContent(`${esc(ev.square)}: ${sq.stats.avg == null ? `${sq.stats.buildings.toLocaleString()} buildings` : `about ${Math.round(sq.stats.damaged).toLocaleString()} of ${sq.stats.buildings.toLocaleString()} damaged`}${sq.stats.dollars != null ? `, ${money(sq.stats.dollars)} repairs` : ""}`);
 }
+// a dollar total that may be tiny: "$0" only when it is really nothing, else "Under $500" (never "$0" beside real repairs)
+function smallMoney(v) { return !(v > 0) ? "$0" : v < 500 ? "Under $500" : money(v); }
 // $48.2M, $950K, $12K
 function money(v) {
   if (v == null) return "–";
@@ -774,7 +776,7 @@ function blockCard(b) {
       + row("Damage", b.avg) + (bs != null ? row("Bad damage", bs) : "") + (wet != null && wet > 0 ? row("Water inside", wet) : "");
     if (rep != null) {
       const val = sum((p) => p.value);
-      odds += `<div class="tmoney">Likely repairs: <b>${b.dollars < 500 ? "$0" : money(b.dollars)}</b>${val ? ` <span>of ${money(val)} to rebuild them all</span>` : ""}</div>`;
+      odds += `<div class="tmoney">Likely repairs: <b>${smallMoney(b.dollars)}</b>${val ? ` <span>of ${money(val)} to rebuild them all</span>` : ""}</div>`;
     }
     if (t === "hurricane") {
       const ci = ["cat1", "cat2", "cat3", "cat4", "cat5"].indexOf(c);
@@ -947,6 +949,8 @@ function sfDollars(v) {
   const k = Math.pow(10, Math.max(3, Math.floor(Math.log10(v)) - 1));  // two figures: $310,000, $1,200,000
   return `$${(Math.round(v / k) * k).toLocaleString()}`;
 }
+// "about $310,000", or "under $1,000" (never "about under $1,000")
+function sfAbout(v) { return v < 1000 ? "under $1,000" : `about ${sfDollars(v)}`; }
 function sfCount(v) { return v < 1 ? "fewer than one" : `about ${Math.round(v).toLocaleString()}`; }
 function strengthenBlock(sqs, curT, curC) {
   const withSf = sqs.filter(([, sq]) => sq.ev.strengthen);
@@ -957,30 +961,32 @@ function strengthenBlock(sqs, curT, curC) {
   const R = Object.fromEntries(withSf[0][1].ev.strengthen.retrofits.map((r) => [r.id, r]));
   const tag = { surveyed: "measured in surveys", curves: "flood damage curves, not field-checked", model: "model only, not field-checked" };
   const what = (r, b) => {
-    const n = Math.round(r.buildings_changed), est = r.estimated, nTxt = `${est ? "about " : n === b.buildings && n > 1 ? "all " : ""}${n.toLocaleString()}`, pl = n === 1 ? "" : "s";
-    const on = { hip: est ? `Hip roofs on ${nTxt} of its buildings that likely have gable roofs` : `Hip roofs on its ${nTxt} gable-roof building${pl}`,
-      code: `Rebuilding ${nTxt} of its building${pl} from before 2002${est ? " (counting some of unknown age)" : ""} to today's code`,
-      raised: `Raising the floors 3 ft on ${nTxt} of its building${pl} that surge reaches`,
-      shutters: `Storm shutters on ${nTxt} of its building${pl}` }[r.id];
-    const spare = r.damaged_avoided < 0.05 ? "would barely change how many are damaged" : `would likely spare ${sfCount(r.damaged_avoided)} from damage`;
-    return `${on} ${spare} and save about <b>${sfDollars(r.dollars_avoided)}</b> in repairs (${sfDollars(r.dollars_avoided_per_building)} for each building changed).`;
+    const n = Math.max(1, Math.round(r.buildings_changed)), est = r.estimated, N = b.buildings;
+    // "about 3 of its buildings", "all 20 of its buildings", "its one building", "1 of its 4 buildings"
+    const of = est ? `about ${n.toLocaleString()} of its buildings` : n === N ? (N === 1 ? "its one building" : `all ${n.toLocaleString()} of its buildings`) : `${n.toLocaleString()} of its ${N.toLocaleString()} buildings`;
+    const on = { hip: est ? `Hip roofs on ${of} that likely have gable roofs` : `Hip roofs on ${of}, which have gable roofs`,
+      code: `Rebuilding ${of} from before 2002${est ? " (counting some of unknown age)" : ""} to today's code`,
+      raised: `Raising the floors 3 ft on ${of} that surge reaches`,
+      shutters: `Storm shutters on ${of}` }[r.id];
+    const spare = Math.abs(r.damaged_avoided) < 0.05 ? "would barely change how many are damaged" : r.damaged_avoided < 0 ? `would leave ${sfCount(-r.damaged_avoided)} more damaged` : `would likely spare ${sfCount(r.damaged_avoided)} from damage`;
+    return `${on} ${spare} and save ${sfAbout(r.dollars_avoided)} in repairs (${sfDollars(Math.max(0, r.dollars_avoided_per_building))} for each building changed).`;
   };
   const lists = withSf.map(([k, sq]) => {
     const top = (sq.ev.strengthen.categories[cid] || []).slice(0, 5);
-    if (!top.length) return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<p class="gnote">No retrofit backed by the surveys would save repairs here in a ${esc(catName)}.</p>`;
+    if (!top.length) return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<p class="gnote">None of the changes the evidence backs (hip roofs, today's code, floors 3 ft higher) would save repairs here in a ${esc(catName)}.</p>`;
     const items = top.map((b, idx) => {
       const ranked = b.retrofits.filter((r) => r.ranked && r.dollars_avoided > 0 && r.buildings_changed >= 0.5).sort((x, y) => y.dollars_avoided_per_building - x.dollars_avoided_per_building);
       const sh = b.retrofits.find((r) => !r.ranked && r.dollars_avoided > 0);
       const key = `${k}|${b.i},${b.j}`;
       const dmg = b.damaged < 0.05 ? "none likely damaged" : `${sfCount(b.damaged)} likely damaged`;
       return `<li class="sfitem${sfPinned === key ? " on" : ""}" data-sf="${esc(key)}" tabindex="0" title="Show this block on the map">
-        <p class="tline"><b>Block ${idx + 1}</b> (${esc(b.where)}): ${b.buildings.toLocaleString()} building${b.buildings === 1 ? "" : "s"}, ${dmg} in a ${esc(catName)}, about ${sfDollars(b.dollars)} in repairs.</p>
+        <p class="tline"><b>Block ${idx + 1}</b> (${esc(b.where)}): ${b.buildings.toLocaleString()} building${b.buildings === 1 ? "" : "s"}, ${dmg} in a ${esc(catName)}, ${b.dollars > 0 ? `${sfAbout(b.dollars)} in repairs` : "no repair cost on record"}.</p>
         <ul class="sfways">${ranked.map((r) => `<li>${what(r, b)} <small class="sfev ${esc(R[r.id].evidence_kind)}">Evidence: ${esc(tag[R[r.id].evidence_kind])}</small></li>`).join("")}
         ${sh ? `<li class="muted">${what(sh, b)} <small class="sfev model">Evidence: ${esc(tag.model)}, so not used to rank</small></li>` : ""}</ul></li>`;
     }).join("");
     return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<ol class="sflist">${items}</ol>`;
   }).join("");
-  return `<p class="gnote">Where fixing buildings ahead of time would save the most, if a <b>${esc(catName)}</b> hurricane hits${curT === "hurricane" ? "" : " (pick Hurricane on the first tab to change the strength)"}. Blocks are ranked by repair dollars saved for each building changed, by the best change the evidence backs. Hover or tap a block to see it on the map.</p>
+  return `<p class="gnote">Where fixing buildings ahead of time would save the most, if a <b>${esc(catName)}</b> hurricane hits${curT === "hurricane" ? "" : " (pick Hurricane on the first tab to change the strength)"}. Blocks are ranked by repair dollars saved for each building changed, by the best change the evidence backs, so a block where each fix saves more comes first even if a bigger block would save more in all. Most of the money saved comes from lighter damage, not fewer damaged buildings: where surge reaches, or in a strong storm, a building still counts as damaged but needs far less repair, so a change can save a lot while sparing few buildings. Hover or tap a block to see it on the map.</p>
     ${lists}
     <details class="sqblock"><summary>Evidence for each change</summary>
       ${["hip", "code", "raised", "shutters"].filter((id) => R[id]).map((id) => `<p class="gnote"><b>${esc(R[id].label)}</b>: ${esc(R[id].evidence)}</p>`).join("")}
@@ -1028,7 +1034,7 @@ function sqPanel() {
   const waterTile = (st, ev) => {
     if (st.waterDollars == null || st.wet == null || st.wet < 0.05) return "";
     const why = (ev.water_repairs_means && ev.water_repairs_means.evidence) || "";
-    return `<div class="tile water"><div class="lab">Water repairs: about <b>${st.waterDollars < 500 ? "$0" : money(st.waterDollars)}</b> for ${st.wet < 1 ? "the one building that might get" : `the ${n0(st.wet)} buildings likely to get`} water inside (drywall, insulation and wood panels soaked)</div>
+    return `<div class="tile water"><div class="lab">Water repairs: ${st.waterDollars > 0 && st.waterDollars < 500 ? "<b>under $500</b>" : `about <b>${smallMoney(st.waterDollars)}</b>`} for ${st.wet < 1 ? "the one building that might get" : `the ${n0(st.wet)} buildings likely to get`} water inside (drywall, insulation and wood panels soaked)</div>
       <div class="sub">Part of the likely repairs above, and not counted as damage. ${esc(why)}</div></div>`;
   };
   // one card per square: what this disaster would do
@@ -1041,7 +1047,7 @@ function sqPanel() {
       : `<div class="tiles">
           ${tile(ofN(st.damaged), `of ${N.toLocaleString()} likely damaged`, [likely(st.damagedRange), `${avgOf(st.damaged)} chance each`].filter(Boolean).join(" · "), st.damaged / N, "dmg")}
           ${tile(ofN(st.bad), "badly damaged or destroyed", [likely(st.badRange), `${avgOf(st.bad)} chance each`].filter(Boolean).join(" · "), st.bad / N, "bad")}
-          ${st.dollars == null ? tile("–", "repair cost", "not available for this disaster", null, "money") : tile(st.dollars < 500 ? "$0" : money(st.dollars), "likely repairs", `of ${money(st.value)} to rebuild them all`, st.value ? st.dollars / st.value : null, "money")}
+          ${st.dollars == null ? tile("–", "repair cost", "not available for this disaster", null, "money") : tile(smallMoney(st.dollars), "likely repairs", `of ${money(st.value)} to rebuild them all`, st.value ? st.dollars / st.value : null, "money")}
           ${st.wet != null ? tile(ofN(st.wet), "get water inside", "flooding, not counted as damage", st.wet / N, "wet") : ""}
           ${waterTile(st, sq.ev)}
         </div>`;
@@ -1077,7 +1083,7 @@ function sqPanel() {
     return `<div class="subsec wi"><h5>If they were built that way</h5><div class="tiles">
         ${tile(ofN(now(st.damaged, 0)), "likely damaged", fewer(0), now(st.damaged, 0) / N, "dmg")}
         ${tile(ofN(now(st.bad, 1)), "badly damaged or destroyed", fewer(1), now(st.bad, 1) / N, "bad")}
-        ${st.dollars == null ? "" : tile(now(st.dollars, 2) < 500 ? "$0" : money(now(st.dollars, 2)), "likely repairs", dollarsLess, st.value ? now(st.dollars, 2) / st.value : null, "money")}
+        ${st.dollars == null ? "" : tile(smallMoney(now(st.dollars, 2)), "likely repairs", dollarsLess, st.value ? now(st.dollars, 2) / st.value : null, "money")}
         ${st.wet != null ? tile(ofN(now(st.wet, 3)), "get water inside", fewer(3), now(st.wet, 3) / N, "wet") : ""}
       </div></div>`;
   };

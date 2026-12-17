@@ -3,9 +3,10 @@
 For every hurricane category, each of the square's 16 blocks (4 x 4, as the map draws them) gets
 its expected damaged buildings and repair dollars, and for each retrofit the damaged buildings and
 dollars it would spare, and how many buildings it changes. Blocks are ranked by the repair dollars
-spared per building changed, by the best retrofit whose effect surveys support (RETROFITS[...]
-["ranked"]). Storm shutters are worked out too but never ranked: their effect is the Hazus model's
-alone, with no survey to check it.
+spared per building changed, by the best ranked retrofit (RETROFITS[...]["ranked"]): hip roofs and
+today's code, whose effect surveys support, and floors 3 ft higher, from FEMA's flood depth-damage
+curves. Storm shutters are worked out too but never ranked: their effect is the Hazus model's
+alone, with no survey or measured curve to check it.
 
 The surveys back two of the retrofits directly (scripts/strengthen_check.py,
 eval/research/strengthen_check.json): at the same storm and gust, hip-roof houses had odds of roof
@@ -147,8 +148,10 @@ def blocks(buildings: list[dict], state: str | None, place: dict | None, ring: l
                 t = blk["_r"][r["id"]]
                 t[0] += share
                 t[3] = t[3] or share < 1  # some buildings counted by the share expected (roof shape or age unknown)
-                t[1] += max(0.0, d0 - d1)
-                t[2] += max(0.0, (l0 - l1) * value)
+                # net, not clipped building by building: where the model says a change makes one building
+                # worse, that counts against the block, so the block's sums match the square's what-if totals
+                t[1] += d0 - d1
+                t[2] += (l0 - l1) * value
         rows = []
         for blk in acc.values():
             rs = blk.pop("_r")
