@@ -604,6 +604,7 @@ function proofBlock(gust, type, cat) {
       <p class="gnote">Each row is one surveyed place, its odds learned only from the other ${F.places.length - 1}. This is how far off Landfall can be for a storm it has never seen.</p>
       ${numbers(`<table class="sqtable proof">${head0("Storm and place")}<tbody>${F.places.map((r) => row(r, `${esc(r.storm)}, ${esc(r.place)}`, false)).join("")}</tbody></table>`)}
     </section>
+    ${idaliaBlock(E.idalia, n)}
     <details class="sqblock pf-method"><summary>How the test was kept fair</summary>
       <p class="gnote">Landfall's hurricane wind odds were checked against <b>${E.wind_only.toLocaleString()}</b> houses that engineers inspected after real hurricanes, where the damage came from wind alone (no storm surge, or water stayed below the floor).</p>
       <p class="gnote"><b>A fair test:</b> Landfall's correction to the standard engineering curves (Hazus) was learned from these same surveys. So that it is not graded on houses it has already seen, each of the ${F.places.length} places above is checked with a correction learned from the other ${F.places.length - 1} places only, as if that storm had never been surveyed.</p>
@@ -615,6 +616,45 @@ function proofBlock(gust, type, cat) {
       <p class="gnote">${[...new Map(E.surveys.map((x) => [x.id, x])).values()].map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.survey)} (DesignSafe ${esc(x.id)})</a>`).join(" · ")}. All ${E.buildings.toLocaleString()} buildings, with how each was built and the wind and water it got, are in <a href="https://github.com/harrison0725/landfall/blob/main/eval/research/buildings.csv" target="_blank" rel="noopener">one public table</a>.</p>
       <p class="gnote">Wind at each house is the peak 3-second gust from the NIST/ARA wind map of each storm.</p>
     </details>`;
+}
+// Idalia 2023: a storm the survey correction never saw, against a FLOOR from FEMA home
+// inspections (scripts/build_idalia_check.py): the bar is the fewest homes that must have been
+// damaged, so Landfall's dot should sit at or past the bar's end.
+function idaliaBlock(I, n) {
+  if (!I || !I.bands || !I.bands.length) return "";
+  const B = I.bands, pct = (x, h) => (100 * x) / h;
+  const top = Math.max(...B.map((r) => Math.max(pct(r.floor, r.homes), pct(r.landfall, r.homes))));
+  const scale = Math.max(5, Math.ceil((top * 1.15) / 5) * 5);  // the axis ends at the next 5% past the biggest share
+  const W = (x, h) => Math.max(0, Math.min(100, (100 * pct(x, h)) / scale)).toFixed(1);
+  const sh = (x, h) => (x <= 0 ? "0%" : pct(x, h) < 0.1 ? "under 0.1%" : `${pct(x, h) < 1 ? pct(x, h).toFixed(1) : Math.round(pct(x, h))}%`);
+  const cnt = (x) => (x < 0.5 ? "under 1" : n(x));
+  const lab = (r) => `${r.from}–${r.to}`;
+  const below = (r) => r.landfall < r.floor;
+  const said = (r) => `${r.from} to ${r.to} mph gusts: ${r.homes.toLocaleString()} owner homes. FEMA found at least ${r.floor.toLocaleString()} damaged by wind (${sh(r.floor, r.homes)}). Landfall expected ${cnt(r.landfall)} (${sh(r.landfall, r.homes)}).${below(r) ? " Landfall is under the floor." : ""}`;
+  const row = (r) => `<li class="pf-row" title="${esc(said(r))}">
+      <span class="pf-lab">${lab(r)}<small>${r.homes.toLocaleString()} homes</small></span>
+      <span class="pf-track" aria-hidden="true"><i class="pf-bar pf-floor" style="width:${W(r.floor, r.homes)}%"></i><i class="pf-lf" style="left:${W(r.landfall, r.homes)}%"></i></span>
+      <span class="pf-val" aria-hidden="true">${sh(r.floor, r.homes)}</span>
+      <span class="pf-sr">${esc(said(r))}</span></li>`;
+  const ticks = [0, scale / 2, scale];
+  const axis = `<li class="pf-axis" aria-hidden="true"><span></span><span class="pf-ticks">${ticks.map((t) => `<b style="left:${(100 * t) / scale}%">${t}%</b>`).join("")}</span><span></span></li>`;
+  const low = B.filter(below), ok = B.filter((r) => !below(r) && r.floor >= 5);
+  const sum = (rs, k) => rs.reduce((a, r) => a + r[k], 0);
+  const span = (rs) => `${rs[0].from} to ${rs[rs.length - 1].to} mph`;
+  const verdict = !low.length ? "Yes." : low.length === B.length ? "No." : "Partly.";
+  const okText = ok.length ? `At ${span(ok)}, Landfall expects more damaged homes than this floor (${ok.map((r) => `${n(r.landfall)} against at least ${r.floor.toLocaleString()}`).join("; ")}), as it should. ` : "";
+  const lowText = low.length ? `At ${span(low)} it expects fewer: ${cnt(sum(low, "landfall"))} against at least ${sum(low, "floor").toLocaleString()}. That points the same way as the few surveyed houses at 60 to 80 mph above, but it rests on where the line is drawn: with a stricter line (repairs of ${Math.round(100 * I.bar_strict)}% of the value or more) the floor there drops to ${sum(low, "floor_strict").toLocaleString()} and the gap goes away. FEMA's count also takes in trees blown onto homes, and ${Math.round(100 * I.mobile_share_of_floor)}% of it is mobile homes. So this is a hint to confirm, not proof, and the odds are unchanged.` : "";
+  return `<section class="pf-sec"><h4 class="pf-h">Idalia 2023, a storm Landfall never learned from: did it expect at least what FEMA found? <span>${verdict}</span></h4>
+      <p class="pf-unit">No one surveyed Idalia house by house, so this uses FEMA's own home inspections. A home counts as damaged when FEMA, with no flooding inside, verified repairs of at least ${(100 * I.bar).toFixed(1)}% of the home's value (where moderate damage starts on Landfall's repair scale). Homes whose owners never asked FEMA count as undamaged, so the bar is the <b>fewest</b> homes that must have been damaged: Landfall's dot should sit at or past the end of its bar.</p>
+      <p class="pf-key"><span><i class="pf-kbar pf-floor"></i>At least this many damaged (FEMA)</span><span><i class="pf-klf"></i>Landfall expected</span></p>
+      <ul class="pf-rows" aria-label="Idalia 2023: share of owner homes damaged by wind, by gust">${B.map(row).join("")}${axis}</ul>
+      <p class="gnote"><b>${verdict}</b> ${okText}${lowText}</p>
+      <details class="pf-more"><summary>Where these numbers come from</summary>
+        <p class="gnote">${I.registrations.toLocaleString()} owners of houses and mobile homes asked FEMA for help after Idalia (${esc(I.disaster)}); FEMA inspected ${I.inspected_dry.toLocaleString()} that had no flooding. Half the verified repairs were under $${I.median_repair.toLocaleString()}. Homes per neighborhood (census block group) are from the Census Bureau's American Community Survey, and the wind at each neighborhood from the NIST/ARA Idalia wind map${I.stations ? `, set beside measured gusts: ${I.stations.map((s) => `${esc(s.name)} ${Math.round(s.measured)} mph measured, ${s.map} on the map`).join("; ")}, so the map doesn't run low where FEMA found the damage` : ""}. ${esc(I.why)} The 140+ mph gusts can't be checked with Idalia.</p>
+        <table class="sqtable proof bands"><thead><tr><th>Gust (mph)</th><th>Owner homes</th><th>Asked FEMA</th><th>At least damaged</th><th>Stricter line</th><th>Landfall</th></tr></thead><tbody>${B.map((r) => `<tr><th>${lab(r)}</th><td>${r.homes.toLocaleString()}</td><td>${r.asked.toLocaleString()}</td><td>${r.floor.toLocaleString()}</td><td>${r.floor_strict.toLocaleString()}</td><td>${cnt(r.landfall)}</td></tr>`).join("")}</tbody></table>
+        <p class="gnote">Every neighborhood's counts are in <a href="https://github.com/harrison0725/landfall/blob/main/eval/research/idalia_fema.csv" target="_blank" rel="noopener">one public table</a> (scripts/build_idalia_check.py).</p>
+      </details>
+    </section>`;
 }
 const sqWhatIf = new Set();  // "what if they were built differently" switches that are on
 let sqMenu = [];

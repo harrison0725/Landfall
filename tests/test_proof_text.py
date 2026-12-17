@@ -69,3 +69,20 @@ def test_center_line_answer_follows_the_numbers():
     t = proof(None)
     assert ("Somewhat." in t) == (t0["found"] / t0["houses"] < 0.8 * all_)
     assert f"{t0['found']:,} of {t0['houses']:,} houses were damaged" in t
+
+
+def test_idalia_section_reads_from_the_data():
+    t = proof(131)
+    I = EVIDENCE["idalia"]
+    assert "Idalia 2023, a storm Landfall never learned from: did it expect at least what FEMA found?" in t
+    low = [b for b in I["bands"] if b["landfall"] < b["floor"]]
+    if low:
+        assert f"against at least {sum(b['floor'] for b in low):,}" in t
+        assert "a hint to confirm, not proof, and the odds are unchanged" in t
+    assert "140+ mph gusts can't be checked with Idalia" in t
+
+
+def test_no_idalia_no_section():
+    e = dict(EVIDENCE)
+    e.pop("idalia")
+    assert "Idalia" not in proof(131, evidence=e)

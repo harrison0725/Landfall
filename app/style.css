@@ -723,6 +723,7 @@ body.sq-open .survey-key, body.sim-open .survey-key { display: none; }
 .pf-track .pf-bar { position: absolute; left: 0; top: 6px; height: 6px; border-radius: 0 3px 3px 0; background: var(--ink); }
 .pf-track .pf-lf, .pf-track .pf-hz { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
 .pf-track .pf-lf { background: var(--accent); box-shadow: 0 0 0 2px var(--panel); }
+.pf-track .pf-bar.pf-floor, .pf-kbar.pf-floor { background: repeating-linear-gradient(135deg, var(--ink) 0 3px, transparent 3px 5px); box-shadow: inset 0 0 0 1px var(--ink); }
 .pf-track .pf-hz { border: 2px solid var(--pf-hz); background: var(--panel); }
 .pf-ticks { position: relative; height: 12px; }
 .pf-ticks b { position: absolute; transform: translateX(-50%); font: 0.62rem var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }

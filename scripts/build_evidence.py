@@ -17,7 +17,10 @@ landfall/history/evidence.json:
   scored with hazards.wind using the refit numbers ("landfall_fair" in every
   band, a per-place table, and held-out log loss / AUC for the site as it is,
   the fair version and plain Hazus);
-* example: Hazus and Landfall's chance for one house at each band's middle.
+* example: Hazus and Landfall's chance for one house at each band's middle;
+* idalia: a storm the correction never saw, Idalia 2023, checked at 60 to 100 mph
+  against a floor from FEMA's home inspections (scripts/build_idalia_check.py ->
+  eval/research/idalia_check.json, copied in when present).
 
 With matplotlib installed it also draws app/img/survey-map.png.
 
@@ -214,6 +217,9 @@ def main() -> None:
                      "places": [{"place": p, "houses": int(r["size"]), "found": int(r["sum"])} for p, r in low_places.head(4).iterrows()]},
         "example": {"house": "one-story wood house on a slab in Florida, built 1985", "rows": example},
     }
+    idalia = ROOT / "eval/research/idalia_check.json"
+    if idalia.exists():
+        out["idalia"] = json.loads(idalia.read_text())
     path = ROOT / "landfall/history/evidence.json"
     path.write_text(json.dumps(out, indent=1) + "\n")
     print("wrote", path)

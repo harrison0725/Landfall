@@ -79,3 +79,27 @@ def test_low_wind_towns_are_not_split_by_spelling():
     assert be.town_name(" Miami") == "Miami"
     top = EVIDENCE["low_wind"]["places"][0]
     assert (top["place"], top["houses"], top["found"]) == ("Ponte Vedra Beach", 25, 6)
+
+
+def test_idalia_floor_check_adds_up():
+    # Idalia 2023 against FEMA home inspections (scripts/build_idalia_check.py): a floor, by gust band
+    I = EVIDENCE["idalia"]
+    assert [(b["from"], b["to"]) for b in I["bands"]] == [(60, 70), (70, 80), (80, 90), (90, 100)]
+    for b in I["bands"]:
+        # a stricter repair line can only count fewer homes, and both count only homes FEMA inspected dry
+        assert b["floor_strict"] <= b["floor"] <= b["any_repair"] <= b["inspected"] <= b["asked"] <= b["homes"] + b["asked"]
+        assert b["floor_mobile"] <= b["floor"]
+    assert sum(b["inspected"] for b in I["bands"]) <= I["inspected_dry"]
+    # the wind map is checked against measured gusts and doesn't run low where the damage was found
+    assert all(s["map"] >= s["measured"] - 2 for s in I["stations"])
+
+
+def test_idalia_table_matches_summary():
+    import pandas as pd
+
+    t = pd.read_csv(Path(__file__).resolve().parents[1] / "eval/research/idalia_fema.csv", dtype={"block_group": str})
+    I = EVIDENCE["idalia"]
+    for b in I["bands"]:
+        g = t[(t.gust_mph >= b["from"]) & (t.gust_mph < b["to"])]
+        assert int(g.damaged_house.sum() + g.damaged_mobile.sum()) == b["floor"]
+        assert abs(float(g.expected_house.sum() + g.expected_mobile.sum()) - b["landfall"]) < 1

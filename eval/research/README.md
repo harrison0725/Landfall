@@ -903,3 +903,28 @@ The map's "Strengthen first" tab ranks a square's quarter-mile blocks by the rep
 * **Storm shutters:** no survey recorded them. The tab shows their Hazus effect labelled "model only" and never ranks by it.
 
 Neither check contradicts the model, so both stay in the ranking; the test `tests/test_strengthen.py` fails if a rerun of the check stops agreeing while that retrofit is still ranked.
+
+## Idalia 2023: a storm the wind odds never saw, checked against FEMA home inspections (Dec 17)
+
+The plan above was to settle the 80-90 mph and 140+ mph ends with an Idalia building survey. **No house-by-house survey of Idalia has been published:** StEER's Idalia project ([DesignSafe PRJ-4123](https://www.designsafe-ci.org/data/browser/public/designsafe.storage.published/PRJ-4123)) holds only a desk report (PVRR) and a photo list, and a DesignSafe search for Idalia finds only buoy, surge-model and evacuation datasets. The NIST/ARA Idalia wind map (DesignSafe Recon Portal, release 1) also peaks at **102 mph**, so Idalia can never check 140+ mph.
+
+What Idalia does have is FEMA's own inspections of the homes whose owners asked for help (OpenFEMA `IndividualsAndHouseholdsProgramValidRegistrations` v2, DR-4734: 37,248 owners of houses, townhouses and mobile homes; 15,609 inspected with no flood damage; median verified repair $2,138). `python scripts/build_idalia_check.py` turns them into a **floor** by gust band (`idalia_fema.csv`, one row per census block group; `idalia_check.json`, copied into `evidence.json` and the Proof tab):
+
+* homes: owner-occupied 1-unit houses + mobile homes per Florida block group (Census ACS 2018-2022, B25032);
+* gust: NIST/ARA map at the block group's interior point (4-point inverse-distance, as for the surveys). Measured gusts: Perry-Foley 85 mph (map 84), Mayo 86 (map 93), Madison County EOC 64 (map 74), so the map does not run low where the damage is;
+* damaged: inspected, no flood, no water inside, FEMA verified repairs at least 4.5% of the block group's median owner home value (ACS B25077), the slight/moderate line on `landfall/cost.py`'s repair scale. Also at 10% (Hazus moderate);
+* it is a floor because owners who didn't ask, insured owners FEMA left to their insurer and rentals count as undamaged, FEMA pays to make a home livable (not full repair), and the median value includes land;
+* expected: `hazards.wind` for a one-story home with walls, year and design wind unknown (house or mobile home), times the homes. The survey correction never saw Idalia, so this is held out by construction.
+
+| Gust (mph) | Owner homes | Asked FEMA | Damaged, at least (4.5% line) | Stricter (10% line) | Landfall expects |
+|---|---|---|---|---|---|
+| 60-70 | 70,134 | 2,477 | 94 | 14 | under 1 |
+| 70-80 | 33,553 | 9,891 | 649 | 146 | 338 |
+| 80-90 | 15,368 | 8,899 | 519 | 94 | 806 |
+| 90-100 | 4,532 | 3,155 | 148 | 21 | 562 |
+
+* **80-100 mph: Landfall stays above the floor** (806 vs at least 519; 562 vs at least 148), as it should. This doesn't show whether the surveys' 80-90 mph overcount (24 expected vs 9 found) is real, because a floor can only catch odds that are too low.
+* **60-80 mph: Landfall is under the floor**, 338 expected vs at least 743 (most in Taylor and Madison counties: 517 of the 743). That points the same way as the 60-80 mph surveyed houses (12 of 50 vs under 1 expected). Evidence against: with the 10% line the floor falls to 160 and the gap goes away; 58% of the floor is mobile homes; FEMA's repairs include trees blown onto homes, which the surveys' roof ratings and Hazus don't cover.
+* **Odds unchanged.** The gap depends on where "damaged" is drawn, so it doesn't clearly support raising the odds below 80 mph. To confirm: a survey of Taylor County houses, or FEMA's damage-level field (not published by owner) for these block groups.
+
+Tests: `tests/test_evidence.py` (the bands add up and match the block-group table; the wind map doesn't run low at the stations) and `tests/test_proof_text.py` (the tab's sentences come from the data).
