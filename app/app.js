@@ -553,8 +553,9 @@ function proofBlock(gust, type, cat) {
   // ---- the picture: found vs expected as a share of the houses, one row per band or place
   const cnt = (x) => (x < 0.5 ? "under 1" : n(x));
   const shareTxt = (x, h) => (x > 0 && x / h < 0.01 ? "under 1%" : share(x, h));
+  const cntPct = (x, h) => (x < 0.5 ? "under 1" : `${n(x)} (${shareTxt(x, h)})`);  // no percent beside "under 1"
   const W100 = (x, h) => Math.max(0, Math.min(100, (100 * x) / h)).toFixed(1);
-  const said = (r, lab) => `${lab}: ${r.houses.toLocaleString()} houses. Really damaged: ${r.found.toLocaleString()} (${shareTxt(r.found, r.houses)}). Landfall, not shown this place, expected ${cnt(fair(r))} (${shareTxt(fair(r), r.houses)}). Hazus alone expected ${cnt(r.hazus)} (${shareTxt(r.hazus, r.houses)}).`;
+  const said = (r, lab) => `${lab}: ${r.houses.toLocaleString()} houses. Really damaged: ${r.found.toLocaleString()} (${shareTxt(r.found, r.houses)}). Landfall, not shown this place, expected ${cntPct(fair(r), r.houses)}. Hazus alone expected ${cntPct(r.hazus, r.houses)}.`;
   const dotRow = (r, lab, sub, here, words, stack) => `<li class="pf-row${here ? " pf-here" : ""}${stack ? " pf-stack" : ""}" title="${esc(said(r, words))}">
       <span class="pf-lab">${lab}<small>${sub}</small></span>
       <span class="pf-track" aria-hidden="true"><i class="pf-bar" style="width:${W100(r.found, r.houses)}%"></i><i class="pf-hz" style="left:${W100(r.hazus, r.houses)}%"></i><i class="pf-lf" style="left:${W100(fair(r), r.houses)}%"></i></span>
