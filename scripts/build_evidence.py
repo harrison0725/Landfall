@@ -10,6 +10,13 @@ landfall/history/evidence.json:
   and what plain Hazus expects;
 * track_bands: the same houses by distance from the storm's track, to check
   whether houses near the center line (where the calm eye passes) were spared;
+* fair: the site's survey correction was fit on these same houses, so the
+  "landfall" numbers are an in-sample check. The fair test leaves each of the 7
+  places out in turn: the correction is refit on the other 6 places (same form
+  and fitting code as scripts/research_eval.py) and that place's houses are
+  scored with hazards.wind using the refit numbers ("landfall_fair" in every
+  band, a per-place table, and held-out log loss / AUC for the site as it is,
+  the fair version and plain Hazus);
 * example: Hazus and Landfall's chance for one house at each band's middle.
 
 With matplotlib installed it also draws app/img/survey-map.png.
@@ -28,7 +35,12 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
 from landfall import hazards  # noqa: E402
+
+import research_eval  # noqa: E402  (its fitting code, so the fair test refits exactly what the site uses)
+
+hazards.USE_CALIBRATION = True  # research_eval turns it off on import; odds() below sets it per call
 
 BANDS = [(60, 80), (80, 90), (90, 100), (100, 110), (110, 120), (120, 130), (130, 140), (140, 170)]
 TRACK_BANDS = [(0, 5), (5, 10), (10, 20), (20, 40), (40, 200)]
@@ -77,12 +89,50 @@ def track_miles(lon: float, lat: float, track: dict) -> float:
     return best
 
 
-def odds(gust: float, b: dict, state: str | None, calibrated: bool) -> float:
+def odds(gust: float, b: dict, state: str | None, calibrated: bool, cal: dict | None = None) -> float:
+    """Chance of roof damage from hazards.wind: as the site runs (calibrated), plain Hazus
+    (not calibrated), or with another calibration table in place of calibration.json (cal)."""
     hazards.USE_CALIBRATION = calibrated
+    saved = hazards.calibration
+    if cal is not None:
+        hazards.calibration = lambda: cal
     try:
         return hazards.wind(gust, b, state)[0]
     finally:
         hazards.USE_CALIBRATION = True
+        hazards.calibration = saved
+
+
+def place_label(place: str) -> str:
+    """research_eval's place name ("Helene 2024, Cedar Key") -> the label in PLACES."""
+    for label, ev, town, _sid in PLACES:
+        if place.startswith(ev) and (town is None or place.endswith(town)):
+            return label
+    raise KeyError(place)
+
+
+def fair_odds(d: pd.DataFrame) -> pd.Series:
+    """Leave one place out: for each surveyed place, refit the wind calibration on the
+    other places with scripts/research_eval.py's own fitting code (Fits), put the refit
+    numbers into a copy of calibration.json's wind entry (so whatever form hazards.wind
+    reads from it, and its 70-100 mph fade, stay as the site runs), and score that
+    place's houses with hazards.wind. d's index must be buildings.csv's row numbers."""
+    t = research_eval.load()
+    hz = research_eval.hazus_wind(t)
+    base = hazards._table("calibration.json")
+    out = pd.Series(index=d.index, dtype=float)
+    for place in dict.fromkeys(t.loc[d.index, "place"]):
+        F = research_eval.Fits(t, place, hz)
+        cal = dict(base, wind=dict(base["wind"], damaged=F.recal_d, severe=F.recal_s))
+        g = d[t.loc[d.index, "place"] == place]
+        out[g.index] = [odds(r["gust_mph"], building(r), r["state"], True, cal) for _, r in g.iterrows()]
+        print(f"  {place}: refit on the other places, {len(g)} houses scored")
+    return out
+
+
+def skill(y: pd.Series, p: pd.Series) -> dict:
+    return {"logloss": round(research_eval.logloss(y, p), 4), "auc": round(research_eval.auc(y, p), 3),
+            "expected": round(float(p.sum()), 1)}
 
 
 def rows(d: pd.DataFrame, col: str, bands) -> list[dict]:
@@ -92,7 +142,8 @@ def rows(d: pd.DataFrame, col: str, bands) -> list[dict]:
         if not len(g):
             continue
         out.append({"from": lo, "to": hi, "houses": int(len(g)), "found": int(g["obs_roof_damaged"].sum()),
-                    "landfall": round(float(g["p_now"].sum()), 1), "hazus": round(float(g["p_hazus"].sum()), 1),
+                    "landfall": round(float(g["p_now"].sum()), 1), "landfall_fair": round(float(g["p_fair"].sum()), 1),
+                    "hazus": round(float(g["p_hazus"].sum()), 1),
                     "median_gust": round(float(g["gust_mph"].median()))})
     return out
 
@@ -111,6 +162,7 @@ def main() -> None:
     d = t[wind_only(t)].copy()
     d["p_now"] = [odds(r["gust_mph"], building(r), r["state"], True) for _, r in d.iterrows()]
     d["p_hazus"] = [odds(r["gust_mph"], building(r), r["state"], False) for _, r in d.iterrows()]
+    d["p_fair"] = fair_odds(d)
     d["track_mi"] = [track_miles(r["lon"], r["lat"], tracks[(r["event"].split()[0].upper(), int(r["event"].split()[1]))]) for _, r in d.iterrows()]
 
     low = d[d["gust_mph"] < 80]
@@ -120,16 +172,31 @@ def main() -> None:
         mid = (lo + hi) / 2
         example.append({"gust": mid, "hazus": round(odds(mid, EXAMPLE, "FL", False), 3), "landfall": round(odds(mid, EXAMPLE, "FL", True), 3)})
 
+    places = research_eval.load().loc[d.index, "place"].map(place_label)
+    by_place = []
+    for label, ev, *_ in PLACES:
+        g = d[places == label]
+        by_place.append({"place": label, "storm": ev, "houses": int(len(g)), "found": int(g["obs_roof_damaged"].sum()),
+                         "landfall": round(float(g["p_now"].sum()), 1), "landfall_fair": round(float(g["p_fair"].sum()), 1),
+                         "hazus": round(float(g["p_hazus"].sum()), 1)})
+    y = d["obs_roof_damaged"].astype(float)
+    fair = {
+        "how": "each place scored with a survey correction fit on the other 6 places only (leave one place out)",
+        "found": int(y.sum()),
+        "site_as_is": skill(y, d["p_now"]), "landfall_fair": skill(y, d["p_fair"]), "hazus": skill(y, d["p_hazus"]),
+        "places": by_place,
+    }
     out = {
         "made": date.today().isoformat(),
         "source": "eval/research/buildings.csv (DesignSafe PRJ-6245, PRJ-5700, PRJ-4186) and HURDAT2 tracks; scripts/build_evidence.py",
-        "note": "Landfall's odds here are the site's odds today, whose survey correction was fit on these same houses. "
-                "The fair test, each place scored with a correction fit without it, is in eval/research/README.md.",
+        "note": "landfall: the site's odds today, whose survey correction was fit on all these houses (in-sample). "
+                "landfall_fair: each place scored with the correction refit on the other 6 places only (held out).",
         "surveys": surveys,
         "buildings": int(len(t)),
         "wind_only": int(len(d)),
         "wind_bands": rows(d, "gust_mph", BANDS),
         "track_bands": rows(d, "track_mi", TRACK_BANDS),
+        "fair": fair,
         "low_wind": {"houses": int(len(low)), "found": int(low["obs_roof_damaged"].sum()),
                      "median_track_mi": round(float(low["track_mi"].median())),
                      "places": [{"place": p, "houses": int(r["size"]), "found": int(r["sum"])} for p, r in low_places.head(4).iterrows()]},
@@ -138,6 +205,8 @@ def main() -> None:
     path = ROOT / "landfall/history/evidence.json"
     path.write_text(json.dumps(out, indent=1) + "\n")
     print("wrote", path)
+    for k in ("site_as_is", "landfall_fair", "hazus"):
+        print(f"  {k}: {fair[k]} (found {fair['found']})")
     try:
         draw_map(t)
     except ImportError:

@@ -273,15 +273,20 @@ class Session:
         from .hazards import menu
 
         self.on_event("groups", square=out["square"], disaster=kind, polygon=self.cell["polygon"], points=out["points"],
-                      scenario=out["scenario"], classes=out["classes"], scenarios=menu(), site=out.get("site"), outlook=out.get("outlook"), what_if=out.get("what_if"), upkeep=out.get("upkeep"),
+                      scenario=out["scenario"], classes=out["classes"], scenarios=menu(), site=out.get("site"), outlook=out.get("outlook"), what_if=out.get("what_if"), strengthen=out.get("strengthen"), upkeep=out.get("upkeep"), water_repairs_means=out.get("water_repairs_means"),
                       groups=[{k: g.get(k) for k in ("group", "age", "construction", "green", "buildings", "chance_damaged", "chance_damaged_90pct", "look_alikes")} for g in out["groups"]])
-        brief = {k: v for k, v in out.items() if k not in ("points", "classes", "outlook", "what_if")}
+        brief = {k: v for k, v in out.items() if k not in ("points", "classes", "outlook", "what_if", "strengthen")}
         wi = out.get("what_if")
         if wi and out["scenario"] in wi["totals"]["0"]:  # the panel's switches; for the model, each one alone in this scenario
             base = wi["totals"]["0"][out["scenario"]]
             brief["what_if_built_differently"] = {
                 w["label"]: {"likely_damaged": wi["totals"][str(1 << k)][out["scenario"]][0], "as_built": base[0]}
                 for k, w in enumerate(wi["switches"]) if out["scenario"].split(":")[0] in w["only_for"]}
+        sf = out.get("strengthen")
+        t, cid = out["scenario"].split(":")
+        if sf and t == "hurricane" and sf["categories"].get(cid):  # the panel's "Strengthen first" tab, top blocks only
+            brief["strengthen_first"] = {"top_blocks": [{k: b[k] for k in ("where", "buildings", "damaged", "dollars", "best", "score")} for b in sf["categories"][cid][:3]],
+                                         "score_means": "repair dollars spared per building changed by the best survey-backed retrofit (shutters are model-only and never ranked)"}
         if out.get("outlook"):  # the chart's yearly series are for the map panel, not the model
             brief["outlook"] = {k: v for k, v in out["outlook"].items() if k not in ("water", "series")}
         brief["groups"] = out["groups"][:15]

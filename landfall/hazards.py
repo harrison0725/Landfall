@@ -40,6 +40,10 @@ Where each number comes from (tables built by scripts/build_hazards.py):
   Hazus Earthquake v6.1 repair cost ratios for houses (LF.RES1) and the
   Hazus Flood FIA depth-damage curves (A or V zone). The EF scale has no
   repair costs, so tornadoes have none.
+- Water repairs (flood and surge): the part of that repair cost from water
+  above the first floor (soaked drywall, insulation and wood panels), given
+  in dollars on its own and never counted as damage; checked against flood
+  insurance payouts after Helene and Ian (scripts/water_cost_check.py).
 
 "Damaged" means Hazus damage state 2 (moderate) or worse; "severe" means
 damage state 3 or worse (wind) or extensive or worse (earthquake); for
@@ -825,6 +829,64 @@ def flood(depth_ft: float, b: dict, state: str | None = None) -> tuple[float, fl
     return flood_at([depth_ft], b, state=state)
 
 
+# Interior water repairs. Drywall, most insulation and OSB or particle-board panels soaked by flood
+# water have to be torn out and replaced (FEMA P-348 and FEMA Technical Bulletin 2, flood damage-
+# resistant materials: these are "unacceptable" below the flood level). That cost is a repair cost, not
+# structural damage: the damage counts leave it out (water inside is reported as flooding), and here it
+# is given in dollars on its own. Curve: the same FEMA Hazus Flood v6.1 FIA depth-damage curve for
+# building (structure) loss that the repair total uses (single-family, no basement, one or two floors, A or
+# V zone), read only where the water is above the first floor. The repair total already includes it (Hazus
+# combines it with wind), so this is a breakdown of that total, not extra money.
+WATER_REPAIR_SOURCE = ("FEMA Hazus Flood v6.1 FIA depth-damage curves for building loss (single-family, no basement, "
+                       "one or two floors, A or V zone), counted only where water is above the first floor")
+
+
+# How the number held up against real money (scripts/water_cost_check.py, eval/research/water_cost.json):
+# National Flood Insurance Program building payments after Helene (Cedar Key, Horseshoe Beach) and Ian
+# (Fort Myers Beach) against this number for the surveyed buildings of each town. Bar set beforehand: per
+# wet building within a factor of 2 of the mean paid claim in 2 of 3 towns. It was 0.46, 0.44 and 0.34 of
+# it, so the bar failed: the number is rough and runs low (the curve gives a smaller share of value than
+# adjusters found, and the structure inventory's rebuild cost is below insured values).
+WATER_REPAIR_EVIDENCE = ("Rough, and likely low: after Helene and Ian, flood insurance paid 2 to 3 times more per building claim "
+                         "in Cedar Key, Horseshoe Beach and Fort Myers Beach than this predicts per flooded building.")
+WATER_REPAIR_CHECK = {"towns": 3, "within_factor_2": 0, "ratios": [0.46, 0.44, 0.34], "verdict": "rough"}
+
+
+def water_repair_share(depths: list[float], b: dict, cap: float = 1.0) -> float:
+    """Expected interior water repair cost as a share of the building's value: averaged over the
+    water depths (ft above the ground) and the surveyed first-floor heights for this foundation (as
+    flood_at), the FIA building loss at the depth above the first floor where water is above it, and 0
+    where it isn't. Equal to (chance of water inside) x (expected repair share given water inside).
+    cap limits each outcome's share (e.g. an insurance limit / value)."""
+    if not depths or not any(x > 0 for x in depths):
+        return 0.0
+    t = _table("flood_floors.json")
+    cal = calibration()
+    all_floors = cal["first_floor_ft"] if cal else t["first_floor_ft"]
+    floors = all_floors.get(b.get("foundation") or "") or all_floors["any"]
+    if b.get("raise_ft"):
+        floors = [f + b["raise_ft"] for f in floors]
+    two = (b.get("stories") or 1) >= 2
+    v = (b.get("flood_zone") or "").upper().startswith("V")
+    xs, ps = t["fia_structure_loss"][("two_floors" if two else "one_floor") + ("_v" if v else "")]
+    step = max(1, len(floors) // 60)  # the same floors flood_at averages over
+    fs = floors[::step]
+    tot = sum(min(_interp(xs, ps, x - f), cap) for x in depths for f in fs if x > f)
+    return tot / (len(depths) * len(fs))
+
+
+def water_repair_at_floor(above_floor_ft: float, b: dict) -> float:
+    """The same curve for a building whose first-floor height is known: repair share of value at this
+    much water above the first floor (0 when the water stays below it)."""
+    if above_floor_ft is None or not above_floor_ft > 0:
+        return 0.0
+    t = _table("flood_floors.json")
+    two = (b.get("stories") or 1) >= 2
+    v = (b.get("flood_zone") or "").upper().startswith("V")
+    xs, ps = t["fia_structure_loss"][("two_floors" if two else "one_floor") + ("_v" if v else "")]
+    return _interp(xs, ps, above_floor_ft)
+
+
 def modeled(t: str, intensity: float, b: dict, state: str | None, depth: float = 0) -> tuple:
     """(chance damaged, chance badly damaged, expected repair cost / value,
     chance of water above the first floor) for one building in one
@@ -860,7 +922,8 @@ def odds_table(buildings: list[dict], state: str | None, place: dict | None = No
     building's "surge" is its surge band in Category 1 to 5.
 
     Returns (classes, index): classes[i] = {"odds": {scenario: [damaged,
-    severe, expected repair cost / value]}, ...}; index[n] is building n's class. Measured scenarios come
+    severe, expected repair cost / value, chance of water inside, expected
+    interior water repair cost / value]}, ...}; index[n] is building n's class. Measured scenarios come
     from look-alikes in landfall/history, with their count and 90% range."""
     from .odds import history, lookup
 
@@ -884,10 +947,10 @@ def odds_table(buildings: list[dict], state: str | None, place: dict | None = No
                     kind = MEASURED[t]
                     past = history(kind)
                     if not past:
-                        odds[sid] = [None, None, None, None]
+                        odds[sid] = [None, None, None, None, None]
                         continue
                     r = lookup(b, past, state, kind)
-                    odds[sid] = [r["chance_damaged"], r["chance_badly_damaged_or_destroyed"], None, None]
+                    odds[sid] = [r["chance_damaged"], r["chance_badly_damaged_or_destroyed"], None, None, None]
                     extra[sid] = [*r["chance_damaged_90pct"], r["look_alikes"]]  # 90% range and how many look-alikes
                 else:
                     depth = 0
@@ -896,7 +959,9 @@ def odds_table(buildings: list[dict], state: str | None, place: dict | None = No
                         surge = b.get("surge") or ()
                         depth = surge[list(SURGE_LAYERS).index(cid)] if surge else 0
                     d, sv, loss, wet = modeled(t, x, b, state, depth)
-                    odds[sid] = [round(d, 2), round(sv, 2), None if loss is None else round(loss, 3), None if wet is None else round(wet, 2)]
+                    # interior water repairs (share of value), apart from the damage counts and inside the repair total
+                    water = None if wet is None else round(water_repair_share([depth if t == "hurricane" else x], b), 3)
+                    odds[sid] = [round(d, 2), round(sv, 2), None if loss is None else round(loss, 3), None if wet is None else round(wet, 2), water]
         classes.append({"odds": odds, "measured": extra})
     return classes, index
 

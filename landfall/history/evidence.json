@@ -1,7 +1,7 @@
 {
  "made": "2026-12-16",
  "source": "eval/research/buildings.csv (DesignSafe PRJ-6245, PRJ-5700, PRJ-4186) and HURDAT2 tracks; scripts/build_evidence.py",
- "note": "Landfall's odds here are the site's odds today, whose survey correction was fit on these same houses. The fair test, each place scored with a correction fit without it, is in eval/research/README.md.",
+ "note": "landfall: the site's odds today, whose survey correction was fit on all these houses (in-sample). landfall_fair: each place scored with the correction refit on the other 6 places only (held out).",
  "surveys": [
   {
    "place": "Fort Myers Beach, FL",
@@ -83,6 +83,7 @@
    "houses": 50,
    "found": 12,
    "landfall": 0.4,
+   "landfall_fair": 0.4,
    "hazus": 0.0,
    "median_gust": 64
   },
@@ -92,6 +93,7 @@
    "houses": 386,
    "found": 9,
    "landfall": 19.8,
+   "landfall_fair": 24.3,
    "hazus": 0.4,
    "median_gust": 85
   },
@@ -101,6 +103,7 @@
    "houses": 642,
    "found": 146,
    "landfall": 117.9,
+   "landfall_fair": 110.7,
    "hazus": 7.2,
    "median_gust": 98
   },
@@ -110,6 +113,7 @@
    "houses": 804,
    "found": 182,
    "landfall": 206.5,
+   "landfall_fair": 199.8,
    "hazus": 27.1,
    "median_gust": 103
   },
@@ -119,6 +123,7 @@
    "houses": 455,
    "found": 175,
    "landfall": 172.3,
+   "landfall_fair": 174.1,
    "hazus": 56.7,
    "median_gust": 114
   },
@@ -128,6 +133,7 @@
    "houses": 533,
    "found": 218,
    "landfall": 228.2,
+   "landfall_fair": 229.1,
    "hazus": 157.5,
    "median_gust": 127
   },
@@ -137,6 +143,7 @@
    "houses": 968,
    "found": 546,
    "landfall": 487.0,
+   "landfall_fair": 476.1,
    "hazus": 454.7,
    "median_gust": 133
   },
@@ -146,6 +153,7 @@
    "houses": 154,
    "found": 76,
    "landfall": 102.8,
+   "landfall_fair": 103.5,
    "hazus": 130.9,
    "median_gust": 153
   }
@@ -157,6 +165,7 @@
    "houses": 906,
    "found": 403,
    "landfall": 396.1,
+   "landfall_fair": 392.8,
    "hazus": 283.4,
    "median_gust": 133
   },
@@ -166,6 +175,7 @@
    "houses": 823,
    "found": 387,
    "landfall": 386.4,
+   "landfall_fair": 385.5,
    "hazus": 324.7,
    "median_gust": 131
   },
@@ -175,6 +185,7 @@
    "houses": 617,
    "found": 255,
    "landfall": 263.3,
+   "landfall_fair": 259.8,
    "hazus": 190.7,
    "median_gust": 127
   },
@@ -184,6 +195,7 @@
    "houses": 1245,
    "found": 297,
    "landfall": 266.2,
+   "landfall_fair": 252.6,
    "hazus": 34.0,
    "median_gust": 99
   },
@@ -193,10 +205,95 @@
    "houses": 401,
    "found": 22,
    "landfall": 22.7,
+   "landfall_fair": 27.2,
    "hazus": 1.7,
    "median_gust": 85
   }
  ],
+ "fair": {
+  "how": "each place scored with a survey correction fit on the other 6 places only (leave one place out)",
+  "found": 1364,
+  "site_as_is": {
+   "logloss": 0.5784,
+   "auc": 0.729,
+   "expected": 1334.8
+  },
+  "landfall_fair": {
+   "logloss": 0.5874,
+   "auc": 0.714,
+   "expected": 1317.9
+  },
+  "hazus": {
+   "logloss": 0.812,
+   "auc": 0.721,
+   "expected": 834.5
+  },
+  "places": [
+   {
+    "place": "Fort Myers Beach, FL",
+    "storm": "Ian 2022",
+    "houses": 814,
+    "found": 198,
+    "landfall": 175.2,
+    "landfall_fair": 162.9,
+    "hazus": 15.3
+   },
+   {
+    "place": "Rockport area, TX",
+    "storm": "Harvey 2017",
+    "houses": 1087,
+    "found": 500,
+    "landfall": 465.1,
+    "landfall_fair": 440.5,
+    "hazus": 387.4
+   },
+   {
+    "place": "Florida Keys to NE Florida",
+    "storm": "Irma 2017",
+    "houses": 752,
+    "found": 252,
+    "landfall": 251.7,
+    "landfall_fair": 252.3,
+    "hazus": 75.5
+   },
+   {
+    "place": "Cedar Key, FL",
+    "storm": "Helene 2024",
+    "houses": 342,
+    "found": 9,
+    "landfall": 17.5,
+    "landfall_fair": 21.9,
+    "hazus": 0.3
+   },
+   {
+    "place": "Florida Panhandle",
+    "storm": "Michael 2018",
+    "houses": 447,
+    "found": 235,
+    "landfall": 225.2,
+    "landfall_fair": 225.3,
+    "hazus": 221.1
+   },
+   {
+    "place": "Lake Charles area, LA",
+    "storm": "Laura 2020",
+    "houses": 423,
+    "found": 136,
+    "landfall": 176.0,
+    "landfall_fair": 191.5,
+    "hazus": 133.7
+   },
+   {
+    "place": "Horseshoe Beach, FL",
+    "storm": "Helene 2024",
+    "houses": 127,
+    "found": 34,
+    "landfall": 24.1,
+    "landfall_fair": 23.7,
+    "hazus": 1.2
+   }
+  ]
+ },
  "low_wind": {
   "houses": 50,
   "found": 12,

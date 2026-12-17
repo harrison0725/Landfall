@@ -499,6 +499,14 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
         except Exception:  # noqa: BLE001  (the square's odds still stand without it)
             log.exception("what-if totals failed; the panel hides its switches")
             what_if = None
+    strengthen = None
+    if rows and state:  # hurricanes only; the roof and code surveys are of US houses
+        try:
+            from . import strengthen as _strengthen
+
+            strengthen = _strengthen.blocks(rows, state, place, ring)
+        except Exception:  # noqa: BLE001  (the square's odds still stand without it)
+            log.exception("strengthen-first blocks failed; the panel hides its tab")
     known = [r["chance_damaged"] for r in rows if r["chance_damaged"] is not None]
     sc = hazards.SCENARIOS[t]
     cat_label = next(c[1] for c in sc["categories"] if c[0] == cid)
@@ -541,9 +549,17 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
         "expected_repair_dollars": (round(sum((classes[i]["odds"][sid][2] or 0) * (r.get("value") or 0) for r, i in zip(rows, index)))
                                     if index and classes[index[0]]["odds"][sid][2] is not None else None),
         "rebuild_value_dollars": round(sum(r.get("value") or 0 for r in rows)),
+        # interior water repairs (drywall, insulation, wood panels): apart from the damage counts, already inside
+        # expected_repair_dollars
+        "expected_water_repair_dollars": (round(sum((classes[i]["odds"][sid][4] or 0) * (r.get("value") or 0) for r, i in zip(rows, index)))
+                                          if index and classes[index[0]]["odds"][sid][4] is not None else None),
+        "water_repairs_means": {"what": "expected cost to replace what water above the first floor ruins (drywall, insulation, "
+                                        "wood panels and floors); included in the repair total, not counted as damage",
+                                "source": hazards.WATER_REPAIR_SOURCE, "evidence": hazards.WATER_REPAIR_EVIDENCE},
         "range_sd_log": range_sd(),
         "outlook": outlook,
         "what_if": what_if,
+        "strengthen": strengthen,
         "upkeep": upkeep_info,
         "range_means": "90% 'likely between' range for counts: chance from building to building plus how far off Landfall was at 7 surveyed "
                        "hurricane places (eval/research); other disasters are untested, so their range is wider",

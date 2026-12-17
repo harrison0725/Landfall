@@ -1,0 +1,468 @@
+{
+ "what": "Wind-only surveyed houses (scripts/research_eval.py wind_only), compared at the same storm and 10 mph gust band. Odds ratios are Mantel-Haenszel over storm x gust band, with a 90% range. Model-expected counts apply the model's own odds change for those houses to the damage rate the other side really had in the same band.",
+ "hip_roof": {
+  "houses": 1675,
+  "retrofit_houses": 693,
+  "odds_ratio_observed": 0.71,
+  "odds_ratio_range_90": [
+   0.59,
+   0.85
+  ],
+  "fewer_damaged_observed": 64.2,
+  "fewer_damaged_model": 60.8,
+  "by_storm": {
+   "Harvey 2017": {
+    "odds_ratio": 0.76,
+    "range_90": [
+     0.58,
+     1.0
+    ],
+    "houses": 704
+   },
+   "Irma 2017": {
+    "odds_ratio": 0.58,
+    "range_90": [
+     0.4,
+     0.82
+    ],
+    "houses": 567
+   },
+   "Laura 2020": {
+    "odds_ratio": 0.44,
+    "range_90": [
+     0.22,
+     0.86
+    ],
+    "houses": 119
+   },
+   "Michael 2018": {
+    "odds_ratio": 0.98,
+    "range_90": [
+     0.64,
+     1.5
+    ],
+    "houses": 285
+   }
+  },
+  "bands": [
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "70-80",
+    "retrofit_houses": 2,
+    "retrofit_damaged": 0,
+    "other_houses": 3,
+    "other_damaged": 1,
+    "model_expected_retrofit_damaged": 0.5
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "80-90",
+    "retrofit_houses": 17,
+    "retrofit_damaged": 0,
+    "other_houses": 8,
+    "other_damaged": 0,
+    "model_expected_retrofit_damaged": 0.0
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "90-100",
+    "retrofit_houses": 10,
+    "retrofit_damaged": 1,
+    "other_houses": 20,
+    "other_damaged": 4,
+    "model_expected_retrofit_damaged": 1.4
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "100-110",
+    "retrofit_houses": 17,
+    "retrofit_damaged": 5,
+    "other_houses": 43,
+    "other_damaged": 14,
+    "model_expected_retrofit_damaged": 4.2
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "110-120",
+    "retrofit_houses": 16,
+    "retrofit_damaged": 3,
+    "other_houses": 24,
+    "other_damaged": 8,
+    "model_expected_retrofit_damaged": 4.0
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "120-130",
+    "retrofit_houses": 50,
+    "retrofit_damaged": 12,
+    "other_houses": 44,
+    "other_damaged": 18,
+    "model_expected_retrofit_damaged": 15.8
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "130-140",
+    "retrofit_houses": 180,
+    "retrofit_damaged": 104,
+    "other_houses": 257,
+    "other_damaged": 157,
+    "model_expected_retrofit_damaged": 92.5
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "140-150",
+    "retrofit_houses": 5,
+    "retrofit_damaged": 5,
+    "other_houses": 8,
+    "other_damaged": 7,
+    "model_expected_retrofit_damaged": 4.1
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "60-70",
+    "retrofit_houses": 4,
+    "retrofit_damaged": 2,
+    "other_houses": 15,
+    "other_damaged": 4,
+    "model_expected_retrofit_damaged": 0.8
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "70-80",
+    "retrofit_houses": 7,
+    "retrofit_damaged": 1,
+    "other_houses": 1,
+    "other_damaged": 0,
+    "model_expected_retrofit_damaged": 0.0
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "100-110",
+    "retrofit_houses": 130,
+    "retrofit_damaged": 19,
+    "other_houses": 49,
+    "other_damaged": 15,
+    "model_expected_retrofit_damaged": 29.6
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "110-120",
+    "retrofit_houses": 74,
+    "retrofit_damaged": 25,
+    "other_houses": 226,
+    "other_damaged": 101,
+    "model_expected_retrofit_damaged": 26.0
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "120-130",
+    "retrofit_houses": 8,
+    "retrofit_damaged": 3,
+    "other_houses": 53,
+    "other_damaged": 29,
+    "model_expected_retrofit_damaged": 3.6
+   },
+   {
+    "storm": "Laura 2020",
+    "gust_mph": "130-140",
+    "retrofit_houses": 82,
+    "retrofit_damaged": 39,
+    "other_houses": 37,
+    "other_damaged": 25,
+    "model_expected_retrofit_damaged": 47.8
+   },
+   {
+    "storm": "Michael 2018",
+    "gust_mph": "120-130",
+    "retrofit_houses": 50,
+    "retrofit_damaged": 29,
+    "other_houses": 78,
+    "other_damaged": 48,
+    "model_expected_retrofit_damaged": 25.9
+   },
+   {
+    "storm": "Michael 2018",
+    "gust_mph": "130-140",
+    "retrofit_houses": 14,
+    "retrofit_damaged": 6,
+    "other_houses": 31,
+    "other_damaged": 17,
+    "model_expected_retrofit_damaged": 6.3
+   },
+   {
+    "storm": "Michael 2018",
+    "gust_mph": "140-150",
+    "retrofit_houses": 7,
+    "retrofit_damaged": 5,
+    "other_houses": 39,
+    "other_damaged": 15,
+    "model_expected_retrofit_damaged": 2.1
+   },
+   {
+    "storm": "Michael 2018",
+    "gust_mph": "150-160",
+    "retrofit_houses": 20,
+    "retrofit_damaged": 10,
+    "other_houses": 46,
+    "other_damaged": 23,
+    "model_expected_retrofit_damaged": 8.0
+   }
+  ],
+  "model_odds_ratio": 0.66,
+  "agrees": true
+ },
+ "built_to_code": {
+  "houses": 3756,
+  "retrofit_houses": 1386,
+  "odds_ratio_observed": 0.44,
+  "odds_ratio_range_90": [
+   0.38,
+   0.5
+  ],
+  "fewer_damaged_observed": 207.7,
+  "fewer_damaged_model": 243.3,
+  "by_storm": {
+   "Harvey 2017": {
+    "odds_ratio": 0.46,
+    "range_90": [
+     0.37,
+     0.59
+    ],
+    "houses": 1072
+   },
+   "Helene 2024": {
+    "odds_ratio": 0.33,
+    "range_90": [
+     0.15,
+     0.76
+    ],
+    "houses": 449
+   },
+   "Ian 2022": {
+    "odds_ratio": 0.25,
+    "range_90": [
+     0.17,
+     0.36
+    ],
+    "houses": 796
+   },
+   "Irma 2017": {
+    "odds_ratio": 0.54,
+    "range_90": [
+     0.38,
+     0.77
+    ],
+    "houses": 735
+   },
+   "Laura 2020": {
+    "odds_ratio": 0.4,
+    "range_90": [
+     0.26,
+     0.61
+    ],
+    "houses": 269
+   },
+   "Michael 2018": {
+    "odds_ratio": 0.63,
+    "range_90": [
+     0.45,
+     0.87
+    ],
+    "houses": 435
+   }
+  },
+  "bands": [
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "70-80",
+    "retrofit_houses": 5,
+    "retrofit_damaged": 1,
+    "other_houses": 1,
+    "other_damaged": 0,
+    "model_expected_retrofit_damaged": 0.0
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "80-90",
+    "retrofit_houses": 13,
+    "retrofit_damaged": 0,
+    "other_houses": 29,
+    "other_damaged": 0,
+    "model_expected_retrofit_damaged": 0.0
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "90-100",
+    "retrofit_houses": 51,
+    "retrofit_damaged": 8,
+    "other_houses": 20,
+    "other_damaged": 6,
+    "model_expected_retrofit_damaged": 5.8
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "100-110",
+    "retrofit_houses": 71,
+    "retrofit_damaged": 13,
+    "other_houses": 73,
+    "other_damaged": 17,
+    "model_expected_retrofit_damaged": 6.7
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "110-120",
+    "retrofit_houses": 2,
+    "retrofit_damaged": 1,
+    "other_houses": 44,
+    "other_damaged": 14,
+    "model_expected_retrofit_damaged": 0.3
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "120-130",
+    "retrofit_houses": 18,
+    "retrofit_damaged": 3,
+    "other_houses": 105,
+    "other_damaged": 32,
+    "model_expected_retrofit_damaged": 2.8
+   },
+   {
+    "storm": "Harvey 2017",
+    "gust_mph": "130-140",
+    "retrofit_houses": 277,
+    "retrofit_damaged": 137,
+    "other_houses": 363,
+    "other_damaged": 254,
+    "model_expected_retrofit_damaged": 138.3
+   },
+   {
+    "storm": "Helene 2024",
+    "gust_mph": "80-90",
+    "retrofit_houses": 69,
+    "retrofit_damaged": 0,
+    "other_houses": 271,
+    "other_damaged": 9,
+    "model_expected_retrofit_damaged": 0.8
+   },
+   {
+    "storm": "Helene 2024",
+    "gust_mph": "90-100",
+    "retrofit_houses": 54,
+    "retrofit_damaged": 7,
+    "other_houses": 55,
+    "other_damaged": 14,
+    "model_expected_retrofit_damaged": 8.2
+   },
+   {
+    "storm": "Ian 2022",
+    "gust_mph": "90-100",
+    "retrofit_houses": 109,
+    "retrofit_damaged": 8,
+    "other_houses": 310,
+    "other_damaged": 86,
+    "model_expected_retrofit_damaged": 13.1
+   },
+   {
+    "storm": "Ian 2022",
+    "gust_mph": "100-110",
+    "retrofit_houses": 135,
+    "retrofit_damaged": 17,
+    "other_houses": 242,
+    "other_damaged": 83,
+    "model_expected_retrofit_damaged": 21.2
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "60-70",
+    "retrofit_houses": 2,
+    "retrofit_damaged": 0,
+    "other_houses": 27,
+    "other_damaged": 9,
+    "model_expected_retrofit_damaged": 0.7
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "90-100",
+    "retrofit_houses": 5,
+    "retrofit_damaged": 1,
+    "other_houses": 2,
+    "other_damaged": 0,
+    "model_expected_retrofit_damaged": 0.0
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "100-110",
+    "retrofit_houses": 59,
+    "retrofit_damaged": 5,
+    "other_houses": 216,
+    "other_damaged": 46,
+    "model_expected_retrofit_damaged": 5.2
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "110-120",
+    "retrofit_houses": 63,
+    "retrofit_damaged": 23,
+    "other_houses": 295,
+    "other_damaged": 130,
+    "model_expected_retrofit_damaged": 14.7
+   },
+   {
+    "storm": "Irma 2017",
+    "gust_mph": "120-130",
+    "retrofit_houses": 25,
+    "retrofit_damaged": 10,
+    "other_houses": 41,
+    "other_damaged": 26,
+    "model_expected_retrofit_damaged": 10.5
+   },
+   {
+    "storm": "Laura 2020",
+    "gust_mph": "130-140",
+    "retrofit_houses": 173,
+    "retrofit_damaged": 67,
+    "other_houses": 96,
+    "other_damaged": 59,
+    "model_expected_retrofit_damaged": 70.3
+   },
+   {
+    "storm": "Michael 2018",
+    "gust_mph": "120-130",
+    "retrofit_houses": 162,
+    "retrofit_damaged": 99,
+    "other_houses": 77,
+    "other_damaged": 44,
+    "model_expected_retrofit_damaged": 58.6
+   },
+   {
+    "storm": "Michael 2018",
+    "gust_mph": "130-140",
+    "retrofit_houses": 21,
+    "retrofit_damaged": 9,
+    "other_houses": 37,
+    "other_damaged": 20,
+    "model_expected_retrofit_damaged": 7.1
+   },
+   {
+    "storm": "Michael 2018",
+    "gust_mph": "140-150",
+    "retrofit_houses": 26,
+    "retrofit_damaged": 3,
+    "other_houses": 32,
+    "other_damaged": 19,
+    "model_expected_retrofit_damaged": 9.8
+   },
+   {
+    "storm": "Michael 2018",
+    "gust_mph": "150-160",
+    "retrofit_houses": 46,
+    "retrofit_damaged": 17,
+    "other_houses": 34,
+    "other_damaged": 22,
+    "model_expected_retrofit_damaged": 19.4
+   }
+  ],
+  "model_odds_ratio": 0.41,
+  "agrees": true
+ }
+}
