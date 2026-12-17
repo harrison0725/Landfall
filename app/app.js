@@ -516,7 +516,7 @@ function proofBlock(gust, type) {
   const fair = (r) => r.landfall_fair;  // each place scored by odds learned without it (scripts/build_evidence.py)
   const inBand = (r) => gust != null && gust >= r.from && gust < r.to;
   const row = (r, lab, here) => `<tr${here ? ' class="here"' : ""}><th>${lab}</th><td>${r.houses.toLocaleString()}</td><td>${r.found.toLocaleString()} <small>(${share(r.found, r.houses)})</small></td><td>${exp(fair(r), r.houses)}</td><td>${exp(r.hazus, r.houses)}</td></tr>`;
-  const head = (first) => `<thead><tr><th>${first}</th><th>Houses</th><th>Really damaged</th><th>Landfall, not shown this place</th><th>Hazus alone</th></tr></thead>`;
+  const head0 = (first) => `<thead><tr><th>${first}</th><th>Houses</th><th>Really damaged</th><th>Landfall, not shown this place</th><th>Hazus alone</th></tr></thead>`;
   // how far apart found and expected are, as a share of what was found, rounded up to the next 5%
   const off = (r) => Math.abs(fair(r) - r.found) / Math.max(r.found, 1);
   const within = (rs) => Math.max(5, Math.ceil((100 * Math.max(...rs.map(off))) / 5) * 5);
@@ -543,25 +543,67 @@ function proofBlock(gust, type) {
   const t0 = E.track_bands[0], all = E.track_bands.reduce((a, r) => a + r.found, 0) / E.wind_only;
   const spared = t0.found / t0.houses < 0.8 * all;
   const other = type && type !== "hurricane" ? `<p class="gnote">These checks are for hurricane wind, the part of Landfall tested against the most surveys. Where the other disasters' odds come from is under "Where these numbers come from" below.</p>` : "";
-  return `${other}<p class="gnote">How sure can you be? Landfall's hurricane wind odds were checked against <b>${E.wind_only.toLocaleString()}</b> houses that engineers inspected after real hurricanes, where the damage came from wind alone (no storm surge, or water stayed below the floor).</p>
-    <p class="gnote"><b>A fair test:</b> Landfall's correction to the standard engineering curves (Hazus) was learned from these same surveys. So that it is not graded on houses it has already seen, each of the ${F.places.length} places below is checked with a correction learned from the other ${F.places.length - 1} places only, as if that storm had never been surveyed.</p>
-    ${here}
-    <details class="sqblock" open><summary>Damage found vs expected, by wind gust</summary>
-      <table class="sqtable proof bands">${head("Gust (mph)")}<tbody>${W.map((r) => row(r, `${r.from}–${r.to}`, inBand(r))).join("")}</tbody></table>
+  // ---- the picture: found vs expected as a share of the houses, one row per band or place
+  const cnt = (x) => (x < 0.5 ? "under 1" : n(x));
+  const shareTxt = (x, h) => (x > 0 && x / h < 0.01 ? "under 1%" : share(x, h));
+  const W100 = (x, h) => Math.max(0, Math.min(100, (100 * x) / h)).toFixed(1);
+  const said = (r, lab) => `${lab}: ${r.houses.toLocaleString()} houses. Really damaged: ${r.found.toLocaleString()} (${shareTxt(r.found, r.houses)}). Landfall, not shown this place, expected ${cnt(fair(r))} (${shareTxt(fair(r), r.houses)}). Hazus alone expected ${cnt(r.hazus)} (${shareTxt(r.hazus, r.houses)}).`;
+  const dotRow = (r, lab, sub, here, words, stack) => `<li class="pf-row${here ? " pf-here" : ""}${stack ? " pf-stack" : ""}" title="${esc(said(r, words))}">
+      <span class="pf-lab">${lab}<small>${sub}</small></span>
+      <span class="pf-track" aria-hidden="true"><i class="pf-bar" style="width:${W100(r.found, r.houses)}%"></i><i class="pf-hz" style="left:${W100(r.hazus, r.houses)}%"></i><i class="pf-lf" style="left:${W100(fair(r), r.houses)}%"></i></span>
+      <span class="pf-val" aria-hidden="true">${shareTxt(r.found, r.houses)}</span>
+      <span class="pf-sr">${esc(said(r, words))}</span></li>`;
+  const axis = (stack) => `<li class="pf-axis${stack ? " pf-stack" : ""}" aria-hidden="true"><span></span><span class="pf-ticks">${[0, 50, 100].map((t) => `<b style="left:${t}%">${t}%</b>`).join("")}</span><span></span></li>`;
+  const rows = (name, items, stack) => `<ul class="pf-rows" aria-label="${esc(name)}">${items.join("")}${axis(stack)}</ul>`;
+  const key = `<p class="pf-key"><span><i class="pf-kbar"></i>Really damaged</span><span><i class="pf-klf"></i>Landfall expected, not shown that place</span><span><i class="pf-khz"></i>Hazus alone expected</span></p>`;
+  const numbers = (inner) => `<details class="pf-more"><summary>The same numbers in a table</summary>${inner}</details>`;
+  // ---- the headline: all the houses at once
+  const offAll = Math.abs(tot - found) / found;
+  const verdict = offAll <= 0.1 ? "Close" : offAll <= 0.25 ? "Fairly close" : "Not close";
+  const hzOff = Math.round((100 * Math.abs(F.hazus.expected - found)) / found);
+  const top = Math.max(found, tot, F.hazus.expected);
+  const tbar = (cls, lab, v) => `<li><span>${lab}</span><span class="pf-tt" aria-hidden="true"><i class="${cls}" style="width:${((100 * v) / top).toFixed(1)}%"></i></span><b>${n(v)}</b></li>`;
+  const head = `<div class="pf-verdict">
+      <p class="pf-headline"><b>${verdict}.</b> Landfall expected ${n(tot)} houses with roof damage; engineers found ${found.toLocaleString()}.</p>
+      <ul class="pf-totals" aria-label="Houses with roof damage, all ${E.wind_only.toLocaleString()} houses">${tbar("pf-bar", "Really damaged", found)}${tbar("pf-lf", "Landfall", tot)}${tbar("pf-hz", "Hazus alone", F.hazus.expected)}</ul>
+      <p class="pf-sub">Landfall was ${Math.round(100 * offAll)}% ${tot >= found ? "over" : "under"}. Hazus, the standard engineering damage curves Landfall starts from, was ${hzOff}% ${F.hazus.expected >= found ? "over" : "under"} on its own. Checked against ${E.wind_only.toLocaleString()} houses engineers inspected after ${F.places.length} real hurricanes, damaged by wind alone.</p>
+    </div>`;
+  // ---- this square's gust band, in words, with a one-word read first
+  let hereBox = "";
+  if (band) {
+    const o = Math.abs(fair(band) - band.found) / Math.max(band.found, 1);
+    const read = o <= 0.15 ? "Close for gusts like this square's." : fair(band) < band.found ? "Landfall expected less damage than was found for gusts like this square's." : "Landfall expected more damage than was found for gusts like this square's.";
+    hereBox = `<div class="pf-square"><b class="pf-gust">${gust}<small>mph gusts here</small></b><p><b>${read}</b> ${here.replace(/^<p class="callout">|<\/p>$/g, "")}</p></div>`;
+  } else if (here) hereBox = here;
+  const bandLab = (r) => (r.to >= 200 ? `${r.from}+` : `${r.from}–${r.to}`);
+  return `${other}${head}
+    ${hereBox}
+    <section class="pf-sec"><h4 class="pf-h">By wind gust (mph)</h4>
+      <p class="pf-unit">Each row is the houses that got that gust. The bar and the number on its right are the share really damaged; the dots are the share expected. A dot at the end of its bar means the odds were right.</p>
+      ${key}
+      ${rows("Share of houses damaged, by wind gust", W.map((r) => dotRow(r, bandLab(r), inBand(r) ? "this square" : `${r.houses.toLocaleString()} houses`, inBand(r), `${lab(r)} mph gusts`)))}
       <p class="gnote"><b>What this means:</b> of all ${E.wind_only.toLocaleString()} houses, ${found.toLocaleString()} had roof damage. Landfall, never shown the place it was checking, expected ${n(tot)} (${tot >= found ? "+" : "−"}${Math.round((100 * Math.abs(tot - found)) / found)}%); Hazus alone expected ${n(F.hazus.expected)}. Landfall is closer than Hazus in ${closer} of ${W.length} gust bands${hzTo ? `, and below ${hzTo} mph Hazus alone expected less than half the damage found` : ""}.${weakText}</p>
+      ${numbers(`<table class="sqtable proof bands">${head0("Gust (mph)")}<tbody>${W.map((r) => row(r, `${r.from}–${r.to}`, inBand(r))).join("")}</tbody></table>`)}
+    </section>
+    <section class="pf-sec"><h4 class="pf-h">Were houses near the storm's center line spared? <span>${spared ? "Somewhat." : "No."}</span></h4>
+      <p class="pf-unit">Each row is a distance from the storm's track, in miles.</p>
+      ${rows("Share of houses damaged, by miles from the storm's track", E.track_bands.map((r) => dotRow(r, bandLab(r), `${r.houses.toLocaleString()} houses`, false, `${r.to >= 200 ? `${r.from} or more` : `${r.from} to ${r.to}`} miles from the track`)))}
+      <p class="gnote"><b>${spared ? "Somewhat." : "No."}</b> A hurricane's calm eye keeps moving, so houses near its path still get the eye wall. Within ${t0.to} miles of the track, ${t0.found.toLocaleString()} of ${t0.houses.toLocaleString()} houses were damaged (${share(t0.found, t0.houses)}, against ${Math.round(100 * all)}% of all the houses); Landfall, not shown the place, expected ${n(fair(t0))}. At every distance, found and expected agree within about ${within(E.track_bands)}%.</p>
+      ${numbers(`<table class="sqtable proof bands">${head0("Miles from track")}<tbody>${E.track_bands.map((r) => row(r, bandLab(r), false)).join("")}</tbody></table>`)}
+    </section>
+    <section class="pf-sec"><h4 class="pf-h">Each place, checked without it</h4>
+      ${rows("Share of houses damaged, each surveyed place", F.places.map((r) => dotRow(r, `${esc(r.place)}`, `${esc(r.storm)}, ${r.houses.toLocaleString()} houses`, false, `${r.storm}, ${r.place}`, true)), true)}
+      <p class="gnote">Each row is one surveyed place, its odds learned only from the other ${F.places.length - 1}. This is how far off Landfall can be for a storm it has never seen.</p>
+      ${numbers(`<table class="sqtable proof">${head0("Storm and place")}<tbody>${F.places.map((r) => row(r, `${esc(r.storm)}, ${esc(r.place)}`, false)).join("")}</tbody></table>`)}
+    </section>
+    <details class="sqblock pf-method"><summary>How the test was kept fair</summary>
+      <p class="gnote">Landfall's hurricane wind odds were checked against <b>${E.wind_only.toLocaleString()}</b> houses that engineers inspected after real hurricanes, where the damage came from wind alone (no storm surge, or water stayed below the floor).</p>
+      <p class="gnote"><b>A fair test:</b> Landfall's correction to the standard engineering curves (Hazus) was learned from these same surveys. So that it is not graded on houses it has already seen, each of the ${F.places.length} places above is checked with a correction learned from the other ${F.places.length - 1} places only, as if that storm had never been surveyed.</p>
       <p class="gnote">House by house, a score of how well the odds fit what happened (log loss: lower is better) is ${F.landfall_fair.logloss.toFixed(2)} for Landfall not shown the place and ${F.hazus.logloss.toFixed(2)} for Hazus alone. The site's own odds, which did learn from these houses, score ${F.site_as_is.logloss.toFixed(2)}${fitHelp > 0 ? `, so having seen them makes it look about ${fitHelp}% better than it really is` : ""}. At putting the houses in order, most likely to be damaged first (0.5 is a coin toss, 1 is perfect), ${aucText}.</p>
     </details>
-    <details class="sqblock" open><summary>Were houses near the storm's center line spared?</summary>
-      <table class="sqtable proof bands">${head("Miles from track")}<tbody>${E.track_bands.map((r) => row(r, r.to >= 200 ? `${r.from}+` : `${r.from}–${r.to}`, false)).join("")}</tbody></table>
-      <p class="gnote"><b>${spared ? "Somewhat." : "No."}</b> A hurricane's calm eye keeps moving, so houses near its path still get the eye wall. Within ${t0.to} miles of the track, ${t0.found.toLocaleString()} of ${t0.houses.toLocaleString()} houses were damaged (${share(t0.found, t0.houses)}, against ${Math.round(100 * all)}% of all the houses); Landfall, not shown the place, expected ${n(fair(t0))}. At every distance, found and expected agree within about ${within(E.track_bands)}%.</p>
-    </details>
-    <details class="sqblock"><summary>Each place, checked without it</summary>
-      <table class="sqtable proof">${head("Storm and place")}<tbody>${F.places.map((r) => row(r, `${esc(r.storm)}, ${esc(r.place)}`, false)).join("")}</tbody></table>
-      <p class="gnote">Each row is one surveyed place, its odds learned only from the other ${F.places.length - 1}. This is how far off Landfall can be for a storm it has never seen.</p>
-    </details>
-    <details class="sqblock"><summary>Where the surveys come from</summary>
+    <details class="sqblock pf-method"><summary>Where the surveys come from</summary>
+      <img class="proofmap pf-map" src="/static/img/survey-map.png" alt="Map of the surveyed buildings, colored by wind gust" loading="lazy">
       <table class="sqtable proof"><thead><tr><th>Storm and place</th><th>Buildings</th><th>Gusts (mph)</th></tr></thead><tbody>${E.surveys.map((x) => `<tr><th>${esc(x.storm)}, ${esc(x.place)}</th><td>${x.buildings.toLocaleString()}</td><td>${x.gust_min}–${x.gust_max}</td></tr>`).join("")}</tbody></table>
-      <img class="proofmap" src="/static/img/survey-map.png" alt="Map of the surveyed buildings, colored by wind gust" loading="lazy">
       <p class="gnote">${[...new Map(E.surveys.map((x) => [x.id, x])).values()].map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.survey)} (DesignSafe ${esc(x.id)})</a>`).join(" · ")}. All ${E.buildings.toLocaleString()} buildings, with how each was built and the wind and water it got, are in <a href="https://github.com/harrison0725/landfall/blob/main/eval/research/buildings.csv" target="_blank" rel="noopener">one public table</a>.</p>
       <p class="gnote">Wind at each house is the peak 3-second gust from the NIST/ARA wind map of each storm.</p>
     </details>`;

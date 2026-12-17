@@ -671,3 +671,73 @@ body.sq-open .survey-key, body.sim-open .survey-key { display: none; }
 .wr-tile .lab { color: var(--muted); font-size: 0.7rem; }
 .wr-why summary { font-size: 0.68rem; color: var(--muted); cursor: pointer; }
 .wr-why p { margin: 3px 0 0; font-size: 0.68rem; line-height: 1.35; color: var(--muted); }
+.sflist { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
+.sfitem { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--soft); cursor: pointer; }
+.sfitem:hover, .sfitem:focus-visible, .sfitem.on { border-color: #ff9f1c; outline: none; }
+.sfitem.on { box-shadow: inset 3px 0 0 #ff9f1c; }
+.sfitem .tline { margin: 0; font-size: 0.8rem; line-height: 1.35; }
+.sfways { margin: 4px 0 0; padding-left: 16px; display: grid; gap: 3px; font-size: 0.76rem; line-height: 1.35; }
+.sfways .muted { color: var(--muted, #666); }
+.sfev { display: block; color: var(--muted, #666); font-size: 0.7rem; }
+.sfev.surveyed { color: #2a9d8f; }
+.sqtabs { flex-wrap: wrap; }  /* six tabs don't fit one row of the panel */
+/* Proof tab, picture first: found vs expected as a share of the houses.
+   Really damaged = ink bar (the truth); Landfall = filled teal dot; Hazus = hollow gray ring.
+   Shape tells them apart as well as color. */
+.groups { --pf-hz: #96a2a9; --pf-here: rgba(255, 159, 28, 0.16); }
+@media (prefers-color-scheme: dark) { .groups { --pf-hz: #6f8089; --pf-here: rgba(255, 159, 28, 0.14); } }
+.pf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pf-verdict { display: grid; gap: 7px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.pf-headline { margin: 0; font-size: 0.95rem; line-height: 1.3; font-weight: 500; }
+.pf-headline b { font-weight: 700; }
+.pf-sub { margin: 0; color: var(--muted); font-size: 0.74rem; line-height: 1.35; }
+.pf-totals { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.pf-totals li { display: grid; grid-template-columns: 92px 1fr 44px; gap: 8px; align-items: center; font-size: 0.76rem; }
+.pf-totals b { text-align: right; font-variant-numeric: tabular-nums; }
+.pf-tt { display: block; height: 10px; }
+.pf-tt i { display: block; height: 10px; border-radius: 0 4px 4px 0; }
+.pf-tt i.pf-bar { background: var(--ink); }
+.pf-tt i.pf-lf { background: var(--accent); }
+.pf-tt i.pf-hz { background: var(--pf-hz); }
+.pf-square { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 8px 10px; border-left: 3px solid #ff9f1c; background: var(--pf-here); border-radius: 0 6px 6px 0; }
+.pf-gust { font-size: 1.6rem; line-height: 1; font-weight: 700; letter-spacing: -0.01em; display: grid; justify-items: center; }
+.pf-gust small { font-size: 0.62rem; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 3px; max-width: 54px; text-align: center; line-height: 1.2; }
+.pf-square p { margin: 0; font-size: 0.78rem; line-height: 1.35; }
+.pf-sec { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 6px; }
+.pf-h { margin: 0; font-size: 0.85rem; }
+.pf-h span { color: var(--accent); }
+.pf-key { margin: 0; display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 0.72rem; color: var(--muted); }
+.pf-key span { display: inline-flex; align-items: center; gap: 5px; }
+.pf-key i { display: inline-block; flex: none; }
+.pf-kbar { width: 16px; height: 6px; border-radius: 0 3px 3px 0; background: var(--ink); }
+.pf-klf { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.pf-khz { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--pf-hz); }
+.pf-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.pf-row, .pf-axis { display: grid; grid-template-columns: 70px 1fr 40px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 5px; position: relative; }
+.pf-row.pf-here { background: var(--pf-here); box-shadow: inset 3px 0 0 #ff9f1c; }
+.pf-lab { font-size: 0.76rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; min-width: 0; }
+.pf-lab small { display: block; font-weight: 400; font-size: 0.66rem; color: var(--muted); }
+.pf-here .pf-lab small { color: var(--ink); font-weight: 600; }
+.pf-val { text-align: right; font-size: 0.76rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pf-track { position: relative; height: 18px; background: linear-gradient(to right, var(--line) 1px, transparent 1px) 0 0 / 25% 100% repeat-x; border-right: 1px solid var(--line); }
+.pf-track .pf-bar { position: absolute; left: 0; top: 6px; height: 6px; border-radius: 0 3px 3px 0; background: var(--ink); }
+.pf-track .pf-lf, .pf-track .pf-hz { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
+.pf-track .pf-lf { background: var(--accent); box-shadow: 0 0 0 2px var(--panel); }
+.pf-track .pf-hz { border: 2px solid var(--pf-hz); background: var(--panel); }
+.pf-ticks { position: relative; height: 12px; }
+.pf-ticks b { position: absolute; transform: translateX(-50%); font: 0.62rem var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pf-ticks b:first-child { transform: none; }
+.pf-ticks b:last-child { transform: translateX(-100%); }
+.pf-unit { margin: 0; font-size: 0.72rem; color: var(--muted); }
+/* places have long names: name and number on one line, the track under them */
+.pf-row.pf-stack { grid-template-columns: 1fr auto; grid-template-areas: "lab val" "track track"; row-gap: 2px; }
+.pf-row.pf-stack .pf-lab { grid-area: lab; }
+.pf-row.pf-stack .pf-val { grid-area: val; }
+.pf-row.pf-stack .pf-track { grid-area: track; }
+.pf-row.pf-stack .pf-lab small { display: inline; margin-left: 5px; }
+.pf-axis.pf-stack { grid-template-columns: 1fr; }
+.pf-axis.pf-stack > span:not(.pf-ticks) { display: none; }
+.pf-more summary { font-size: 0.72rem; color: var(--muted); cursor: pointer; }
+.pf-more[open] summary { margin-bottom: 4px; }
+.pf-method { gap: 6px; }
+.pf-map { display: block; max-height: 260px; object-fit: contain; }
