@@ -960,6 +960,7 @@ function strengthenBlock(sqs, curT, curC) {
   const catName = ((hur && hur.categories.find((x) => x.id === cid)) || { label: "Category 3" }).label;
   const R = Object.fromEntries(withSf[0][1].ev.strengthen.retrofits.map((r) => [r.id, r]));
   const tag = { surveyed: "measured in surveys", curves: "flood damage curves, not field-checked", model: "model only, not field-checked" };
+  const badge = { surveyed: "Surveys", curves: "Flood curves", model: "Model only" };
   const what = (r, b) => {
     const n = Math.max(1, Math.round(r.buildings_changed)), est = r.estimated, N = b.buildings;
     // "about 3 of its buildings", "all 20 of its buildings", "its one building", "1 of its 4 buildings"
@@ -971,29 +972,70 @@ function strengthenBlock(sqs, curT, curC) {
     const spare = Math.abs(r.damaged_avoided) < 0.05 ? "would barely change how many are damaged" : r.damaged_avoided < 0 ? `would leave ${sfCount(-r.damaged_avoided)} more damaged` : `would likely spare ${sfCount(r.damaged_avoided)} from damage`;
     return `${on} ${spare} and save ${sfAbout(r.dollars_avoided)} in repairs (${sfDollars(Math.max(0, r.dollars_avoided_per_building))} for each building changed).`;
   };
-  const lists = withSf.map(([k, sq]) => {
-    const top = (sq.ev.strengthen.categories[cid] || []).slice(0, 5);
-    if (!top.length) return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<p class="gnote">None of the changes the evidence backs (hip roofs, today's code, floors 3 ft higher) would save repairs here in a ${esc(catName)}.</p>`;
+  // the rows each block card shows: survey-backed changes best first, then the model-only one greyed
+  const rowsOf = (b) => {
+    const ranked = b.retrofits.filter((r) => r.ranked && r.dollars_avoided > 0 && r.buildings_changed >= 0.5).sort((x, y) => y.dollars_avoided_per_building - x.dollars_avoided_per_building);
+    const sh = b.retrofits.find((r) => !r.ranked && r.dollars_avoided > 0);
+    return sh ? [...ranked, sh] : ranked;
+  };
+  const tops = withSf.map(([k, sq]) => [k, (sq.ev.strengthen.categories[cid] || []).slice(0, 5)]);
+  // one shared scale for every bar in the tab, so bars compare across blocks
+  const scale = Math.max(1, ...tops.flatMap(([, top]) => top.flatMap((b) => rowsOf(b).map((r) => r.dollars_avoided_per_building))));
+  const row = (r, b) => {
+    const kind = R[r.id].evidence_kind, w = Math.max(2, (100 * r.dollars_avoided_per_building) / scale);
+    return `<li class="sf-row${r.ranked ? "" : " sf-off"}">
+        <div class="sf-rhead"><span class="sf-name">${esc(R[r.id].label)}</span><span class="sf-ev sf-ev-${esc(kind)}" title="Evidence: ${esc(tag[kind])}">${badge[kind]}${r.ranked ? "" : ", not ranked"}</span></div>
+        <div class="sf-bar" aria-hidden="true"><span class="sf-track"><i style="width:${w.toFixed(1)}%"></i></span><b>${sfDollars(r.dollars_avoided_per_building)} each</b></div>
+        <p class="sf-words">${what(r, b)} Evidence: ${esc(tag[kind])}${r.ranked ? "" : ", so not used to rank"}.</p>
+      </li>`;
+  };
+  const lists = tops.map(([k, top]) => {
+    const name = withSf.length > 1 ? `<p class="sf-sq">${esc(k)}</p>` : "";
+    if (!top.length) return `${name}<p class="gnote">None of the changes the evidence backs (hip roofs, today's code, floors 3 ft higher) would save repairs here in a ${esc(catName)}.</p>`;
     const items = top.map((b, idx) => {
-      const ranked = b.retrofits.filter((r) => r.ranked && r.dollars_avoided > 0 && r.buildings_changed >= 0.5).sort((x, y) => y.dollars_avoided_per_building - x.dollars_avoided_per_building);
-      const sh = b.retrofits.find((r) => !r.ranked && r.dollars_avoided > 0);
       const key = `${k}|${b.i},${b.j}`;
       const dmg = b.damaged < 0.05 ? "none likely damaged" : `${sfCount(b.damaged)} likely damaged`;
-      return `<li class="sfitem${sfPinned === key ? " on" : ""}" data-sf="${esc(key)}" tabindex="0" title="Show this block on the map">
-        <p class="tline"><b>Block ${idx + 1}</b> (${esc(b.where)}): ${b.buildings.toLocaleString()} building${b.buildings === 1 ? "" : "s"}, ${dmg} in a ${esc(catName)}, ${b.dollars > 0 ? `${sfAbout(b.dollars)} in repairs` : "no repair cost on record"}.</p>
-        <ul class="sfways">${ranked.map((r) => `<li>${what(r, b)} <small class="sfev ${esc(R[r.id].evidence_kind)}">Evidence: ${esc(tag[R[r.id].evidence_kind])}</small></li>`).join("")}
-        ${sh ? `<li class="muted">${what(sh, b)} <small class="sfev model">Evidence: ${esc(tag.model)}, so not used to rank</small></li>` : ""}</ul></li>`;
+      const rows = rowsOf(b);
+      return `<li class="sf-card${idx === 0 ? " sf-first" : ""}${sfPinned === key ? " on" : ""}" data-sf="${esc(key)}" tabindex="0" title="Show this block on the map">
+        <div class="sf-head">
+          <span class="sf-num" aria-hidden="true">${idx + 1}</span>
+          <div class="sf-who"><b>Block ${idx + 1}${idx === 0 ? `<span class="sf-tag">Fix first</span>` : ""}</b><span>${esc(b.where)}</span></div>
+          <div class="sf-cost"><b>${b.dollars > 0 ? sfDollars(b.dollars) : "No cost on record"}</b><span>likely repairs</span></div>
+        </div>
+        <p class="sf-sub">${b.buildings.toLocaleString()} building${b.buildings === 1 ? "" : "s"}, ${dmg} in a ${esc(catName)}.</p>
+        ${rows.length ? `<ul class="sf-rows">${rows.map((r) => row(r, b)).join("")}</ul>` : ""}
+      </li>`;
     }).join("");
-    return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<ol class="sflist">${items}</ol>`;
+    return `${name}<ol class="sf-list">${items}</ol>`;
   }).join("");
-  return `<p class="gnote">Where fixing buildings ahead of time would save the most, if a <b>${esc(catName)}</b> hurricane hits${curT === "hurricane" ? "" : " (pick Hurricane on the first tab to change the strength)"}. Blocks are ranked by repair dollars saved for each building changed, by the best change the evidence backs, so a block where each fix saves more comes first even if a bigger block would save more in all. Most of the money saved comes from lighter damage, not fewer damaged buildings: where surge reaches, or in a strong storm, a building still counts as damaged but needs far less repair, so a change can save a lot while sparing few buildings. Hover or tap a block to see it on the map.</p>
+  return `<div class="sf-intro"><p class="gnote">Where fixing buildings ahead of time would save the most, if a <b>${esc(catName)}</b> hurricane hits${curT === "hurricane" ? "" : " (pick Hurricane on the first tab to change the strength)"}. Blocks are ranked by repair dollars saved for each building changed, by the best change the evidence backs, so a block where each fix saves more comes first even if a bigger block would save more in all. Most of the money saved comes from lighter damage, not fewer damaged buildings: where surge reaches, or in a strong storm, a building still counts as damaged but needs far less repair, so a change can save a lot while sparing few buildings.</p>
+      <p class="sf-key"><span class="sf-keybar" aria-hidden="true"><i></i></span>Bars show repair dollars saved for each building changed, on one scale for every block. Numbers match the badges on the map; hover or tap a block to outline it and read it in full.</p></div>
     ${lists}
     <details class="sqblock"><summary>Evidence for each change</summary>
-      ${["hip", "code", "raised", "shutters"].filter((id) => R[id]).map((id) => `<p class="gnote"><b>${esc(R[id].label)}</b>: ${esc(R[id].evidence)}</p>`).join("")}
+      ${["hip", "code", "raised", "shutters"].filter((id) => R[id]).map((id) => `<p class="gnote"><b>${esc(R[id].label)}</b> <span class="sf-ev sf-ev-${esc(R[id].evidence_kind)}">${badge[R[id].evidence_kind]}</span>: ${esc(R[id].evidence)}</p>`).join("")}
       <p class="gnote">${esc(withSf[0][1].ev.strengthen.means)}</p>
       <p class="gnote">These are expected values from damage curves, not a forecast, and each change is counted alone. Where storm surge wrecks most buildings, roof changes save little.</p>
     </details>`;
 }
+// numbered badges on the map for the ranked blocks, shown while the Strengthen first tab is open
+const sfBadges = L.layerGroup();
+function sfShowBadges(panel) {
+  sfBadges.clearLayers();
+  const seen = {};
+  panel.querySelectorAll("li[data-sf]").forEach((el) => {
+    const key = el.dataset.sf, b = sfCell(key), sq = key.split("|")[0];
+    if (!b) return;
+    seen[sq] = (seen[sq] || 0) + 1;
+    const nw = b.rect.getBounds().getNorthWest();
+    const m = L.marker(nw, { icon: L.divIcon({ className: "sf-pin", html: `<span${seen[sq] === 1 ? ' class="first"' : ""}>${seen[sq]}</span>`, iconSize: [22, 22], iconAnchor: [-3, -3] }), keyboard: false, title: `Block ${seen[sq]}` });
+    m.on("mouseover", () => sfMark(key, true));
+    m.on("mouseout", () => { if (sfPinned !== key) sfMark(key, false); });
+    m.on("click", () => el.click());
+    m.addTo(sfBadges);
+  });
+  if (!map.hasLayer(sfBadges)) sfBadges.addTo(map);
+}
+function sfHideBadges() { sfBadges.clearLayers(); if (map.hasLayer(sfBadges)) map.removeLayer(sfBadges); }
 function bindStrengthen(panel) {
   panel.querySelectorAll("li[data-sf]").forEach((el) => {
     const key = el.dataset.sf;
@@ -1010,6 +1052,7 @@ function bindStrengthen(panel) {
     el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pin(); } });
   });
   if (sfPinned) sfMark(sfPinned, true);
+  sfShowBadges(panel);
 }
 function sqPanel() {
   const panel = $("groups");
@@ -1034,8 +1077,20 @@ function sqPanel() {
   const waterTile = (st, ev) => {
     if (st.waterDollars == null || st.wet == null || st.wet < 0.05) return "";
     const why = (ev.water_repairs_means && ev.water_repairs_means.evidence) || "";
-    return `<div class="tile water"><div class="lab">Water repairs: ${st.waterDollars > 0 && st.waterDollars < 500 ? "<b>under $500</b>" : `about <b>${smallMoney(st.waterDollars)}</b>`} for ${st.wet < 1 ? "the one building that might get" : `the ${n0(st.wet)} buildings likely to get`} water inside (drywall, insulation and wood panels soaked)</div>
-      <div class="sub">Part of the likely repairs above, and not counted as damage. ${esc(why)}</div></div>`;
+    const w = st.waterDollars;
+    const who = st.wet < 1 ? "the one building that might get" : `the ${n0(st.wet)} buildings likely to get`;
+    // the repair total split in two: water (soaked drywall, insulation, wood panels) and everything else
+    const tot = st.dollars || 0, other = Math.max(0, tot - w), share = tot > 0 ? Math.min(1, w / tot) : null;
+    const shareTxt = share == null ? "" : share < 0.005 ? "under 1%" : `${Math.round(100 * share)}%`;
+    const low = /likely low/i.test(why);
+    return `<div class="tile wr-tile">
+      <div class="wr-top"><span class="wr-name">Water repairs</span>${low ? `<span class="wr-flag" title="${esc(why)}">Rough, likely low</span>` : ""}</div>
+      <div class="wr-big"><b>${smallMoney(w)}</b><span>${shareTxt ? `${shareTxt} of the likely repairs` : "part of the likely repairs"}</span></div>
+      ${share != null ? `<div class="wr-bar" role="img" aria-label="Of ${money(tot)} in likely repairs, about ${smallMoney(w)} is water inside and ${smallMoney(other)} is other damage.">
+        ${w ? `<i class="wr-w" style="flex:${w} 1 0"></i>` : ""}${other ? `<i class="wr-o" style="flex:${other} 1 0"></i>` : ""}</div>
+      <div class="wr-key"><span><i class="wr-w"></i>Water inside ${smallMoney(w)}</span><span><i class="wr-o"></i>Other repairs ${smallMoney(other)}</span></div>` : ""}
+      <div class="lab">For ${who} water inside: drywall, insulation and wood panels soaked. Part of the likely repairs above, and not counted as damage.</div>
+      ${why ? `<details class="wr-why"><summary>Why this is rough</summary><p>${esc(why)}</p></details>` : ""}</div>`;
   };
   // one card per square: what this disaster would do
   const card = ([k, sq]) => {
@@ -1260,7 +1315,7 @@ function sqPanel() {
   }[sqTab];
   panel.innerHTML = `<div class="ghead"><b>${sqs.length > 1 ? `Comparing ${sqs.length} squares` : "Square estimate"}</b><button type="button" class="linkish" id="sq-clear">Clear all</button></div>
     <p class="gnote">Rough estimates from how and when the buildings were built, not a forecast.${sqs.length > 1 ? "" : " Click another square to compare."}</p>
-    <div class="sqtabs" role="tablist">${tabs.map(([v, t]) => `<button type="button" role="tab" data-tab="${v}" aria-selected="${v === sqTab}" class="${v === sqTab ? "on" : ""}">${t}</button>`).join("")}</div>
+    <div class="sqtabs" role="tablist" aria-label="What to show" style="--n:${tabs.length > 4 ? 3 : tabs.length}">${tabs.map(([v, t]) => `<button type="button" role="tab" data-tab="${v}" aria-selected="${v === sqTab}" class="${v === sqTab ? "on" : ""}">${t}</button>`).join("")}</div>
     <div class="sqbody" role="tabpanel">${body}</div>
     <details class="sqblock"><summary>Where these numbers come from</summary>
       <p class="gnote">Odds${curCat ? ` for ${esc(curType.name.toLowerCase())}, ${esc(curCat.label)},` : ""} come from ${where}.</p>
@@ -1269,7 +1324,7 @@ function sqPanel() {
       <p class="gnote">Year built is from the county tax roll in Florida, elsewhere the block's median year. Material and foundation come from the national structure inventory, which is often wrong. Each square is split into 16 blocks of about a quarter mile.</p>
     </details>`;
   document.body.classList.add("sq-open");
-  if (sqTab === "strengthen") bindStrengthen(panel); else if (sfPinned) { sfMark(sfPinned, false); sfPinned = null; }
+  if (sqTab === "strengthen") bindStrengthen(panel); else { sfHideBadges(); if (sfPinned) { sfMark(sfPinned, false); sfPinned = null; } }
   panel.querySelectorAll("button[data-tab]").forEach((bt) => bt.addEventListener("click", () => { sqTab = bt.dataset.tab; sqPanel(); }));
   const rescore = () => { paintSquares(); showDots(); sqPanel(); };
   if ($("sq-type")) {
@@ -1290,12 +1345,14 @@ function sqPanel() {
   panel.querySelectorAll("button[data-wi]").forEach((bt) => bt.addEventListener("click", () => { const id = bt.dataset.wi; if (sqWhatIf.has(id)) sqWhatIf.delete(id); else sqWhatIf.add(id); sqPanel(); }));
   panel.querySelectorAll("button[data-years]").forEach((bt) => bt.addEventListener("click", () => { outlookYears = Number(bt.dataset.years); sqPanel(); }));
   panel.querySelectorAll("button[data-climate]").forEach((bt) => bt.addEventListener("click", () => { outlookClimate = bt.dataset.climate; sqPanel(); }));
-  $("sq-clear").addEventListener("click", () => { for (const k of Object.keys(SQ)) delete SQ[k]; squaresLayer.clearLayers(); groupPoints.clearLayers(); $("groups").hidden = true; document.body.classList.remove("sq-open"); sqWhatIf.clear(); sqTab = "now"; });
+  $("sq-clear").addEventListener("click", () => { for (const k of Object.keys(SQ)) delete SQ[k]; squaresLayer.clearLayers(); groupPoints.clearLayers(); $("groups").hidden = true; document.body.classList.remove("sq-open"); sqWhatIf.clear(); sqTab = "now"; sfHideBadges(); sfPinned = null; });
   const zoomTo = (k) => { sqShown = k; sqPanel(); map.fitBounds(SQ[k].bounds, { padding: [30, 30], maxZoom: 17 }); };
   panel.querySelectorAll(".sqcard[data-sq]").forEach((el) => {
     el.addEventListener("click", () => zoomTo(el.dataset.sq));
     el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zoomTo(el.dataset.sq); } });
   });
+  // opening "Why this is rough" inside a square card must not zoom (which redraws the panel and closes it)
+  panel.querySelectorAll(".wr-why").forEach((d) => ["click", "keydown"].forEach((t) => d.addEventListener(t, (e) => e.stopPropagation())));
 }
 const groupPoints = L.layerGroup().addTo(map);
 const pointRenderer = L.canvas({ padding: 0.3 });
@@ -1344,6 +1401,7 @@ function clearGroups() {
   state.groups = null;
   $("groups").hidden = true;
   document.body.classList.remove("sq-open");
+  sfHideBadges();
   cellLayer.clearLayers();
   for (const layer of Object.values(state.features)) layer.setStyle(styleFor(layer.feature));
 }
