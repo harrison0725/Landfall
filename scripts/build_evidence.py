@@ -77,15 +77,20 @@ def building(r) -> dict:
 
 
 def track_miles(lon: float, lat: float, track: dict) -> float:
-    """Closest approach of the storm's center to a point, in miles (track densified 12x)."""
+    """Closest approach of the storm's center to a point, in miles: the exact distance to
+    each straight piece of the track between its fixes (flat map around the point). Sampling
+    13 points per 6-hour piece instead put houses up to 2 miles too far from the track,
+    moving about 120 houses from "within 5 miles" to "5 to 10 miles"."""
     la, lo = track["lat"], track["lon"]
-    best = 1e9
     c = math.cos(math.radians(lat))
-    for i in range(len(la) - 1):
-        for k in range(13):
-            f = k / 12
-            y, x = la[i] + f * (la[i + 1] - la[i]), lo[i] + f * (lo[i + 1] - lo[i])
-            best = min(best, math.hypot((lon - x) * 69.17 * c, (lat - y) * 69.17))
+    pts = [((x - lon) * 69.17 * c, (y - lat) * 69.17) for y, x in zip(la, lo)]
+    best = min(math.hypot(x, y) for x, y in pts)
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        dx, dy = bx - ax, by - ay
+        seg = dx * dx + dy * dy
+        if seg > 0:
+            f = min(1.0, max(0.0, -(ax * dx + ay * dy) / seg))
+            best = min(best, math.hypot(ax + f * dx, ay + f * dy))
     return best
 
 
@@ -101,6 +106,13 @@ def odds(gust: float, b: dict, state: str | None, calibrated: bool, cal: dict | 
     finally:
         hazards.USE_CALIBRATION = True
         hazards.calibration = saved
+
+
+def town_name(town) -> str:
+    """One name per town: the WiSPD records spell Ponte Vedra Beach four ways
+    ("Ponte Vedra", "Ponte Verda Beach", "Ponte Vedra Blvd"), which split its houses."""
+    t = str(town).strip()
+    return "Ponte Vedra Beach" if t.lower().replace("verda", "vedra").startswith("ponte vedra") else t
 
 
 def place_label(place: str) -> str:
@@ -166,7 +178,7 @@ def main() -> None:
     d["track_mi"] = [track_miles(r["lon"], r["lat"], tracks[(r["event"].split()[0].upper(), int(r["event"].split()[1]))]) for _, r in d.iterrows()]
 
     low = d[d["gust_mph"] < 80]
-    low_places = low.assign(place=low["town"].str.strip()).groupby("place")["obs_roof_damaged"].agg(["size", "sum"]).sort_values("size", ascending=False)
+    low_places = low.assign(place=low["town"].map(town_name)).groupby("place")["obs_roof_damaged"].agg(["size", "sum"]).sort_values("size", ascending=False)
     example = []
     for lo, hi in BANDS:
         mid = (lo + hi) / 2

@@ -967,6 +967,11 @@ def odds_table(buildings: list[dict], state: str | None, place: dict | None = No
                     d, sv, loss, wet = modeled(t, x, b, state, depth)
                     # interior water repairs (share of value), apart from the damage counts and inside the repair total
                     water = None if wet is None else round(water_repair_share([depth if t == "hurricane" else x], b), 3)
+                    # the water part is a breakdown of the repair total, so the total is never below it: good
+                    # upkeep (street photos) lowers the hurricane total with the chance of damage, but not the
+                    # water that comes inside, and without this the water repairs could exceed all repairs
+                    if water is not None and loss is not None:
+                        loss = max(loss, water)
                     odds[sid] = [round(d, 2), round(sv, 2), None if loss is None else round(loss, 3), None if wet is None else round(wet, 2), water]
         classes.append({"odds": odds, "measured": extra})
     return classes, index

@@ -500,7 +500,7 @@ let outlookClimate = "past";
 let sqTab = "now";
 // "Proof" tab: what the hurricane wind odds were checked against (GET /api/evidence, scripts/build_evidence.py)
 let evidence = null, evidenceAsked = false;
-function proofBlock(gust, type) {
+function proofBlock(gust, type, cat) {
   if (!evidence) {
     if (!evidenceAsked) {
       evidenceAsked = true;
@@ -511,7 +511,7 @@ function proofBlock(gust, type) {
     return `<p class="gnote">Loading the checks…</p>`;
   }
   if (evidence.failed) { evidence = null; return `<p class="gnote">Couldn't load the checks. Try the tab again.</p>`; }
-  const E = evidence, F = E.fair, n = (x) => Math.round(x).toLocaleString(), share = (a, b) => `${Math.round((100 * a) / b)}%`;
+  const E = evidence, F = E.fair, n = (x) => Math.round(x).toLocaleString(), share = (a, b) => (a > 0 && (100 * a) / b < 0.5 ? "<1%" : `${Math.round((100 * a) / b)}%`);  // never "0%" beside a real count
   const exp = (x, h) => (x < 0.5 ? "under 1" : n(x)) + ` <small>(${x / h < 0.01 ? "<1%" : share(x, h)})</small>`;
   const fair = (r) => r.landfall_fair;  // each place scored by odds learned without it (scripts/build_evidence.py)
   const inBand = (r) => gust != null && gust >= r.from && gust < r.to;
@@ -522,9 +522,16 @@ function proofBlock(gust, type) {
   const within = (rs) => Math.max(5, Math.ceil((100 * Math.max(...rs.map(off))) / 5) * 5);
   const lab = (r) => (r.to >= 200 ? `${r.from}+` : `${r.from} to ${r.to}`);
   const band = E.wind_bands.find(inBand);
+  // the gust is the chosen category's (eye ashore at the nearest coast), not what a past storm brought here
+  const inCat = `In ${cat ? `a ${esc(cat)} hurricane` : "the chosen hurricane"} (eye ashore at the nearest coast),`;
+  // a gust no surveyed house got: say which way it is off, and by the surveys' own strongest / weakest gust
+  const gMin = Math.min(...E.surveys.map((x) => x.gust_min)), gMax = Math.max(...E.surveys.map((x) => x.gust_max));
+  const outside = (g) => `<p class="callout">${inCat} this square gets about <b>${g} mph</b> gusts, ${g >= E.wind_bands[E.wind_bands.length - 1].to
+    ? `stronger than any surveyed house got (the strongest was ${gMax} mph). There is no direct check for winds this strong: the survey correction is carried on past the surveyed winds, and the check closest to it is the ${lab(E.wind_bands[E.wind_bands.length - 1])} mph row below.`
+    : `weaker than any surveyed house got (the weakest was ${gMin} mph), so there is no direct check for it.`}</p>`;
   const here = band
-    ? `<p class="callout">This square gets about <b>${gust} mph</b> gusts. In the surveys, <b>${band.found.toLocaleString()} of ${band.houses.toLocaleString()}</b> houses with ${band.from} to ${band.to} mph gusts had roof damage (${share(band.found, band.houses)}). Landfall, not shown each house's own place, expected ${fair(band) < 0.5 ? "under 1" : n(fair(band))} (${share(fair(band), band.houses)}).</p>`
-    : gust != null ? `<p class="callout">This square's ${gust} mph gusts are outside the surveyed winds (${E.wind_bands[0].from} to ${E.wind_bands[E.wind_bands.length - 1].to} mph), so there is no direct check for it.</p>` : "";
+    ? `<p class="callout">${inCat} this square gets about <b>${gust} mph</b> gusts. In the surveys, <b>${band.found.toLocaleString()} of ${band.houses.toLocaleString()}</b> houses with ${band.from} to ${band.to} mph gusts had roof damage (${share(band.found, band.houses)}). Landfall, not shown each house's own place, expected ${exp(fair(band), band.houses).replace(/<small>|<\/small>/g, "")}.</p>`
+    : gust != null ? outside(gust) : "";
   // "What this means", every number from the data
   const W = E.wind_bands, tot = F.landfall_fair.expected, found = F.found;
   const closer = W.filter((r) => Math.abs(fair(r) - r.found) < Math.abs(r.hazus - r.found)).length;
@@ -534,7 +541,7 @@ function proofBlock(gust, type) {
   const lw = E.low_wind, lwTop = lw.places && lw.places[0];
   const weakText = weak.length
     ? ` Where it is off by more than a quarter: ${weak.map((r) => `at ${lab(r)} mph, ${r.found.toLocaleString()} damaged against ${fair(r) < 0.5 ? "under 1" : n(fair(r))} expected`).join("; ")}.`
-      + (weak.some((r) => r.to <= 80) && lwTop ? ` The low-wind houses are spread out (the most in one town: ${lwTop.found} of ${lwTop.houses} in ${esc(lwTop.place)}), typically ${lw.median_track_mi} miles from the storm's center.` : "")
+      + (weak.some((r) => r.to <= 80) && lwTop ? ` The low-wind houses are spread out (the town with the most, ${esc(lwTop.place)}, had ${lwTop.found} damaged of ${lwTop.houses}), typically ${lw.median_track_mi} miles from the storm's center.` : "")
     : "";
   const fitHelp = F.landfall_fair.logloss > 0 ? Math.round((100 * (F.landfall_fair.logloss - F.site_as_is.logloss)) / F.landfall_fair.logloss) : 0;
   const au = F.landfall_fair.auc, ah = F.hazus.auc;
@@ -588,7 +595,7 @@ function proofBlock(gust, type) {
     <section class="pf-sec"><h4 class="pf-h">Were houses near the storm's center line spared? <span>${spared ? "Somewhat." : "No."}</span></h4>
       <p class="pf-unit">Each row is a distance from the storm's track, in miles.</p>
       ${rows("Share of houses damaged, by miles from the storm's track", E.track_bands.map((r) => dotRow(r, bandLab(r), `${r.houses.toLocaleString()} houses`, false, `${r.to >= 200 ? `${r.from} or more` : `${r.from} to ${r.to}`} miles from the track`)))}
-      <p class="gnote"><b>${spared ? "Somewhat." : "No."}</b> A hurricane's calm eye keeps moving, so houses near its path still get the eye wall. Within ${t0.to} miles of the track, ${t0.found.toLocaleString()} of ${t0.houses.toLocaleString()} houses were damaged (${share(t0.found, t0.houses)}, against ${Math.round(100 * all)}% of all the houses); Landfall, not shown the place, expected ${n(fair(t0))}. At every distance, found and expected agree within about ${within(E.track_bands)}%.</p>
+      <p class="gnote"><b>${spared ? "Somewhat." : "No."}</b> ${spared ? "Houses near the path were damaged less often than the rest, though a hurricane's calm eye keeps moving, so they still get the eye wall." : "A hurricane's calm eye keeps moving, so houses near its path still get the eye wall."} Within ${t0.to} miles of the track, ${t0.found.toLocaleString()} of ${t0.houses.toLocaleString()} houses were damaged (${share(t0.found, t0.houses)}, against ${Math.round(100 * all)}% of all the houses); Landfall, not shown the place, expected ${n(fair(t0))}. At every distance, found and expected agree within about ${within(E.track_bands)}%.</p>
       ${numbers(`<table class="sqtable proof bands">${head0("Miles from track")}<tbody>${E.track_bands.map((r) => row(r, bandLab(r), false)).join("")}</tbody></table>`)}
     </section>
     <section class="pf-sec"><h4 class="pf-h">Each place, checked without it</h4>
@@ -1349,7 +1356,7 @@ function sqPanel() {
     years,
     water: waterBlock(water),
     strengthen: sqTab === "strengthen" ? strengthenBlock(sqs, curT, curC) : "",
-    proof: proofBlock(curT === "hurricane" && sqs.length === 1 && sqs[0][1].ev.site && sqs[0][1].ev.site.gusts ? sqs[0][1].ev.site.gusts[curC] : null, curT),
+    proof: proofBlock(curT === "hurricane" && sqs.length === 1 && sqs[0][1].ev.site && sqs[0][1].ev.site.gusts ? sqs[0][1].ev.site.gusts[curC] : null, curT, curCat && curCat.label),
     map: `<div class="chips" role="group" aria-label="Odds">${chips(["chance", "severe", "loss", "flooded"])}</div>
       <div class="chips quiet" role="group" aria-label="Building facts">${chips(["age", "construction", "green", "occupancy"])}</div>
       <div class="sqview" role="group" aria-label="Show">${[["blocks", "Blocks"], ["buildings", "Each building"]].map(([v, t]) => `<button type="button" data-view="${v}" class="${v === sqView ? "on" : ""}" aria-pressed="${v === sqView}">${t}</button>`).join("")}</div>
