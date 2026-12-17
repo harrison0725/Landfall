@@ -277,3 +277,56 @@ def test_roof_switches_only_move_houses():
     w = hazards.what_if([_house()] * 50, "FL", place)
     ids = [s["id"] for s in w["switches"]]
     assert w["totals"][str(1 << ids.index("hip"))]["hurricane:cat3"][0] < w["totals"]["0"]["hurricane:cat3"][0]
+
+
+def test_water_repairs_follow_the_fia_curve_above_the_floor():
+    """Interior water repairs (drywall, insulation, wood panels): chance of water inside times the FIA
+    building loss at that depth above the first floor; nothing when the water stays below it."""
+    xs, ps = hazards._table("flood_floors.json")["fia_structure_loss"]["one_floor"]
+    b = wood_old()
+    assert hazards.water_repair_at_floor(0, b) == 0 and hazards.water_repair_at_floor(-2, b) == 0
+    assert hazards.water_repair_at_floor(3, b) == ps[xs.index(3.0)]  # 0.28 of value at 3 ft above the floor
+    assert hazards.water_repair_at_floor(3, b | {"stories": 2}) < hazards.water_repair_at_floor(3, b)
+    assert hazards.water_repair_share([0], b) == 0 and hazards.water_repair_share([], b) == 0
+    with uncalibrated():
+        fl = hazards._table("flood_floors.json")["first_floor_ft"]
+        floors = fl["slab"][:: max(1, len(fl["slab"]) // 60)]
+        want = sum(hazards._interp(xs, ps, 4 - f) for f in floors if 4 > f) / len(floors)
+        assert abs(hazards.water_repair_share([4], b) - want) < 1e-12
+        # = chance of water inside x expected share when wet
+        wet = hazards.flood_at([4], b)[3]
+        when_wet = [hazards._interp(xs, ps, 4 - f) for f in floors if 4 > f]
+        assert abs(hazards.water_repair_share([4], b) - wet * sum(when_wet) / len(when_wet)) < 1e-12
+    # more water costs more; raised floors less; a cap limits each outcome
+    assert hazards.water_repair_share([2], b) < hazards.water_repair_share([6], b) < hazards.water_repair_share([10], b)
+    assert hazards.water_repair_share([6], b | {"raise_ft": 3}) < hazards.water_repair_share([6], b)
+    assert hazards.water_repair_share([10], b, cap=0.1) <= 0.1 + 1e-12
+
+
+def test_water_repairs_leave_damage_counts_alone():
+    """The owner's rule: water inside isn't structural damage. The water repair cost is a fifth number
+    next to the others, and the damage odds are exactly what modeled() gives."""
+    bs = [wood_old() | {"surge": (0, 3, 6, 9, 12)}, wood_old() | {"foundation": "piles", "flood_zone": "VE", "surge": (2, 4, 8, 10, 14)}]
+    classes, index = hazards.odds_table(bs, "FL")
+    for b, i in zip(bs, index):
+        o = classes[i]["odds"]
+        for sid, v in o.items():
+            assert len(v) == 5
+            t, _c = sid.split(":")
+            if t in ("tornado", "earthquake") or t in hazards.MEASURED:
+                assert v[4] is None
+        d, s, loss, wet = hazards.flood(3, b, "FL")
+        assert o["flood:ft3"][:4] == [round(d, 2), round(s, 2), round(loss, 3), round(wet, 2)]
+        assert 0 < o["flood:ft3"][4] <= o["flood:ft3"][2] + 1e-3  # inside the repair total
+        assert (o["hurricane:cat1"][4] == 0.0) == (b["surge"][0] == 0)  # no surge, no water repairs
+        assert o["hurricane:cat5"][4] > 0
+
+
+def test_water_repair_evidence_matches_the_check():
+    import json
+
+    r = json.loads((Path(__file__).resolve().parents[1] / "eval" / "research" / "water_cost.json").read_text())
+    c = hazards.WATER_REPAIR_CHECK
+    assert r["verdict"] == c["verdict"] and r["towns_within_factor_2"] == c["within_factor_2"]
+    assert [t["ratio_predicted_to_nfip"] for t in r["towns"]] == c["ratios"]
+    assert ("Rough" in hazards.WATER_REPAIR_EVIDENCE) == (c["verdict"] == "rough")

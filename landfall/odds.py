@@ -549,6 +549,13 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
         "expected_repair_dollars": (round(sum((classes[i]["odds"][sid][2] or 0) * (r.get("value") or 0) for r, i in zip(rows, index)))
                                     if index and classes[index[0]]["odds"][sid][2] is not None else None),
         "rebuild_value_dollars": round(sum(r.get("value") or 0 for r in rows)),
+        # interior water repairs (drywall, insulation, wood panels): apart from the damage counts, already inside
+        # expected_repair_dollars
+        "expected_water_repair_dollars": (round(sum((classes[i]["odds"][sid][4] or 0) * (r.get("value") or 0) for r, i in zip(rows, index)))
+                                          if index and classes[index[0]]["odds"][sid][4] is not None else None),
+        "water_repairs_means": {"what": "expected cost to replace what water above the first floor ruins (drywall, insulation, "
+                                        "wood panels and floors); included in the repair total, not counted as damage",
+                                "source": hazards.WATER_REPAIR_SOURCE, "evidence": hazards.WATER_REPAIR_EVIDENCE},
         "range_sd_log": range_sd(),
         "outlook": outlook,
         "what_if": what_if,

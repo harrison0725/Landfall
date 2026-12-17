@@ -645,7 +645,7 @@ function applyScenario(sq) {
   const ev = sq.ev;
   for (const p of ev.points) {
     const c = ev.classes && ev.classes[p.cls];
-    if (c && sqScenario && c.odds[sqScenario]) { p.chance_damaged = c.odds[sqScenario][0]; p.chance_severe = c.odds[sqScenario][1]; p.repair = c.odds[sqScenario][2] ?? null; p.flooded = c.odds[sqScenario][3] ?? null; p.dollars = p.repair != null && p.value ? p.repair * p.value : null; p.measured = (c.measured || {})[sqScenario] || null; }
+    if (c && sqScenario && c.odds[sqScenario]) { p.chance_damaged = c.odds[sqScenario][0]; p.chance_severe = c.odds[sqScenario][1]; p.repair = c.odds[sqScenario][2] ?? null; p.flooded = c.odds[sqScenario][3] ?? null; p.dollars = p.repair != null && p.value ? p.repair * p.value : null; p.water_repair = c.odds[sqScenario][4] ?? null; p.measured = (c.measured || {})[sqScenario] || null; }
   }
   for (const b of sq.cells) { b.avg = avgOf(b.pts); b.val = avgOf(b.pts, METRIC[sqColorBy] || "chance_damaged"); }
   const sum = (pts, f) => pts.reduce((t, p) => t + (f(p) || 0), 0);
@@ -656,6 +656,8 @@ function applyScenario(sq) {
     damaged: sum(ev.points, (p) => p.chance_damaged), bad: sum(ev.points, (p) => p.chance_severe),
     wet: ev.points.some((p) => p.flooded != null) ? sum(ev.points, (p) => p.flooded) : null,
     dollars: hasRepair ? sum(ev.points, (p) => p.dollars) : null, value: sum(ev.points, (p) => p.value),
+    // interior water repairs (drywall, insulation, wood panels): inside the repair total, not counted as damage
+    waterDollars: ev.points.some((p) => p.water_repair != null) ? sum(ev.points, (p) => (p.water_repair && p.value ? p.water_repair * p.value : 0)) : null,
     noValue: ev.points.filter((p) => !p.value).length,
   };
   const rsd = ev.range_sd_log ? (String(sqScenario).startsWith("hurricane") ? ev.range_sd_log.hurricane : ev.range_sd_log.other) : null;
@@ -1022,6 +1024,13 @@ function sqPanel() {
   const likely = (r) => (r && r[1] > r[0] ? `likely ${r[0].toLocaleString()} to ${r[1].toLocaleString()}` : "");
   const pct = (v) => (v >= 0.995 ? "99%+" : v < 0.005 ? "<1%" : `${Math.round(100 * v)}%`);
   const head = (k, right, on) => `<div class="sqhead"><b>${esc(k)}</b><span>${right}</span></div>`;
+  // water repairs: what soaked drywall, insulation and wood panels cost to replace, for disasters with water
+  const waterTile = (st, ev) => {
+    if (st.waterDollars == null || st.wet == null || st.wet < 0.05) return "";
+    const why = (ev.water_repairs_means && ev.water_repairs_means.evidence) || "";
+    return `<div class="tile water"><div class="lab">Water repairs: about <b>${st.waterDollars < 500 ? "$0" : money(st.waterDollars)}</b> for ${st.wet < 1 ? "the one building that might get" : `the ${n0(st.wet)} buildings likely to get`} water inside (drywall, insulation and wood panels soaked)</div>
+      <div class="sub">Part of the likely repairs above, and not counted as damage. ${esc(why)}</div></div>`;
+  };
   // one card per square: what this disaster would do
   const card = ([k, sq]) => {
     const st = sq.stats;
@@ -1034,6 +1043,7 @@ function sqPanel() {
           ${tile(ofN(st.bad), "badly damaged or destroyed", [likely(st.badRange), `${avgOf(st.bad)} chance each`].filter(Boolean).join(" · "), st.bad / N, "bad")}
           ${st.dollars == null ? tile("–", "repair cost", "not available for this disaster", null, "money") : tile(st.dollars < 500 ? "$0" : money(st.dollars), "likely repairs", `of ${money(st.value)} to rebuild them all`, st.value ? st.dollars / st.value : null, "money")}
           ${st.wet != null ? tile(ofN(st.wet), "get water inside", "flooding, not counted as damage", st.wet / N, "wet") : ""}
+          ${waterTile(st, sq.ev)}
         </div>`;
     const ss = sq.ev.site;
     const ci = ["cat1", "cat2", "cat3", "cat4", "cat5"].indexOf(curC);

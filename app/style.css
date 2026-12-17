@@ -327,6 +327,8 @@ ul.sources { padding-left: 18px; }
 .tile.money .big { color: var(--accent); }
 .tile.money .tbar i { background: var(--accent); }
 .tile.wet .tbar i { background: #3f7fbf; }
+.tile.water { grid-column: 1 / -1; border-left: 3px solid #3f7fbf; }
+.tile.water .lab b { color: var(--accent); }
 .tile.future .big { color: #d9480f; }
 .facts { display: flex; flex-wrap: wrap; gap: 4px; }
 .facts span { font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
