@@ -56,7 +56,7 @@ Guesses that didn't hold up were replaced. They are listed at the end under "Fix
 | Roof shape: gable or hip by year built (69% gable before 1976, 56% 1976-2001, 47% 2002 on) | 2,551 houses whose roof shape field surveys recorded (WiSPD, PRJ-4186; `scripts/roof_shapes.py`). Hip roofs had 0.66 times the odds of roof damage at the same wind (0.54-0.81), as Hazus expects | measured (new) |
 | Water damage | Helene survey (DesignSafe PRJ-6245) and two more surveyed towns, by water above the floor | measured |
 | Water damage for river floods | Measured on the coast (A zones, where waves were small). River floods are slower and carry no salt, so this probably runs a little high for them | measured elsewhere, noted |
-| Repair cost from water | FEMA FIA depth-damage curves | sourced |
+| Repair cost from water | FEMA FIA depth-damage curves; for surge raised by the water's depth outside (about 1.0x with 1 ft, 1.3x at 4 ft, 1.6x at 12 ft), fit to 9,044 Florida single-family NFIP claims with tidal water inside from storms other than Helene and Ian (`scripts/build_water_cal.py`) | sourced, calibrated (new Dec 17) |
 | Wind + water combined | Hazus combination table | sourced |
 | Roof cover, where known (tile 0.28x, metal 0.68x, 3-tab shingles 1.49x the odds of damage of laminated shingles) | 2,804 houses in the WiSPD surveys, same wind, era and storm (`scripts/roof_cover.py`). Used for "damaged" only: held out by storm it improved log loss (0.635 to 0.620) but not for bad damage | measured (new) |
 | Garage: the ruleset's standard garage | Surveyed: 41% of homes to 1976 have one, 57% 1977-2000, 73% after. But homes with garages had less damage (odds 0.53), the opposite of Hazus, and mixing the shares in scored worse, so the default stays | measured, default kept |
@@ -70,7 +70,7 @@ Guesses that didn't hold up were replaced. They are listed at the end under "Fix
 
 | What | Where it comes from | Kind |
 |---|---|---|
-| Building value (US) | NSI structure value, or the Florida tax roll | sourced |
+| Building value (US) | NSI structure value x 1.25: NSI gives a depreciated value in its base-year dollars; NFIP replacement costs ran 1.25x NSI values at 2024 prices in 30 Florida zips (5% a year; zips spread 0.93-1.79). Or the Florida tax roll | sourced, calibrated (new Dec 17) |
 | Building value (outside the US) | JRC global damage database (Huizinga et al. 2017), national averages in 2010 prices, not adjusted for inflation (the output says so) | sourced, dated |
 | Cost by water above the floor | FEMA P-784 (Substantial Damage Estimator) bands | sourced |
 | Cost by damage category | Hazus repair cost per damage state for homes: 2%, 10%, 44.7%, 100% | sourced (new) |

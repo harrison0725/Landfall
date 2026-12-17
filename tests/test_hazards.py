@@ -327,6 +327,7 @@ def test_water_repair_evidence_matches_the_check():
 
     r = json.loads((Path(__file__).resolve().parents[1] / "eval" / "research" / "water_cost.json").read_text())
     c = hazards.WATER_REPAIR_CHECK
+    r = r["after"]  # the calibrated number, as the app gives it
     assert r["verdict"] == c["verdict"] and r["towns_within_factor_2"] == c["within_factor_2"]
     assert [t["ratio_predicted_to_nfip"] for t in r["towns"]] == c["ratios"]
     assert ("Rough" in hazards.WATER_REPAIR_EVIDENCE) == (c["verdict"] == "rough")
@@ -342,3 +343,39 @@ def test_water_repairs_never_exceed_all_repairs():
         if o[2] is not None and o[4] is not None:
             assert o[4] <= o[2], sid
     assert classes[0]["odds"]["hurricane:cat1"][4] > 0
+
+
+def test_surge_water_repairs_follow_the_claims_fit():
+    """Surge repairs are raised by the water's depth outside (fit on Florida flood claims from storms other
+    than Helene and Ian); rain and river floods keep the plain FIA curve; damage odds don't move."""
+    c = hazards.water_cal()
+    assert c and set(c["held_out_storms"]) == {"Hurricane Helene", "Hurricane Ian"}
+    m = [hazards.surge_multiplier(x) for x in (1, 4, 12)]
+    assert m[0] < m[1] < m[2] and 0.9 < m[0] < 1.2 and m[2] < 2
+    assert hazards.surge_multiplier(0) == 1.0
+    b = wood_old()
+    assert hazards.water_repair_share([6], b, surge=True) > hazards.water_repair_share([6], b)
+    assert hazards.water_repair_share([10], b, surge=True, cap=0.1) <= 0.1 + 1e-12
+    assert hazards.water_repair_at_floor(3, b, 6) == min(hazards.water_repair_at_floor(3, b) * hazards.surge_multiplier(6), 1.0)
+    on = hazards.flood_at([6], b, surge=True)
+    hazards.USE_WATER_CAL = False
+    try:
+        off = hazards.flood_at([6], b, surge=True)
+        assert hazards.flood_at([6], b) == hazards.flood_at([6], b)  # floods: no claims multiplier either way
+        flood_off = hazards.flood_at([6], b)
+        assert hazards.rebuild_value(100_000) == 100_000
+    finally:
+        hazards.USE_WATER_CAL = True
+    assert hazards.flood_at([6], b) == flood_off
+    assert on[0] == off[0] and on[1] == off[1] and on[3] == off[3]  # damage, severe, wet unchanged
+    assert on[2] > off[2]  # only the repair share moves
+
+
+def test_rebuild_value_is_full_cost_today():
+    # the structure inventory's value is depreciated and in its base-year dollars; repairs are paid at full
+    # replacement cost: NFIP replacement costs vs inventory values in 30 training zips, at 2024 prices
+    f = hazards.rebuild_factor()
+    assert 1.0 < f < 1.6
+    assert hazards.rebuild_value(200_000) == round(200_000 * f) and hazards.rebuild_value(None) is None
+    z = hazards.water_cal()["rebuild_value"]["zips"]
+    assert len(z) >= 25 and not {"32625", "32648", "33931"} & {r["zip"] for r in z}  # the town check's zips stay out

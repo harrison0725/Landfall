@@ -267,8 +267,9 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
             # ground height, ft NAVD88 (the structure inventory's, from USGS elevation data; within 0.3 ft of the
             # surveyors' at Cedar Key and Horseshoe Beach, median of 1,057 buildings): sets surge depth
             "ground_ft": round(p["ground_elv"], 1) if p.get("ground_elv") is not None else None,
-            # what it would cost to rebuild the structure (not the land or contents), national structure inventory
-            "value": round(p["val_struct"]) if p.get("val_struct") else None,
+            # what it would cost to rebuild the structure (not the land or contents): the national structure
+            # inventory's depreciated value raised to full rebuild cost at 2024 prices (hazards.rebuild_factor)
+            "value": hazards.rebuild_value(p.get("val_struct")),
             # who uses it (landfall/occupancy.py); the address is only used to look up rental licenses
             **({"homestead": facts["homestead"], "land_use": facts["land_use"], "res_units": facts["res_units"], "_addr": facts["address"], "_city": facts["city"]} if facts else {}),
             **({"_units": len(cu), "_hmst_units": sum(cu)} if facts and (cu := condo.get(f"{facts['city'].upper()}|{norm(facts['address'])}")) else {}),

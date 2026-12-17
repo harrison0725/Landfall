@@ -44,6 +44,10 @@ Where each number comes from (tables built by scripts/build_hazards.py):
   above the first floor (soaked drywall, insulation and wood panels), given
   in dollars on its own and never counted as damage; checked against flood
   insurance payouts after Helene and Ian (scripts/water_cost_check.py).
+  For surge the curve is raised by what flood insurance adjusters found on
+  other Florida storms (deeper water outside, more repairs at the same
+  depth inside), and all repair dollars use today's full rebuild cost, not
+  the inventory's depreciated value (scripts/build_water_cal.py).
 
 "Damaged" means Hazus damage state 2 (moderate) or worse; "severe" means
 damage state 3 or worse (wind) or extensive or worse (earthquake); for
@@ -662,7 +666,7 @@ def hurricane(gust: float, depth: float, b: dict, state: str | None) -> tuple[fl
     else:
         fd, fs, fl, wet = flood_at([depth], b, surge=True, state=state)
         d, s, loss = 1 - (1 - wd) * (1 - fd), 1 - (1 - ws) * (1 - fs), combine_losses(wl, fl)
-    floor = water_repair_share([depth], b) if depth and b.get("upkeep_points") is not None else 0.0
+    floor = water_repair_share([depth], b, surge=True) if depth and b.get("upkeep_points") is not None else 0.0
     d, s, loss = _upkeep(d, s, loss, b, floor)
     return d, s, loss, wet
 
@@ -822,10 +826,11 @@ def flood_at(depths: list[float], b: dict, surge: bool = False, state: str | Non
     n = len(depths) * len(fs)
     d = s = loss = wet = 0.0
     for x in depths:
+        m = surge_multiplier(x) if surge else 1.0
         for f in fs:
             d += rate("damaged", x - f, x)
             s += rate("severe", x - f, x)
-            loss += _interp(xs, ps, x - f)
+            loss += min(_interp(xs, ps, x - f) * m, 1.0)
             wet += x > f
     return d / n, s / n, loss / n, wet / n
 
@@ -843,26 +848,69 @@ def flood(depth_ft: float, b: dict, state: str | None = None) -> tuple[float, fl
 # V zone), read only where the water is above the first floor. The repair total already includes it (Hazus
 # combines it with wind), so this is a breakdown of that total, not extra money.
 WATER_REPAIR_SOURCE = ("FEMA Hazus Flood v6.1 FIA depth-damage curves for building loss (single-family, no basement, "
-                       "one or two floors, A or V zone), counted only where water is above the first floor")
+                       "one or two floors, A or V zone), counted only where water is above the first floor; for surge raised by "
+                       "the water's depth outside and on full rebuild cost at 2024 prices, both fit to Florida flood insurance "
+                       "claims from storms other than Helene and Ian (scripts/build_water_cal.py)")
 
 
 # How the number held up against real money (scripts/water_cost_check.py, eval/research/water_cost.json):
 # National Flood Insurance Program building payments after Helene (Cedar Key, Horseshoe Beach) and Ian
-# (Fort Myers Beach) against this number for the surveyed buildings of each town. Bar set beforehand: per
-# wet building within a factor of 2 of the mean paid claim in 2 of 3 towns. It was 0.46, 0.44 and 0.34 of
-# it, so the bar failed: the number is rough and runs low (the curve gives a smaller share of value than
-# adjusters found, and the structure inventory's rebuild cost is below insured values).
-WATER_REPAIR_EVIDENCE = ("Rough, and likely low: after Helene and Ian, flood insurance paid 2 to 3 times more per building claim "
-                         "in Cedar Key, Horseshoe Beach and Fort Myers Beach than this predicts per flooded building, with each building "
-                         "counted up to the $250,000 flood insurance limit (about 1.7 to 2.2 times more without that limit).")
-WATER_REPAIR_CHECK = {"towns": 3, "within_factor_2": 0, "ratios": [0.46, 0.44, 0.34], "verdict": "rough"}
+# (Fort Myers Beach) against this number for the surveyed buildings of each town. Neither storm nor these
+# zips were used in the fit. Bar set beforehand: per wet building within a factor of 2 of the mean paid claim
+# in 2 of 3 towns. Plain curve on the inventory value: 0.46, 0.44 and 0.34 (failed). Calibrated:
+# 0.69, 0.78 and 0.54 (passed, 3 of 3). For house-size buildings against the adjusters' assessed
+# damage on single-family claims: 0.41, 0.38 and 0.52 before, 0.70, 0.72 and 0.97 after (checked after the
+# fact). Storm to storm the real share has been 0.7 to 1.5 times the calibrated one (leave-one-storm-out).
+WATER_REPAIR_EVIDENCE = ("Checked against flood insurance after Helene and Ian, which were kept out of the fit. Per flooded building, "
+                         "this comes to 54% to 78% of the average building claim flood insurance paid in Cedar Key, Horseshoe Beach and "
+                         "Fort Myers Beach (the FEMA curve alone gave 34% to 46%), and 70% to 97% of the damage adjusters found on "
+                         "single-family homes. It may still run a little low, and a single storm can be a third or more higher or lower.")
+WATER_REPAIR_CHECK = {"towns": 3, "within_factor_2": 3, "ratios": [0.69, 0.78, 0.54], "verdict": "supported"}
 
 
-def water_repair_share(depths: list[float], b: dict, cap: float = 1.0) -> float:
+USE_WATER_CAL = True  # scripts/water_cost_check.py turns it off to score the plain curve and inventory value
+
+
+def water_cal() -> dict | None:
+    """The fit to flood insurance claims (scripts/build_water_cal.py), or None without it."""
+    if not USE_CALIBRATION or not USE_WATER_CAL:
+        return None
+    try:
+        return _table("water_cal.json")
+    except FileNotFoundError:
+        return None
+
+
+def surge_multiplier(depth_ft: float) -> float:
+    """How much more of the rebuild cost surge repairs take than the FIA curve gives, by the water's depth
+    outside (ft above the ground). Fit on 9,044 Florida single-family flood insurance claims with tidal water
+    inside, from storms other than Helene and Ian: the adjuster's building damage / the policy's replacement
+    cost, against the curve at the measured depth inside. About 1.0 with a foot outside, 1.3 at 4 ft, 1.6 at
+    12 ft (waves and moving water). Rain and river floods sit near the curve, so they keep it as it is."""
+    c = water_cal()
+    if not c or not depth_ft or depth_ft <= 0:
+        return 1.0
+    m = c["surge_multiplier"]
+    return m["a"] + m["b"] * math.log1p(min(depth_ft, 20.0))
+
+
+def rebuild_factor() -> float:
+    """National Structure Inventory value (depreciated, in its base-year dollars) to full rebuild cost at
+    2024 prices: NFIP replacement costs against NSI values in 30 Florida zips (1.0 without the fit)."""
+    c = water_cal()
+    return c["rebuild_value"]["factor"] if c else 1.0
+
+
+def rebuild_value(val_struct: float | None) -> int | None:
+    return round(val_struct * rebuild_factor()) if val_struct else None
+
+
+def water_repair_share(depths: list[float], b: dict, cap: float = 1.0, surge: bool = False) -> float:
     """Expected interior water repair cost as a share of the building's value: averaged over the
     water depths (ft above the ground) and the surveyed first-floor heights for this foundation (as
     flood_at), the FIA building loss at the depth above the first floor where water is above it, and 0
     where it isn't. Equal to (chance of water inside) x (expected repair share given water inside).
+    surge raises the curve by surge_multiplier at that depth, as flood_at does for the repair total.
     cap limits each outcome's share (e.g. an insurance limit / value)."""
     if not depths or not any(x > 0 for x in depths):
         return 0.0
@@ -877,20 +925,21 @@ def water_repair_share(depths: list[float], b: dict, cap: float = 1.0) -> float:
     xs, ps = t["fia_structure_loss"][("two_floors" if two else "one_floor") + ("_v" if v else "")]
     step = max(1, len(floors) // 60)  # the same floors flood_at averages over
     fs = floors[::step]
-    tot = sum(min(_interp(xs, ps, x - f), cap) for x in depths for f in fs if x > f)
+    tot = sum(min(_interp(xs, ps, x - f) * (surge_multiplier(x) if surge else 1.0), cap, 1.0) for x in depths for f in fs if x > f)
     return tot / (len(depths) * len(fs))
 
 
-def water_repair_at_floor(above_floor_ft: float, b: dict) -> float:
+def water_repair_at_floor(above_floor_ft: float, b: dict, surge_depth_ft: float | None = None) -> float:
     """The same curve for a building whose first-floor height is known: repair share of value at this
-    much water above the first floor (0 when the water stays below it)."""
+    much water above the first floor (0 when the water stays below it); with surge_depth_ft (water
+    outside, ft above the ground) raised for surge as water_repair_share does."""
     if above_floor_ft is None or not above_floor_ft > 0:
         return 0.0
     t = _table("flood_floors.json")
     two = (b.get("stories") or 1) >= 2
     v = (b.get("flood_zone") or "").upper().startswith("V")
     xs, ps = t["fia_structure_loss"][("two_floors" if two else "one_floor") + ("_v" if v else "")]
-    return _interp(xs, ps, above_floor_ft)
+    return min(_interp(xs, ps, above_floor_ft) * surge_multiplier(surge_depth_ft or 0), 1.0)
 
 
 def modeled(t: str, intensity: float, b: dict, state: str | None, depth: float = 0) -> tuple:
@@ -966,7 +1015,7 @@ def odds_table(buildings: list[dict], state: str | None, place: dict | None = No
                         depth = surge[list(SURGE_LAYERS).index(cid)] if surge else 0
                     d, sv, loss, wet = modeled(t, x, b, state, depth)
                     # interior water repairs (share of value), apart from the damage counts and inside the repair total
-                    water = None if wet is None else round(water_repair_share([depth if t == "hurricane" else x], b), 3)
+                    water = None if wet is None else round(water_repair_share([depth if t == "hurricane" else x], b, surge=t == "hurricane"), 3)
                     # the water part is a breakdown of the repair total, so the total is never below it: good
                     # upkeep (street photos) lowers the hurricane total with the chance of damage, but not the
                     # water that comes inside, and without this the water repairs could exceed all repairs
@@ -1068,7 +1117,7 @@ def what_if(buildings: list[dict], state: str | None, place: dict | None = None)
                     if kf not in memo:
                         bf = changed(b, fm)
                         memo[kf] = (*flood_at([depth], bf, surge=True, state=state),
-                                    water_repair_share([depth], bf) if b.get("upkeep_points") is not None else 0.0)
+                                    water_repair_share([depth], bf, surge=True) if b.get("upkeep_points") is not None else 0.0)
                     fd, fs, fl, wet, water = memo[kf]
                 acc = out[f"hurricane:{cid}"]
                 hd, hs, hl = _upkeep(1 - (1 - wd) * (1 - fd), 1 - (1 - ws) * (1 - fs), combine_losses(wl, fl) if depth else wl, b, water)
