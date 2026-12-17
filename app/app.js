@@ -1134,13 +1134,13 @@ function sqPanel() {
     const shareTxt = share == null ? "" : share < 0.005 ? "under 1%" : `${Math.round(100 * share)}%`;
     const low = /likely low/i.test(why);
     return `<div class="tile wr-tile">
-      <div class="wr-top"><span class="wr-name">Water repairs</span>${low ? `<span class="wr-flag" title="${esc(why)}">Rough, likely low</span>` : ""}</div>
+      <div class="wr-top"><span class="wr-name">Water repairs</span>${why ? `<span class="wr-flag" title="${esc(why)}">${low ? "Rough, likely low" : "Checked against flood claims"}</span>` : ""}</div>
       <div class="wr-big"><b>${smallMoney(w)}</b><span>${shareTxt ? `${shareTxt} of the likely repairs` : "part of the likely repairs"}</span></div>
       ${share != null ? `<div class="wr-bar" role="img" aria-label="Of ${money(tot)} in likely repairs, about ${smallMoney(w)} is water inside and ${smallMoney(other)} is other damage.">
         ${w ? `<i class="wr-w" style="flex:${w} 1 0"></i>` : ""}${other ? `<i class="wr-o" style="flex:${other} 1 0"></i>` : ""}</div>
       <div class="wr-key"><span><i class="wr-w"></i>Water inside ${smallMoney(w)}</span><span><i class="wr-o"></i>Other repairs ${smallMoney(other)}</span></div>` : ""}
       <div class="lab">For ${who} water inside: drywall, insulation and wood panels soaked. Part of the likely repairs above, and not counted as damage.</div>
-      ${why ? `<details class="wr-why"><summary>Why this is rough</summary><p>${esc(why)}</p></details>` : ""}</div>`;
+      ${why ? `<details class="wr-why"><summary>${low ? "Why this is rough" : "How this was checked"}</summary><p>${esc(why)}</p></details>` : ""}</div>`;
   };
   // one card per square: what this disaster would do
   const card = ([k, sq]) => {

@@ -1,0 +1,422 @@
+{
+ "source": "OpenFEMA NfipClaims v3, Florida single-family claims since 2016 (Helene and Ian left out of every fit); USACE National Structure Inventory; Census TIGERweb ZCTA outlines. scripts/build_water_cal.py",
+ "held_out_storms": [
+  "Hurricane Helene",
+  "Hurricane Ian"
+ ],
+ "surge_multiplier": {
+  "formula": "a + b ln(1 + ft of water outside, at most 20), on the FIA curve, surge only",
+  "a": 0.9629,
+  "b": 0.2263,
+  "bins": [
+   {
+    "outside_ft": "-0.001-1",
+    "claims": 2910,
+    "mid_ft": 0.75,
+    "found_share": 0.181,
+    "curve_share": 0.174,
+    "multiplier": 1.037
+   },
+   {
+    "outside_ft": "1-2",
+    "claims": 3508,
+    "mid_ft": 1.4166666666666667,
+    "found_share": 0.235,
+    "curve_share": 0.187,
+    "multiplier": 1.254
+   },
+   {
+    "outside_ft": "2-3",
+    "claims": 1340,
+    "mid_ft": 2.5,
+    "found_share": 0.222,
+    "curve_share": 0.193,
+    "multiplier": 1.151
+   },
+   {
+    "outside_ft": "3-4",
+    "claims": 533,
+    "mid_ft": 3.4166666666666665,
+    "found_share": 0.246,
+    "curve_share": 0.208,
+    "multiplier": 1.184
+   },
+   {
+    "outside_ft": "4-6",
+    "claims": 454,
+    "mid_ft": 4.75,
+    "found_share": 0.313,
+    "curve_share": 0.23,
+    "multiplier": 1.361
+   },
+   {
+    "outside_ft": "6-8",
+    "claims": 147,
+    "mid_ft": 7.166666666666667,
+    "found_share": 0.38,
+    "curve_share": 0.266,
+    "multiplier": 1.427
+   },
+   {
+    "outside_ft": "8-12",
+    "claims": 115,
+    "mid_ft": 10.0,
+    "found_share": 0.519,
+    "curve_share": 0.312,
+    "multiplier": 1.664
+   },
+   {
+    "outside_ft": "12-40",
+    "claims": 30,
+    "mid_ft": 15.125,
+    "found_share": 0.582,
+    "curve_share": 0.334,
+    "multiplier": 1.743
+   }
+  ],
+  "train": {
+   "claims": 9044,
+   "found_share": 0.227,
+   "curve_share": 0.191,
+   "calibrated_share": 0.226
+  },
+  "held_out": {
+   "claims": 21780,
+   "found_share": 0.314,
+   "curve_share": 0.218,
+   "calibrated_share": 0.269
+  },
+  "held_out_by_storm": {
+   "Hurricane Helene": {
+    "claims": 14019,
+    "found_share": 0.335,
+    "curve_share": 0.22,
+    "calibrated_share": 0.273
+   },
+   "Hurricane Ian": {
+    "claims": 7761,
+    "found_share": 0.277,
+    "curve_share": 0.215,
+    "calibrated_share": 0.261
+   }
+  },
+  "leave_one_storm_out": [
+   {
+    "storm": "December Nor'easter",
+    "claims": 103,
+    "found_share": 0.122,
+    "curve_share": 0.187,
+    "calibrated_share": 0.212
+   },
+   {
+    "storm": "Hurricane Eta",
+    "claims": 294,
+    "found_share": 0.205,
+    "curve_share": 0.185,
+    "calibrated_share": 0.208
+   },
+   {
+    "storm": "Hurricane Idalia",
+    "claims": 1535,
+    "found_share": 0.293,
+    "curve_share": 0.196,
+    "calibrated_share": 0.21
+   },
+   {
+    "storm": "Hurricane Irma",
+    "claims": 1559,
+    "found_share": 0.201,
+    "curve_share": 0.182,
+    "calibrated_share": 0.22
+   },
+   {
+    "storm": "Hurricane Matthew",
+    "claims": 947,
+    "found_share": 0.188,
+    "curve_share": 0.168,
+    "calibrated_share": 0.196
+   },
+   {
+    "storm": "Hurricane Michael",
+    "claims": 797,
+    "found_share": 0.352,
+    "curve_share": 0.204,
+    "calibrated_share": 0.234
+   },
+   {
+    "storm": "Hurricane Milton",
+    "claims": 2887,
+    "found_share": 0.214,
+    "curve_share": 0.201,
+    "calibrated_share": 0.252
+   },
+   {
+    "storm": "Hurricane Nicole",
+    "claims": 208,
+    "found_share": 0.135,
+    "curve_share": 0.169,
+    "calibrated_share": 0.194
+   },
+   {
+    "storm": "Hurricane Sally",
+    "claims": 456,
+    "found_share": 0.148,
+    "curve_share": 0.179,
+    "calibrated_share": 0.219
+   }
+  ],
+  "rain_and_river_found_to_curve": 1.006
+ },
+ "rebuild_value": {
+  "factor": 1.25,
+  "dollars_of": 2024,
+  "per_year": 1.052,
+  "zip_spread_90pct": [
+   0.93,
+   1.79
+  ],
+  "zips": [
+   {
+    "zip": "32068",
+    "claims": 285,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 227555,
+    "nsi_median_value": 268301,
+    "ratio": 0.848
+   },
+   {
+    "zip": "32080",
+    "claims": 1818,
+    "year_of_loss": 2016,
+    "nfip_median_replacement_cost": 210056,
+    "nsi_median_value": 280046,
+    "ratio": 0.75
+   },
+   {
+    "zip": "32082",
+    "claims": 573,
+    "year_of_loss": 2016,
+    "nfip_median_replacement_cost": 402981,
+    "nsi_median_value": 556366,
+    "ratio": 0.724
+   },
+   {
+    "zip": "32084",
+    "claims": 1158,
+    "year_of_loss": 2016,
+    "nfip_median_replacement_cost": 213444,
+    "nsi_median_value": 228282,
+    "ratio": 0.935
+   },
+   {
+    "zip": "32119",
+    "claims": 501,
+    "year_of_loss": 2024,
+    "nfip_median_replacement_cost": 251503,
+    "nsi_median_value": 139035,
+    "ratio": 1.809
+   },
+   {
+    "zip": "32127",
+    "claims": 476,
+    "year_of_loss": 2024,
+    "nfip_median_replacement_cost": 248977,
+    "nsi_median_value": 218227,
+    "ratio": 1.141
+   },
+   {
+    "zip": "32136",
+    "claims": 677,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 208472,
+    "nsi_median_value": 250172,
+    "ratio": 0.833
+   },
+   {
+    "zip": "32137",
+    "claims": 343,
+    "year_of_loss": 2016,
+    "nfip_median_replacement_cost": 207978,
+    "nsi_median_value": 261497,
+    "ratio": 0.795
+   },
+   {
+    "zip": "32210",
+    "claims": 322,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 308755,
+    "nsi_median_value": 160992,
+    "ratio": 1.918
+   },
+   {
+    "zip": "32328",
+    "claims": 418,
+    "year_of_loss": 2018,
+    "nfip_median_replacement_cost": 257683,
+    "nsi_median_value": 234997,
+    "ratio": 1.097
+   },
+   {
+    "zip": "32405",
+    "claims": 310,
+    "year_of_loss": 2018,
+    "nfip_median_replacement_cost": 192643,
+    "nsi_median_value": 230335,
+    "ratio": 0.836
+   },
+   {
+    "zip": "32456",
+    "claims": 1238,
+    "year_of_loss": 2018,
+    "nfip_median_replacement_cost": 213256,
+    "nsi_median_value": 172312,
+    "ratio": 1.238
+   },
+   {
+    "zip": "32506",
+    "claims": 343,
+    "year_of_loss": 2020,
+    "nfip_median_replacement_cost": 224376,
+    "nsi_median_value": 188631,
+    "ratio": 1.189
+   },
+   {
+    "zip": "32507",
+    "claims": 725,
+    "year_of_loss": 2020,
+    "nfip_median_replacement_cost": 248766,
+    "nsi_median_value": 202746,
+    "ratio": 1.227
+   },
+   {
+    "zip": "33019",
+    "claims": 341,
+    "year_of_loss": 2023,
+    "nfip_median_replacement_cost": 304715,
+    "nsi_median_value": 338945,
+    "ratio": 0.899
+   },
+   {
+    "zip": "33020",
+    "claims": 355,
+    "year_of_loss": 2023,
+    "nfip_median_replacement_cost": 234668,
+    "nsi_median_value": 139628,
+    "ratio": 1.681
+   },
+   {
+    "zip": "33037",
+    "claims": 542,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 200541,
+    "nsi_median_value": 248495,
+    "ratio": 0.807
+   },
+   {
+    "zip": "33040",
+    "claims": 295,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 174850,
+    "nsi_median_value": 221953,
+    "ratio": 0.788
+   },
+   {
+    "zip": "33042",
+    "claims": 972,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 175386,
+    "nsi_median_value": 265525,
+    "ratio": 0.661
+   },
+   {
+    "zip": "33043",
+    "claims": 757,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 179764,
+    "nsi_median_value": 254973,
+    "ratio": 0.705
+   },
+   {
+    "zip": "33050",
+    "claims": 920,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 190749,
+    "nsi_median_value": 269857,
+    "ratio": 0.707
+   },
+   {
+    "zip": "33051",
+    "claims": 275,
+    "year_of_loss": 2017,
+    "nfip_median_replacement_cost": 202422,
+    "nsi_median_value": 230022,
+    "ratio": 0.88
+   },
+   {
+    "zip": "33312",
+    "claims": 859,
+    "year_of_loss": 2023,
+    "nfip_median_replacement_cost": 233592,
+    "nsi_median_value": 194431,
+    "ratio": 1.201
+   },
+   {
+    "zip": "33315",
+    "claims": 618,
+    "year_of_loss": 2023,
+    "nfip_median_replacement_cost": 214038,
+    "nsi_median_value": 252682,
+    "ratio": 0.847
+   },
+   {
+    "zip": "33703",
+    "claims": 1087,
+    "year_of_loss": 2023,
+    "nfip_median_replacement_cost": 225394,
+    "nsi_median_value": 255678,
+    "ratio": 0.882
+   },
+   {
+    "zip": "33708",
+    "claims": 608,
+    "year_of_loss": 2023,
+    "nfip_median_replacement_cost": 230800,
+    "nsi_median_value": 219577,
+    "ratio": 1.051
+   },
+   {
+    "zip": "33905",
+    "claims": 302,
+    "year_of_loss": 2024,
+    "nfip_median_replacement_cost": 249192,
+    "nsi_median_value": 196198,
+    "ratio": 1.27
+   },
+   {
+    "zip": "33950",
+    "claims": 645,
+    "year_of_loss": 2024,
+    "nfip_median_replacement_cost": 326245,
+    "nsi_median_value": 295986,
+    "ratio": 1.102
+   },
+   {
+    "zip": "34223",
+    "claims": 583,
+    "year_of_loss": 2024,
+    "nfip_median_replacement_cost": 333343,
+    "nsi_median_value": 230298,
+    "ratio": 1.447
+   },
+   {
+    "zip": "34667",
+    "claims": 592,
+    "year_of_loss": 2023,
+    "nfip_median_replacement_cost": 189555,
+    "nsi_median_value": 146554,
+    "ratio": 1.293
+   }
+  ],
+  "why": "NSI structure value is a depreciated replacement value (1% a year for 20 years) in its base-year dollars; repairs are paid at full replacement cost in the storm year"
+ }
+}

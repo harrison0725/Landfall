@@ -75,13 +75,12 @@ def building(r) -> dict:
             "year_built": int(r["year_built"]) if r["year_built"] == r["year_built"] else None}
 
 
-def main() -> dict:
-    claims = pd.read_csv(CLAIMS, dtype={"reportedZipCode": str}) if CLAIMS.exists() else fetch()
-    bs = pd.read_csv(ROOT / "eval" / "research" / "buildings.csv")
-    out = {"source_claims": f"OpenFEMA NfipClaims v3 ({API}), fetched into {CLAIMS.relative_to(ROOT)}",
-           "curve": hazards.WATER_REPAIR_SOURCE,
-           "bar": "per-building mean within a factor of 2 (0.5 to 2) in at least 2 of 3 towns = supported, else rough",
-           "towns": []}
+def score(claims: pd.DataFrame, bs: pd.DataFrame, calibrated: bool) -> dict:
+    """calibrated: the fit to other storms' claims (scripts/build_water_cal.py: surge raises the curve, the
+    inventory value is raised to full rebuild cost); otherwise the plain FIA curve on the inventory value."""
+    hazards.USE_WATER_CAL = calibrated
+    k = hazards.rebuild_factor()
+    out = {"towns": []}
     for town, z, _y, ev, sev in TOWNS:
         c = claims[(claims["reportedZipCode"] == z) & (claims["floodEvent"] == ev)]
         paid = c[c["amountPaidOnBuildingClaim"] > 0]
@@ -91,26 +90,27 @@ def main() -> dict:
         for _i, r in g.iterrows():
             b = building(r)
             x = float(r["water_ft"])
+            val = r["value"] * k
             wet = hazards.flood_at([x], b, surge=True)[3] if x > 0 else 0.0
-            share = hazards.water_repair_share([x], b)
+            share = hazards.water_repair_share([x], b, surge=calibrated)
             app_w += wet
-            app_d += share * r["value"]
+            app_d += share * val
             app_s += share
-            app_dc += hazards.water_repair_share([x], b, cap=NFIP_CAP / r["value"]) * r["value"]  # each outcome at most the NFIP limit
+            app_dc += hazards.water_repair_share([x], b, cap=NFIP_CAP / val, surge=calibrated) * val  # each outcome at most the NFIP limit
             if r["first_floor_navd_ft"] == r["first_floor_navd_ft"]:
                 above = r["water_surface_ft"] - r["first_floor_navd_ft"]
                 n_known += 1
                 if above > 0:
-                    s2 = hazards.water_repair_at_floor(above, b)
+                    s2 = hazards.water_repair_at_floor(above, b, x if calibrated else None)
                     known_w += 1
-                    known_d += s2 * r["value"]
-                    known_dc += min(s2 * r["value"], NFIP_CAP)
+                    known_d += s2 * val
+                    known_dc += min(s2 * val, NFIP_CAP)
         per_claim = float(paid["amountPaidOnBuildingClaim"].mean()) if len(paid) else None
         per_wet = app_dc / app_w if app_w else None
         res = {
             "town": town, "zip": z, "storm": ev,
             "surveyed_buildings_with_value": int(len(g)),
-            "median_rebuild_value": round(float(g["value"].median())),
+            "median_rebuild_value": round(float(g["value"].median() * k)),
             "predicted_wet_buildings": round(app_w, 1),
             "predicted_water_repair_dollars": round(app_d),
             "predicted_water_repair_dollars_capped": round(app_dc),
@@ -143,16 +143,41 @@ def main() -> dict:
         res["within_factor_2"] = bool(res["ratio_predicted_to_nfip"] and 0.5 <= res["ratio_predicted_to_nfip"] <= 2)
         res["ratio_floor_known_to_nfip"] = (round(res["floor_known_per_wet_building_capped"] / per_claim, 2)
                                             if res["floor_known_per_wet_building_capped"] and per_claim else None)
+        # second bar (set Dec 17 before the calibrated numbers were run): repair dollars, not payments. Predicted
+        # per wet building, uncapped, against the adjusters' mean assessed building damage on single-family
+        # claims (before the deductible and the coverage limit), within 0.67 to 1.5 in at least 2 of 3 towns
+        sfd = float(sf["buildingDamageAmount"].mean()) if len(sf) else None
+        res["nfip_single_family_mean_damage_assessed"] = round(sfd) if sfd else None
+        res["ratio_predicted_uncapped_to_single_family_damage"] = round(app_d / app_w / sfd, 2) if app_w and sfd else None
+        res["within_1_5"] = bool(res["ratio_predicted_uncapped_to_single_family_damage"] and 1 / 1.5 <= res["ratio_predicted_uncapped_to_single_family_damage"] <= 1.5)
         out["towns"].append(res)
     hits = sum(t["within_factor_2"] for t in out["towns"])
     out["towns_within_factor_2"] = hits
     out["verdict"] = "supported" if hits >= 2 else "rough"
+    out["towns_within_1_5_of_assessed"] = sum(t["within_1_5"] for t in out["towns"])
+    out["verdict_assessed"] = "supported" if out["towns_within_1_5_of_assessed"] >= 2 else "rough"
+    hazards.USE_WATER_CAL = True
+    return out
+
+
+def main() -> dict:
+    claims = pd.read_csv(CLAIMS, dtype={"reportedZipCode": str}) if CLAIMS.exists() else fetch()
+    bs = pd.read_csv(ROOT / "eval" / "research" / "buildings.csv")
+    out = {"source_claims": f"OpenFEMA NfipClaims v3 ({API}), fetched into {CLAIMS.relative_to(ROOT)}",
+           "curve": hazards.WATER_REPAIR_SOURCE,
+           "bar": "per-building mean within a factor of 2 (0.5 to 2) of the mean paid claim in at least 2 of 3 towns = supported, else rough",
+           "bar_assessed": "uncapped per wet building within 0.67 to 1.5 of the mean assessed single-family building damage in at least 2 of 3 towns",
+           "calibration": "scripts/build_water_cal.py, fit on Florida claims from storms other than Helene and Ian and zips other than these three",
+           "before": score(claims, bs, calibrated=False), "after": score(claims, bs, calibrated=True)}
     OUT.write_text(json.dumps(out, indent=1) + "\n")
     return out
 
 
 if __name__ == "__main__":
     r = main()
-    for t in r["towns"]:
-        print(t)
-    print(r["towns_within_factor_2"], r["verdict"])
+    for k in ("before", "after"):
+        for t in r[k]["towns"]:
+            print(k, t["town"], "per wet", t["predicted_per_wet_building_capped"], "paid", t["nfip_mean_paid_per_claim"], "ratio", t["ratio_predicted_to_nfip"],
+                  "| uncapped", t["predicted_per_wet_building"], "SF assessed", t["nfip_single_family_mean_damage_assessed"], "ratio", t["ratio_predicted_uncapped_to_single_family_damage"],
+                  "| floor known", t["ratio_floor_known_to_nfip"], "| town total", t["predicted_water_repair_dollars_capped"], "paid total", t["nfip_building_paid_total"])
+        print(k, r[k]["towns_within_factor_2"], r[k]["verdict"], r[k]["towns_within_1_5_of_assessed"], r[k]["verdict_assessed"])
