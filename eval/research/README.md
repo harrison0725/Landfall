@@ -928,3 +928,48 @@ What Idalia does have is FEMA's own inspections of the homes whose owners asked 
 * **Odds unchanged.** The gap depends on where "damaged" is drawn, so it doesn't clearly support raising the odds below 80 mph. To confirm: a survey of Taylor County houses, or FEMA's damage-level field (not published by owner) for these block groups.
 
 Tests: `tests/test_evidence.py` (the bands add up and match the block-group table; the wind map doesn't run low at the stations) and `tests/test_proof_text.py` (the tab's sentences come from the data).
+
+## AI roof reads from the air at 60-100 mph: too noisy to check the wind odds (Dec 17)
+
+Question: no one surveyed houses house by house at 60-90 mph after Idalia, so can
+Landfall's AI read roof damage from NOAA's after-storm aerial photos instead?
+Perry (Idalia, about 85 mph) was the first choice, but no after-storm aerial photos of it
+exist: NOAA flew only the coast (up to latitude 30.01), Maxar's
+after-storm scenes cover Crystal River only, and Esri's archive has nothing over Perry
+between 2019 and Helene. So the check uses places NOAA did photograph.
+
+Script: `scripts/research_aerial_wind.py` (stages calib, targets, read, score). Each house
+gets a NAIP before photo and a NOAA after photo, about 55 m across, and Muse Spark reads
+the roof as none, minor, damaged or can't tell.
+
+1. **How well the AI reads roofs from the air** (`aerial_wind_calib.csv`): 223 readable
+   wind-only houses that engineers surveyed after Michael 2018, Helene 2024 and Ian 2022
+   (up to 40 damaged and 40 undamaged a storm). The AI called 51% of the surveyed
+   damaged roofs damaged, and 13% of the undamaged ones (false alarms). Counting only
+   the reads it called sure (0.8 or more): 37% found, 5% false alarms. On Michael,
+   the damaged roofs it missed had nearly as much cover loss (median 30%) as the ones it
+   found (40%), so the misses come from the photos (NAIP at 0.6-1 m, trees, shadow),
+   not from small damage.
+2. **The photographed homes** (`aerial_wind.csv`, `aerial_wind.json`): 587 NSI houses and
+   mobile homes with both photos, on ground above the storm's water (Ian 6 ft, Idalia
+   12 ft): Daytona to Ormond Beach and Port Orange to New Smyrna Beach (Ian, 65-68 mph),
+   Sarasota (Ian, 84-93 mph), Steinhatchee/Jena and Keaton/Dekle Beach (Idalia,
+   89-97 mph). Suwannee had no houses above 12 ft. 149 were "can't tell" (mostly trees).
+
+| Gust (mph) | Houses read | AI says damaged | After false alarms | Landfall expects |
+|---|---|---|---|---|
+| 60-70 | 204 | 14% | 3% (0-15%) | 0% |
+| 80-90 | 68 | 12% | 0% (0-18%) | 5% |
+| 90-100 | 166 | 13% | 0% (0-12%) | 14% |
+
+"After false alarms" is the Rogan-Gladen correction (AI share minus the false-alarm rate,
+over hit rate minus false-alarm rate), with a 90% range.
+
+Result: the AI flags about the same share at 65 mph as at 95 mph, the same as its
+false-alarm rate on undamaged surveyed houses. So the reads carry no signal at these
+winds: the ranges hold everything from no damage to Landfall's share. At 90-100 mph
+Landfall's 14% sits at the top of the range, which agrees with the Idalia FEMA check
+(Landfall above the inspection floor at 90-100 mph), but it is not evidence on its own.
+**Wind odds unchanged; nothing added to the Proof tab.** Aerial photos at NOAA and NAIP
+sharpness can't measure roof damage shares of a few percent; street photos or a field
+survey would be needed.

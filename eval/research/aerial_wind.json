@@ -1,0 +1,103 @@
+{
+ "calibration": {
+  "houses": 223,
+  "damaged": 109,
+  "hit_rate": 0.505,
+  "false_alarm_rate": 0.132,
+  "when_sure": {
+   "hit_rate": 0.367,
+   "false_alarm_rate": 0.053
+  },
+  "by_storm": [
+   {
+    "storm": "Helene 2024",
+    "damaged": 38,
+    "found": 18,
+    "undamaged": 39,
+    "false_alarms": 7
+   },
+   {
+    "storm": "Ian 2022",
+    "damaged": 37,
+    "found": 18,
+    "undamaged": 40,
+    "false_alarms": 4
+   },
+   {
+    "storm": "Michael 2018",
+    "damaged": 34,
+    "found": 19,
+    "undamaged": 35,
+    "false_alarms": 4
+   }
+  ]
+ },
+ "targets": {
+  "houses": 438,
+  "cant_tell": 149,
+  "places": [
+   "Daytona Beach to Ormond Beach, inland",
+   "Port Orange to New Smyrna Beach, inland",
+   "Sarasota, inland",
+   "Suwannee and Shired Island",
+   "Steinhatchee and Jena",
+   "Keaton Beach and Dekle Beach"
+  ]
+ },
+ "bands": [
+  {
+   "from": 60,
+   "to": 70,
+   "houses": 204,
+   "ai_damaged": 29,
+   "ai_share": 0.142,
+   "corrected_share": 0.028,
+   "corrected_range": [
+    0.0,
+    0.149
+   ],
+   "landfall_share": 0.0,
+   "landfall": 0.0,
+   "places": [
+    "Daytona Beach to Ormond Beach, inland",
+    "Port Orange to New Smyrna Beach, inland"
+   ]
+  },
+  {
+   "from": 80,
+   "to": 90,
+   "houses": 68,
+   "ai_damaged": 8,
+   "ai_share": 0.118,
+   "corrected_share": 0.0,
+   "corrected_range": [
+    0.0,
+    0.175
+   ],
+   "landfall_share": 0.051,
+   "landfall": 3.5,
+   "places": [
+    "Keaton Beach and Dekle Beach",
+    "Sarasota, inland"
+   ]
+  },
+  {
+   "from": 90,
+   "to": 100,
+   "houses": 166,
+   "ai_damaged": 21,
+   "ai_share": 0.127,
+   "corrected_share": 0.0,
+   "corrected_range": [
+    0.0,
+    0.116
+   ],
+   "landfall_share": 0.141,
+   "landfall": 23.4,
+   "places": [
+    "Keaton Beach and Dekle Beach",
+    "Steinhatchee and Jena"
+   ]
+  }
+ ]
+}
