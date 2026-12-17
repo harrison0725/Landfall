@@ -607,3 +607,14 @@ body.sq-open .survey-key, body.sim-open .survey-key { display: none; }
 .sqtable.proof small { color: var(--muted, #8a94a6); font-weight: 400; }
 .callout { margin: 4px 0; padding: 6px 8px; border-left: 3px solid #ff9f1c; background: rgba(255, 159, 28, 0.1); font-size: 0.8rem; line-height: 1.35; }
 .proofmap { width: 100%; height: auto; border-radius: 6px; background: #fff; }
+/* "Strengthen first" tab */
+.sflist { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
+.sfitem { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--soft); cursor: pointer; }
+.sfitem:hover, .sfitem:focus-visible, .sfitem.on { border-color: #ff9f1c; outline: none; }
+.sfitem.on { box-shadow: inset 3px 0 0 #ff9f1c; }
+.sfitem .tline { margin: 0; font-size: 0.8rem; line-height: 1.35; }
+.sfways { margin: 4px 0 0; padding-left: 16px; display: grid; gap: 3px; font-size: 0.76rem; line-height: 1.35; }
+.sfways .muted { color: var(--muted, #666); }
+.sfev { display: block; color: var(--muted, #666); font-size: 0.7rem; }
+.sfev.surveyed { color: #2a9d8f; }
+.sqtabs { flex-wrap: wrap; }  /* six tabs don't fit one row of the panel */

@@ -926,6 +926,83 @@ function showDots() {
     dot.addTo(groupPoints);
   }
 }
+// "Strengthen first" tab: the blocks where a survey-backed retrofit spares the most repair dollars
+// per building changed (server: landfall/strengthen.py), for the chosen hurricane category
+let sfPinned = null;  // "square|i,j" of the block clicked in the list, kept highlighted on the map
+function sfCell(key) {
+  const [sq, ij] = key.split("|");
+  const [i, j] = ij.split(",").map(Number);
+  return SQ[sq] && SQ[sq].cells.find((b) => b.i === i && b.j === j);
+}
+function sfMark(key, on) {
+  const b = key && sfCell(key);
+  if (!b) return;
+  if (on) b.rect.setStyle({ weight: 4, color: "#ff9f1c" }).bringToFront();
+  else b.rect.setStyle({ weight: sqView === "blocks" ? 1 : 0.6, color: "#fff" });
+}
+function sfDollars(v) {
+  if (v < 1000) return "under $1,000";
+  const k = Math.pow(10, Math.max(3, Math.floor(Math.log10(v)) - 1));  // two figures: $310,000, $1,200,000
+  return `$${(Math.round(v / k) * k).toLocaleString()}`;
+}
+function sfCount(v) { return v < 1 ? "fewer than one" : `about ${Math.round(v).toLocaleString()}`; }
+function strengthenBlock(sqs, curT, curC) {
+  const withSf = sqs.filter(([, sq]) => sq.ev.strengthen);
+  if (!withSf.length) return `<p class="gnote">Not available for this square.</p>`;
+  const cid = curT === "hurricane" ? curC : "cat3";
+  const hur = sqMenu.find((x) => x.type === "hurricane");
+  const catName = ((hur && hur.categories.find((x) => x.id === cid)) || { label: "Category 3" }).label;
+  const R = Object.fromEntries(withSf[0][1].ev.strengthen.retrofits.map((r) => [r.id, r]));
+  const tag = { surveyed: "measured in surveys", curves: "flood damage curves, not field-checked", model: "model only, not field-checked" };
+  const what = (r, b) => {
+    const n = Math.round(r.buildings_changed), est = r.estimated, nTxt = `${est ? "about " : n === b.buildings && n > 1 ? "all " : ""}${n.toLocaleString()}`, pl = n === 1 ? "" : "s";
+    const on = { hip: est ? `Hip roofs on ${nTxt} of its buildings that likely have gable roofs` : `Hip roofs on its ${nTxt} gable-roof building${pl}`,
+      code: `Rebuilding ${nTxt} of its building${pl} from before 2002${est ? " (counting some of unknown age)" : ""} to today's code`,
+      raised: `Raising the floors 3 ft on ${nTxt} of its building${pl} that surge reaches`,
+      shutters: `Storm shutters on ${nTxt} of its building${pl}` }[r.id];
+    const spare = r.damaged_avoided < 0.05 ? "would barely change how many are damaged" : `would likely spare ${sfCount(r.damaged_avoided)} from damage`;
+    return `${on} ${spare} and save about <b>${sfDollars(r.dollars_avoided)}</b> in repairs (${sfDollars(r.dollars_avoided_per_building)} for each building changed).`;
+  };
+  const lists = withSf.map(([k, sq]) => {
+    const top = (sq.ev.strengthen.categories[cid] || []).slice(0, 5);
+    if (!top.length) return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<p class="gnote">No retrofit backed by the surveys would save repairs here in a ${esc(catName)}.</p>`;
+    const items = top.map((b, idx) => {
+      const ranked = b.retrofits.filter((r) => r.ranked && r.dollars_avoided > 0 && r.buildings_changed >= 0.5).sort((x, y) => y.dollars_avoided_per_building - x.dollars_avoided_per_building);
+      const sh = b.retrofits.find((r) => !r.ranked && r.dollars_avoided > 0);
+      const key = `${k}|${b.i},${b.j}`;
+      const dmg = b.damaged < 0.05 ? "none likely damaged" : `${sfCount(b.damaged)} likely damaged`;
+      return `<li class="sfitem${sfPinned === key ? " on" : ""}" data-sf="${esc(key)}" tabindex="0" title="Show this block on the map">
+        <p class="tline"><b>Block ${idx + 1}</b> (${esc(b.where)}): ${b.buildings.toLocaleString()} building${b.buildings === 1 ? "" : "s"}, ${dmg} in a ${esc(catName)}, about ${sfDollars(b.dollars)} in repairs.</p>
+        <ul class="sfways">${ranked.map((r) => `<li>${what(r, b)} <small class="sfev ${esc(R[r.id].evidence_kind)}">Evidence: ${esc(tag[R[r.id].evidence_kind])}</small></li>`).join("")}
+        ${sh ? `<li class="muted">${what(sh, b)} <small class="sfev model">Evidence: ${esc(tag.model)}, so not used to rank</small></li>` : ""}</ul></li>`;
+    }).join("");
+    return `${withSf.length > 1 ? `<p class="gnote"><b>${esc(k)}</b></p>` : ""}<ol class="sflist">${items}</ol>`;
+  }).join("");
+  return `<p class="gnote">Where fixing buildings ahead of time would save the most, if a <b>${esc(catName)}</b> hurricane hits${curT === "hurricane" ? "" : " (pick Hurricane on the first tab to change the strength)"}. Blocks are ranked by repair dollars saved for each building changed, by the best change the evidence backs. Hover or tap a block to see it on the map.</p>
+    ${lists}
+    <details class="sqblock"><summary>Evidence for each change</summary>
+      ${["hip", "code", "raised", "shutters"].filter((id) => R[id]).map((id) => `<p class="gnote"><b>${esc(R[id].label)}</b>: ${esc(R[id].evidence)}</p>`).join("")}
+      <p class="gnote">${esc(withSf[0][1].ev.strengthen.means)}</p>
+      <p class="gnote">These are expected values from damage curves, not a forecast, and each change is counted alone. Where storm surge wrecks most buildings, roof changes save little.</p>
+    </details>`;
+}
+function bindStrengthen(panel) {
+  panel.querySelectorAll("li[data-sf]").forEach((el) => {
+    const key = el.dataset.sf;
+    el.addEventListener("mouseenter", () => sfMark(key, true));
+    el.addEventListener("mouseleave", () => { if (sfPinned !== key) sfMark(key, false); });
+    const pin = () => {
+      const was = sfPinned;
+      sfPinned = was === key ? null : key;
+      if (was) sfMark(was, false);
+      if (sfPinned) { sfMark(key, true); const b = sfCell(key); if (b) map.panTo(b.rect.getBounds().getCenter()); }
+      panel.querySelectorAll("li[data-sf]").forEach((x) => x.classList.toggle("on", x.dataset.sf === sfPinned));
+    };
+    el.addEventListener("click", pin);
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pin(); } });
+  });
+  if (sfPinned) sfMark(sfPinned, true);
+}
 function sqPanel() {
   const panel = $("groups");
   panel.hidden = false;
@@ -1151,13 +1228,14 @@ function sqPanel() {
     legend = [...vals].map((v) => `<div class="grow"><i style="background:${groupColor(v)}"></i><span>${esc(v)}${why(v) ? `<small>${esc(why(v))}</small>` : ""}</span></div>`).join("") + `<p class="gnote">${sqView === "blocks" ? "Each block shows its most common kind and what share of its buildings that is." : "Each building colored by its own kind."}</p>`;
   }
   const noValue = sqs.reduce((t, [, sq]) => t + sq.stats.noValue, 0);
-  const tabs = [["now", curType ? "If it hits" : "Damage"], ["years", "Over the years"], ...(water ? [["water", "Warmer seas"]] : []), ["map", "Map colors"], ["proof", "Proof"]];
+  const tabs = [["now", curType ? "If it hits" : "Damage"], ["years", "Over the years"], ...(water ? [["water", "Warmer seas"]] : []), ["map", "Map colors"], ["proof", "Proof"], ...(sqs.some(([, sq]) => sq.ev.strengthen) ? [["strengthen", "Strengthen first"]] : [])];
   if (!tabs.some(([v]) => v === sqTab)) sqTab = "now";
   const body = {
     now: `${sqMenu.length ? `<div class="sqscen"><label>Disaster <select id="sq-type">${typeOpts}</select></label><label>Strength <select id="sq-cat"${curType && curType.categories.length < 2 ? " disabled" : ""}>${catOpts}</select></label></div>${curType ? `<p class="gnote">${strength}${esc(curType.note.charAt(0).toUpperCase() + curType.note.slice(1))}.</p>` : ""}` : ""}
       ${wiBlock}${upkeepBlock}${sqs.map(card).join("")}${compare}`,
     years,
     water: waterBlock(water),
+    strengthen: sqTab === "strengthen" ? strengthenBlock(sqs, curT, curC) : "",
     proof: proofBlock(curT === "hurricane" && sqs.length === 1 && sqs[0][1].ev.site && sqs[0][1].ev.site.gusts ? sqs[0][1].ev.site.gusts[curC] : null, curT),
     map: `<div class="chips" role="group" aria-label="Odds">${chips(["chance", "severe", "loss", "flooded"])}</div>
       <div class="chips quiet" role="group" aria-label="Building facts">${chips(["age", "construction", "green", "occupancy"])}</div>
@@ -1175,6 +1253,7 @@ function sqPanel() {
       <p class="gnote">Year built is from the county tax roll in Florida, elsewhere the block's median year. Material and foundation come from the national structure inventory, which is often wrong. Each square is split into 16 blocks of about a quarter mile.</p>
     </details>`;
   document.body.classList.add("sq-open");
+  if (sqTab === "strengthen") bindStrengthen(panel); else if (sfPinned) { sfMark(sfPinned, false); sfPinned = null; }
   panel.querySelectorAll("button[data-tab]").forEach((bt) => bt.addEventListener("click", () => { sqTab = bt.dataset.tab; sqPanel(); }));
   const rescore = () => { paintSquares(); showDots(); sqPanel(); };
   if ($("sq-type")) {

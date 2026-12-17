@@ -837,3 +837,19 @@ All 23 forms are in `wind_cal.json`.
 Smooth versions of the same idea did worse on log loss: a hinge in gust above 130 mph, or a bend in the Hazus slope.
 
 **Why nothing fixes both ends.** Each end is one place pulling against the others. Lowering 80-90 mph (a later fade, or terms for low bands) costs log loss elsewhere and at 90-100 mph. Lowering 140+ mph (caps, hinges) costs log loss, because Harvey's 140+ mph houses and the 130-140 mph band need the odds high. The site's wind odds and `calibration.json` are unchanged. A storm with a building survey at 80-90 mph and 140+ mph (Idalia 2023, once published) is the way to settle both ends.
+
+## Strengthen first: do the retrofits do what the model says? (Dec 17)
+
+The map's "Strengthen first" tab ranks a square's quarter-mile blocks by the repair dollars a retrofit would save for each building changed (`landfall/strengthen.py`). It ranks only by changes the evidence backs, so two of them were checked against the surveys (`python scripts/strengthen_check.py`, `strengthen_check.json`). Houses whose roof damage came from wind alone (`wind_only`) were compared within the same storm and 10 mph gust band (Mantel-Haenszel odds ratio, 90% range):
+
+| Change | Houses | Odds of roof damage, surveyed | Model | Fewer damaged roofs, surveyed vs model |
+|---|---|---|---|---|
+| Hip roof instead of gable (wood or masonry houses, WiSPD) | 1,675 (693 hip) | **0.71** (0.59-0.85) | 0.66 | 64 vs 61 |
+| Built 2002 or later instead of before | 3,756 (1,386 newer) | **0.44** (0.38-0.50) | 0.41 | 208 vs 243 |
+
+* **Hip roofs:** at the same gust, hip-roof houses really had fewer damaged roofs, by about what the model's 0.66 says. Storm by storm: Harvey 0.76 (0.58-1.00), Irma 0.58 (0.40-0.82), Laura 0.44 (0.22-0.86), but Michael 0.98 (0.64-1.50), where it showed no effect. The 0.66 was fit on these same four storms, so this is a re-check with a different method, not an independent test.
+* **Today's code:** newer houses had far fewer damaged roofs at the same gust in all six storms (0.25 in Ian to 0.63 in Michael). The model's effect of rebuilding an older house to today's code is close (0.41) and a little stronger than found (243 roofs spared against 208). Newer houses also differ in size, place and upkeep, so part of the gap may not be the code itself.
+* **Floors 3 ft higher** acts only on water, and no survey compared a raised house with the same house unraised, so it rests on FEMA's flood depth-damage curves and the Helene water-damage rates. The tab labels it so.
+* **Storm shutters:** no survey recorded them. The tab shows their Hazus effect labelled "model only" and never ranks by it.
+
+Neither check contradicts the model, so both stay in the ranking; the test `tests/test_strengthen.py` fails if a rerun of the check stops agreeing while that retrofit is still ranked.
