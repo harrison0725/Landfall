@@ -1,0 +1,89 @@
+{
+ "made": "2026-12-17",
+ "storm": "Idalia 2023",
+ "disaster": "DR-4734",
+ "why": "No house-by-house survey of Idalia was published (StEER PRJ-4123 has only a desk report), and its wind map peaks at 102 mph, so it checks 60 to 100 mph only.",
+ "source": "OpenFEMA IndividualsAndHouseholdsProgramValidRegistrations v2 (owners), Census ACS 2018-2022 B25032 + B25077 by block group, NIST/ARA Idalia wind map release 1; scripts/build_idalia_check.py -> eval/research/idalia_fema.csv",
+ "registrations": 37248,
+ "inspected_dry": 15609,
+ "median_repair": 2138,
+ "median_value": 138000,
+ "mobile_share_of_floor": 0.58,
+ "bar": 0.045,
+ "bar_strict": 0.1,
+ "bands": [
+  {
+   "from": 60,
+   "to": 70,
+   "block_groups": 169,
+   "homes": 70134,
+   "asked": 2477,
+   "inspected": 921,
+   "any_repair": 356,
+   "floor": 94,
+   "floor_strict": 14,
+   "floor_mobile": 47,
+   "landfall": 0.2,
+   "median_gust": 62
+  },
+  {
+   "from": 70,
+   "to": 80,
+   "block_groups": 90,
+   "homes": 33553,
+   "asked": 9891,
+   "inspected": 4568,
+   "any_repair": 2203,
+   "floor": 649,
+   "floor_strict": 146,
+   "floor_mobile": 363,
+   "landfall": 337.5,
+   "median_gust": 74
+  },
+  {
+   "from": 80,
+   "to": 90,
+   "block_groups": 48,
+   "homes": 15368,
+   "asked": 8899,
+   "inspected": 4310,
+   "any_repair": 2103,
+   "floor": 519,
+   "floor_strict": 94,
+   "floor_mobile": 309,
+   "landfall": 805.8,
+   "median_gust": 85
+  },
+  {
+   "from": 90,
+   "to": 100,
+   "block_groups": 14,
+   "homes": 4532,
+   "asked": 3155,
+   "inspected": 1588,
+   "any_repair": 881,
+   "floor": 148,
+   "floor_strict": 21,
+   "floor_mobile": 92,
+   "landfall": 561.9,
+   "median_gust": 92
+  }
+ ],
+ "stations": [
+  {
+   "name": "Perry-Foley Airport (ASOS)",
+   "measured": 85.2,
+   "map": 84
+  },
+  {
+   "name": "Mayo (WeatherSTEM)",
+   "measured": 86.3,
+   "map": 93
+  },
+  {
+   "name": "Madison County EOC (WeatherSTEM)",
+   "measured": 64.4,
+   "map": 74
+  }
+ ]
+}
