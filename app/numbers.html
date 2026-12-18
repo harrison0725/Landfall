@@ -82,7 +82,9 @@ function render(d, q) {
 }
 fetch("/api/numbers").then((r) => r.json()).then((d) => {
   document.getElementById("tiles").replaceChildren(...ORDER.map((k) => el("div", { className: "tile", style: `--k: var(--${k})` }, [el("b", { textContent: d.counts[k] }), el("span", { textContent: LABEL[k] })])));
-  render(d, "");
+  const q0 = (new URLSearchParams(location.search).get("q") || "").trim();
+  document.getElementById("q").value = q0;
+  render(d, q0.toLowerCase());
   document.getElementById("q").addEventListener("input", (e) => render(d, e.target.value.trim().toLowerCase()));
 }).catch(() => { document.getElementById("out").textContent = "Couldn't load the list. Try again in a moment."; });
 </script>

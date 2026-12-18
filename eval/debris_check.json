@@ -1,0 +1,89 @@
+{
+ "made": "2026-12-18",
+ "cases": [
+  {
+   "storm": "Michael 2018",
+   "county": "Bay County",
+   "households": 70199,
+   "households_by_category_here": {
+    "4": 32575,
+    "5": 37624
+   },
+   "gust_mph_median": 197,
+   "gust_mph_max": 197,
+   "tree_cover_pct": 21,
+   "vegetation": "light",
+   "landfall_cy": 5102550,
+   "band_cy": [
+    3571785,
+    11210303
+   ],
+   "reported": {
+    "low": 10000000,
+    "high": 17000000,
+    "what": "countywide: FEMA 'more than 10 million'; county officials 15 to nearly 17 million"
+   },
+   "overlaps": true,
+   "mid_to_reported_low": 0.51,
+   "mid_to_reported_high": 0.3
+  },
+  {
+   "storm": "Ian 2022",
+   "county": "Lee County",
+   "households": 311348,
+   "households_by_category_here": {
+    "4": 311348
+   },
+   "gust_mph_median": 175,
+   "gust_mph_max": 183,
+   "tree_cover_pct": 18,
+   "vegetation": "light",
+   "landfall_cy": 17124140,
+   "band_cy": [
+    11986898,
+    37621736
+   ],
+   "reported": {
+    "low": 5000000,
+    "high": 10000000,
+    "what": "5 million collected in unincorporated areas by Dec 19 2022; about 10 million estimated countywide"
+   },
+   "overlaps": false,
+   "mid_to_reported_low": 3.42,
+   "mid_to_reported_high": 1.71
+  },
+  {
+   "storm": "Irma 2017",
+   "county": "Lee County",
+   "households": 264325,
+   "households_by_category_here": {
+    "1": 30200,
+    "2": 234125
+   },
+   "gust_mph_median": 119,
+   "gust_mph_max": 126,
+   "tree_cover_pct": 17,
+   "vegetation": "light",
+   "landfall_cy": 2126743,
+   "band_cy": [
+    1488720,
+    4672454
+   ],
+   "reported": {
+    "low": 1749948,
+    "high": null,
+    "what": "1,749,948 collected in unincorporated areas only (a floor for the county)"
+   },
+   "overlaps": true,
+   "mid_to_reported_low": 1.22,
+   "mid_to_reported_high": null
+  }
+ ],
+ "passes": false,
+ "reported_to_landfall": [
+  0.29,
+  3.33
+ ],
+ "bar": "Landfall's band (Corps' +/-30%, light to heavy business, dry to wet) overlaps what was reported",
+ "script": "scripts/check_debris.py"
+}
