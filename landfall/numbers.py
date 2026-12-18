@@ -130,7 +130,7 @@ NUMBERS: N = [
        "Enhanced Fujita scale, NOAA SPC", url="https://www.spc.noaa.gov/efscale/"),
     _n("tornadoes.FROM_YEAR", 1995, "First year of tornado history used", "published", "SPC tornado database: path widths are reported as maximum width from 1995 on"),
     # ------------------------------------------------------------ cost
-    _n("cost.HAZUS_DS_RATIO", [0.02, 0.10, 0.447, 1.0], "Repair cost by damage state (slight, moderate, extensive, complete)", "published", HAZUS),
+    _n("cost.HAZUS_DS_RATIO", [0.02, 0.10, 0.447, 1.0], "Repair cost by damage state (slight, moderate, extensive, complete); also costs hurricane wind damage (hazards.state_loss), checked on 4 Florida storms' insured dollars (scripts/research_wind_dollars.py)", "published", HAZUS),
     _n("cost.EUR_USD_2010", 1.3257, "Euros to dollars for the 2010 JRC values", "published", "European Central Bank reference rate, 2010 average"),
     _n("simulate.KM_PER_MI", 1.609344, "Kilometers in a mile", "published", "Definition"),
     _n("simulate.MI_PER_DEG", 69.17, "Miles per degree of latitude", "published", "WGS84 mean, about 69.1 mi"),
