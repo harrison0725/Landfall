@@ -1,0 +1,166 @@
+{
+ "made": "2026-12-17",
+ "storm": "Idalia 2023",
+ "sources": {
+  "lowndes": "https://services3.arcgis.com/fYt1jp3hqamxgSvI/arcgis/rest/services/Lowndes_Damage_Assessments_view/FeatureServer/0",
+  "florida": "https://services.arcgis.com/3wFbqsFPLeKqOlIK/arcgis/rest/services/Hurricane_Idalia_IA_QuickCapture_View/FeatureServer/0",
+  "canopy": "https://imagery.geoplatform.gov/iipp/rest/services/Vegetation/USFS_EDW_NLCD_TCC_CONUS/ImageServer (2022)",
+  "buildings": "USACE NSI (RES1, RES2)",
+  "wind": "NIST/ARA Idalia wind field, release 1"
+ },
+ "street_photos": "none: Mapillary has no pictures from 2023-08-30 to 2024-03-01 around Perry, Mayo, Madison, Live Oak, Cross City, Greenville, Steinhatchee or Keaton Beach",
+ "bars": {
+  "floor": "Landfall's expected moderate+ homes in the county >= homes rated major or destroyed",
+  "ranking": "AUC of Landfall's chance for rated minor+ homes vs the rest within 400 m >= 0.6"
+ },
+ "counties": [
+  {
+   "county": "Lafayette",
+   "state": "FL",
+   "homes": 3695,
+   "gust_median": 92.5,
+   "gust_range": [
+    78.5,
+    96.7
+   ],
+   "rated": 44,
+   "matched": 32,
+   "levels": {
+    "affected": 10,
+    "minor": 16,
+    "major": 17,
+    "destroyed": 1
+   },
+   "landfall_expected_moderate_plus": 472.5,
+   "rated_major_plus": 18,
+   "floor_passes": true,
+   "visited_homes": 566,
+   "visited_rated_minor_plus": 21,
+   "auc_landfall": 0.619,
+   "auc_canopy": 0.434,
+   "auc_mobile_home": 0.527,
+   "canopy_rated": 16.5,
+   "canopy_rest": 19.6,
+   "auc_landfall_90": [
+    0.527,
+    0.71
+   ],
+   "auc_canopy_90": [
+    0.314,
+    0.56
+   ],
+   "ranking_passes": true
+  },
+  {
+   "county": "Lowndes",
+   "state": "GA",
+   "homes": 39112,
+   "gust_median": 61.7,
+   "gust_range": [
+    55.7,
+    71.2
+   ],
+   "rated": 445,
+   "matched": 432,
+   "levels": {
+    "affected": 174,
+    "minor": 156,
+    "major": 108,
+    "destroyed": 7
+   },
+   "landfall_expected_moderate_plus": 10.9,
+   "rated_major_plus": 115,
+   "floor_passes": false,
+   "visited_homes": 11770,
+   "visited_rated_minor_plus": 257,
+   "auc_landfall": 0.538,
+   "auc_canopy": 0.601,
+   "auc_mobile_home": 0.534,
+   "canopy_rated": 38.9,
+   "canopy_rest": 30.6,
+   "auc_landfall_90": [
+    0.512,
+    0.563
+   ],
+   "auc_canopy_90": [
+    0.572,
+    0.632
+   ],
+   "ranking_passes": false
+  },
+  {
+   "county": "Madison",
+   "state": "FL",
+   "homes": 6460,
+   "gust_median": 74.0,
+   "gust_range": [
+    62.6,
+    83.2
+   ],
+   "rated": 17,
+   "matched": 17,
+   "levels": {
+    "affected": 1,
+    "minor": 5,
+    "major": 7,
+    "destroyed": 4
+   },
+   "landfall_expected_moderate_plus": 84.7,
+   "rated_major_plus": 11,
+   "floor_passes": true,
+   "visited_homes": 497,
+   "visited_rated_minor_plus": 14,
+   "auc_landfall": 0.408,
+   "auc_canopy": 0.625,
+   "auc_mobile_home": 0.524,
+   "canopy_rated": 35.1,
+   "canopy_rest": 26.7,
+   "auc_landfall_90": [
+    0.283,
+    0.532
+   ],
+   "auc_canopy_90": [
+    0.502,
+    0.734
+   ],
+   "ranking_passes": false
+  },
+  {
+   "county": "Taylor",
+   "state": "FL",
+   "homes": 9644,
+   "gust_median": 81.5,
+   "gust_range": [
+    69.0,
+    94.4
+   ],
+   "rated": 8,
+   "matched": 7,
+   "levels": {
+    "affected": 0,
+    "minor": 0,
+    "major": 8,
+    "destroyed": 0
+   },
+   "landfall_expected_moderate_plus": 665.7,
+   "rated_major_plus": 8,
+   "floor_passes": true,
+   "visited_homes": 371,
+   "visited_rated_minor_plus": 6,
+   "auc_landfall": 0.716,
+   "auc_canopy": 0.58,
+   "auc_mobile_home": 0.513,
+   "canopy_rated": 32.3,
+   "canopy_rest": 29.1,
+   "auc_landfall_90": [
+    0.536,
+    0.866
+   ],
+   "auc_canopy_90": [
+    0.375,
+    0.785
+   ],
+   "ranking_passes": true
+  }
+ ]
+}
