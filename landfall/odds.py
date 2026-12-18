@@ -217,7 +217,7 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
 
     The lookups after the structure inventory (tax roll, green, design wind, seismic level,
     the coast, surge maps) don't need each other, so they run at the same time."""
-    from . import hazards
+    from . import hazards, trees
 
     bbox = bbox_of(ring)
     near = _query(bbox, timeout=90)
@@ -229,6 +229,7 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
     with ThreadPoolExecutor(max_workers=6) as pool:
         f_parcels = pool.submit(parcels_fl, bbox) if state == "FL" else None
         f_green = pool.submit(green_at, pts)
+        f_trees = pool.submit(trees.cover_at, pts) if kind == "hurricane" else None
         f_place = pool.submit(hazards.site, bbox)
         f_wind = pool.submit(hazards.design_wind, round(cx, 3), round(cy, 3)) if nsi else None
         f_seis = pool.submit(hazards.seismic_level, round(cx, 2), round(cy, 2)) if nsi and state else None
@@ -236,6 +237,7 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
         f_bands = pool.submit(hazards.surge_bands, bbox, pts) if nsi and place["surge_checked"] else None
         parcels = f_parcels.result() if f_parcels else []
         greens = f_green.result()
+        covers = f_trees.result() if f_trees else [None] * len(pts)
         v = f_wind.result() if f_wind else None
         seismic = f_seis.result() if f_seis else None
         bands = f_bands.result() if f_bands else None
@@ -277,8 +279,9 @@ def buildings_in(ring: list[list[float]], kind: str = "hurricane") -> dict:
     from . import survey
 
     survey.attach(rows, state, kind)  # county records where a street survey is planned or done
-    for r, g in zip(rows, greens):
+    for r, g, c in zip(rows, greens, covers):
         r["green"] = g
+        r["tree_cover"] = c  # percent of the ground under tree crowns (USFS/NLCD map): fallen-tree risk in hazards.wind
     # spacing to the nearest other building, counting buildings just outside the square too
     for r, sp in zip(rows, spacing_labels([(r["lon"], r["lat"]) for r in rows], [(p["x"], p["y"]) for p in near])):
         r["spacing"] = sp

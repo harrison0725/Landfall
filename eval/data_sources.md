@@ -189,3 +189,14 @@ Check: `eval/timeline_check.md`.
 - NSI fills in walls and foundation from regional patterns where it has no record; Landfall can't
   tell which ones those are.
 - JRC values outside the US are in 2010 prices.
+
+## Fallen trees (Dec 17)
+
+- Fallen-tree risk at 45-100 mph (`hazards.tree_chance`): logit = -4.45 + 1.64 x tree cover share +
+  0.87 x mobile home, full weight 60-70 mph, fading to 0 at 45 and 100 mph; tree damage alone costs
+  5% of rebuild value. Fit on Lowndes County GA damage assessments after Idalia (ArcGIS "Lowndes
+  Damage Assessments view": 257 rated of 11,770 nearby homes) with USFS/NLCD tree canopy 2022; tested
+  on FEMA's Idalia inspections in Florida and the surveyed houses (`scripts/research_tree_risk.py`).
+  The 45-60 mph ramp is an assumption.
+- Tree cover at each building (`landfall/trees.py`): percent of the 30 m cell under tree crowns,
+  newest year, from the USFS/NLCD tree canopy map (imagery.geoplatform.gov ImageServer getSamples).

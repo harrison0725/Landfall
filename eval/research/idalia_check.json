@@ -1,5 +1,5 @@
 {
- "made": "2026-12-17",
+ "made": "2026-12-18",
  "storm": "Idalia 2023",
  "disaster": "DR-4734",
  "why": "No house-by-house survey of Idalia was published (StEER PRJ-4123 has only a desk report), and its wind map peaks at 102 mph, so it checks 60 to 100 mph only.",
@@ -11,6 +11,11 @@
  "mobile_share_of_floor": 0.58,
  "bar": 0.045,
  "bar_strict": 0.1,
+ "trees": {
+  "homes": 11770,
+  "rated": 257,
+  "script": "scripts/research_tree_risk.py"
+ },
  "bands": [
   {
    "from": 60,
@@ -23,7 +28,8 @@
    "floor": 94,
    "floor_strict": 14,
    "floor_mobile": 47,
-   "landfall": 0.2,
+   "landfall": 1374.1,
+   "landfall_no_trees": 0.2,
    "median_gust": 62
   },
   {
@@ -37,7 +43,8 @@
    "floor": 649,
    "floor_strict": 146,
    "floor_mobile": 363,
-   "landfall": 337.5,
+   "landfall": 945.0,
+   "landfall_no_trees": 337.5,
    "median_gust": 74
   },
   {
@@ -51,7 +58,8 @@
    "floor": 519,
    "floor_strict": 94,
    "floor_mobile": 309,
-   "landfall": 805.8,
+   "landfall": 964.3,
+   "landfall_no_trees": 805.8,
    "median_gust": 85
   },
   {
@@ -65,7 +73,8 @@
    "floor": 148,
    "floor_strict": 21,
    "floor_mobile": 92,
-   "landfall": 561.9,
+   "landfall": 580.6,
+   "landfall_no_trees": 561.9,
    "median_gust": 92
   }
  ],

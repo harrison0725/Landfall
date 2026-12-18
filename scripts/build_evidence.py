@@ -76,7 +76,8 @@ def building(r) -> dict:
     v = lambda k: None if pd.isna(r[k]) else r[k]  # noqa: E731
     y = v("year_built")
     return {"material": v("material"), "foundation": v("foundation"), "stories": int(v("stories") or 1),
-            "year_built": int(y) if y else None, "flood_zone": v("flood_zone"), "v_ult": v("v_ult"), "green": None}
+            "year_built": int(y) if y else None, "flood_zone": v("flood_zone"), "v_ult": v("v_ult"), "green": None,
+            "tree_cover": v("tree_cover") if "tree_cover" in r else None}
 
 
 def track_miles(lon: float, lat: float, track: dict) -> float:

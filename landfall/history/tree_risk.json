@@ -1,0 +1,21 @@
+{
+ "a": -4.4535,
+ "b": 1.6364,
+ "c": 0.8652,
+ "b_90": [
+  1.208,
+  2.065
+ ],
+ "homes": 11770,
+ "rated": 257,
+ "typical_cover_pct": 26.0,
+ "gust_weight": {
+  "from_mph": 45.0,
+  "full_mph": 60.0,
+  "fade_from_mph": 70.0,
+  "gone_mph": 100.0
+ },
+ "source": "Lowndes County GA damage assessments after Idalia (Aug 31 2023) + NLCD tree canopy 2022",
+ "made": "2026-12-17",
+ "script": "scripts/research_tree_risk.py"
+}

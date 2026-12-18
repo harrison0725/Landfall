@@ -56,6 +56,8 @@ DS_PLACES = ("Helene 2024, Cedar Key", "Helene 2024, Horseshoe Beach", "Ian 2022
 def load() -> pd.DataFrame:
     t = pd.read_csv(OUT / "buildings.csv", low_memory=False)
     t["year_built"] = t["year_built"].where(t["year_built"] > 1800)  # a few appraiser records say 0
+    tc = OUT / "survey_tree_cover.csv"  # tree cover the year before each storm (scripts/research_tree_risk.py)
+    t["tree_cover"] = t["id"].map(pd.read_csv(tc).drop_duplicates("id").set_index("id")["tree_cover"]) if tc.exists() else np.nan
     t["place"] = np.where(t["event"].str.startswith(("Helene", "Ian")), t["event"] + ", " + t["town"].astype(str), t["event"])
     t["fold"] = t["id"].str[1:].str.extract(r"(\d+)")[0].astype(float).fillna(0) % 2
     # roof damage as the wind part of each survey: DS surveys rate the roof

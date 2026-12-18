@@ -1,0 +1,121 @@
+{
+ "made": "2026-12-17",
+ "fit": {
+  "a": -4.4535,
+  "b": 1.6364,
+  "c": 0.8652,
+  "b_90": [
+   1.208,
+   2.065
+  ],
+  "homes": 11770,
+  "rated": 257,
+  "typical_cover_pct": 26.0,
+  "gust_weight": {
+   "from_mph": 45.0,
+   "full_mph": 60.0,
+   "fade_from_mph": 70.0,
+   "gone_mph": 100.0
+  },
+  "source": "Lowndes County GA damage assessments after Idalia (Aug 31 2023) + NLCD tree canopy 2022"
+ },
+ "florida_idalia": [
+  {
+   "from": 60,
+   "to": 70,
+   "homes": 70615,
+   "floor": 94,
+   "asked": 2477,
+   "landfall_now": 0.2,
+   "with_trees": 1553.3,
+   "passes": true
+  },
+  {
+   "from": 70,
+   "to": 80,
+   "homes": 33898,
+   "floor": 649,
+   "asked": 9891,
+   "landfall_now": 337.5,
+   "with_trees": 1094.2,
+   "passes": true
+  },
+  {
+   "from": 80,
+   "to": 90,
+   "homes": 15499,
+   "floor": 519,
+   "asked": 8899,
+   "landfall_now": 805.8,
+   "with_trees": 1011.7,
+   "passes": true
+  },
+  {
+   "from": 90,
+   "to": 100,
+   "homes": 4616,
+   "floor": 148,
+   "asked": 3155,
+   "landfall_now": 561.9,
+   "with_trees": 587.8,
+   "passes": true
+  }
+ ],
+ "surveys": {
+  "60-80 mph": {
+   "houses": 50,
+   "found": 12,
+   "now": {
+    "expected": 0.4,
+    "logloss": 1.8847
+   },
+   "with_trees": {
+    "expected": 1.0,
+    "logloss": 0.9831
+   },
+   "canopy_damaged": 12.4,
+   "canopy_undamaged": 9.3,
+   "passes": true
+  },
+  "all": {
+   "houses": 3992,
+   "found": 1364,
+   "now": {
+    "expected": 1334.8,
+    "logloss": 0.5784
+   },
+   "with_trees": {
+    "expected": 1338.3,
+    "logloss": 0.5675
+   },
+   "auc_now": 0.729,
+   "auc_with_trees": 0.729,
+   "passes": true
+  },
+  "80-90 mph": {
+   "houses": 386,
+   "found": 9,
+   "now": {
+    "expected": 19.8,
+    "logloss": 0.1161
+   },
+   "with_trees": {
+    "expected": 22.1,
+    "logloss": 0.1201
+   }
+  },
+  "90-100 mph": {
+   "houses": 642,
+   "found": 146,
+   "now": {
+    "expected": 117.9,
+    "logloss": 0.5277
+   },
+   "with_trees": {
+    "expected": 118.3,
+    "logloss": 0.5274
+   }
+  }
+ },
+ "passes": true
+}

@@ -619,7 +619,7 @@ def river_slope(point: dict, lon: np.ndarray, lat: np.ndarray) -> dict | None:
 # ------------------------------------------------------------------ the run
 
 
-PUBLIC = ("lon", "lat", "year_built", "year_source", "real_year_built", "code_era", "material", "foundation", "stories", "flood_zone", "value", "occupancy", "green")
+PUBLIC = ("lon", "lat", "year_built", "year_source", "real_year_built", "code_era", "material", "foundation", "stories", "flood_zone", "value", "occupancy", "green", "tree_cover")
 
 
 def _num(x, lo, hi, default):
