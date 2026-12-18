@@ -1116,3 +1116,45 @@ Coast distance, stories and value don't help, and coast distance hurts (Laura's 
 inland and it learns the wrong lesson from them). No change to the odds: the site already moves
 the odds by roof shape and cover when they are known (the "What if" switches and the AI's roof
 reads), with numbers from the same surveys.
+
+## Fallen trees at 45-100 mph: added to the wind odds (Dec 17)
+
+The single-home check above found Landfall about 10 times under at 60-70 mph near Valdosta, with
+tree cover ranking the damaged homes better than the building odds. `scripts/research_tree_risk.py`
+-> `tree_risk.json`, `landfall/history/tree_risk.json` (the numbers the site reads),
+`survey_tree_cover.csv`.
+
+**Fit (Lowndes County GA only):** 11,770 homes within 400 m of a rated home, 257 rated minor or
+worse. logit(chance) = -4.45 + 1.64 x (tree cover share) + 0.87 x (mobile home); the tree term's
+90% range is 1.21-2.07. Tree cover is the USFS/NLCD tree canopy map (30 m), 2022. A home under 70%
+cover: 3.5% (mobile home 8%); under 5%: 1.3%. This is a floor (homes the teams missed count as
+undamaged).
+
+**How it joins:** chance damaged = 1 - (1 - wind) x (1 - weight x tree). The weight rises from 0 at
+45 mph to 1 at 60 mph (an assumption), and fades from 70 to 100 mph like the survey correction,
+because above 100 mph the corrected odds come from surveys that already include fallen trees.
+Repairs for tree damage alone: 5% of rebuild value (low end of Hazus moderate damage).
+
+**Tests, bars set before running, none of these homes in the fit:**
+
+| Test | Before | With trees | Bar | |
+|---|---|---|---|---|
+| Idalia FL, 60-70 mph (FEMA floor 94, owners who asked FEMA 2,477) | 0.2 | 1,553 | floor to asked | passes |
+| Idalia FL, 70-80 mph (floor 649, asked 9,891) | 338 | 1,094 | floor to asked | passes |
+| Idalia FL, 80-90 / 90-100 mph (asked 8,899 / 3,155) | 806 / 562 | 1,012 / 588 | under asked | passes |
+| Surveyed houses 60-80 mph (Irma, Harvey; 12 of 50 damaged) | 0.4, log loss 1.88 | 1.0, log loss 0.98 | closer, better | passes |
+| All 3,992 surveyed houses, log loss | 0.578 | 0.568 | no worse | passes |
+
+(The Idalia rows use each home's own tree cover; the Proof tab uses each block group's median
+cover on a typical house and shows 1,374 / 945 / 964 / 581.)
+
+**What got worse:** surveyed houses at 80-90 mph were already over-expected (9 found; fair 24.3)
+and now 27.4; the 40+ miles band in the Proof tab went from 27.2 to 30.8 expected against 22
+found. Idalia is the same storm the fit came from (other state, other teams), and the 60-80 mph
+surveyed houses still sit far above the odds (12 found, 1 expected), so the tree risk is a floor
+and the low-wind end is still the weakest part of the odds.
+
+**On the website:** every building in a square gets its tree cover from the USFS map (newest
+year), and the hurricane odds, repair dollars, simulator and "Over the years" include it. The
+building card shows a "Tree cover" line with what it means. Outside the US or if the map doesn't
+answer, the typical cover from the fit (26%) is used.

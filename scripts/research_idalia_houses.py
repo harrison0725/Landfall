@@ -169,6 +169,7 @@ def main() -> None:
     v = h.iloc[sorted(near)].copy()
     v["rated_minor_plus"] = v["fd_id"].isin(hit_ids)
     v["canopy_pct"] = canopy(v["x"].to_numpy(), v["y"].to_numpy())
+    v[["fd_id", "county", "state", "x", "y", "mobile", "gust_mph", "p_damaged", "canopy_pct", "rated_minor_plus"]].to_csv(RAW / "idalia_visited_homes.csv", index=False)
     rep["canopy_pct"] = rep["fd_id"].map(v.set_index("fd_id")["canopy_pct"])
 
     out = {"made": "2026-12-17", "storm": "Idalia 2023",

@@ -587,7 +587,44 @@ def wind(gust: float, b: dict, state: str | None) -> tuple[float, float, float]:
     s = min(s, d)
     if cal and gust > CAL_ZERO_MPH or d != d0:
         loss = _matching_loss(xs, rows, d, loss)
+    t = tree_chance(gust, b) if cal else 0.0
+    if t:
+        loss = loss + (1 - d) * t * TREE_REPAIR_SHARE
+        d = 1 - (1 - d) * (1 - t)
     return d, s, loss
+
+
+# Fallen trees (scripts/research_tree_risk.py, landfall/history/tree_risk.json). After Idalia,
+# Valdosta's county teams rated homes at 56-71 mph gusts damaged far more often than the wind odds
+# expect, and three times as often under heavy tree cover (over 60%) as under light (under 10%).
+# Chance of tree damage: logit = a + b x (tree cover share) + c x (mobile home), fit on those homes
+# (a floor: homes the teams missed count as undamaged). It counts fully from 60 mph (rising from
+# 0 at 45 mph, an assumption) and fades out from 70 to 100 mph like the survey correction, because
+# the corrected odds above 100 mph come from surveys that already include fallen trees. Checked on
+# Idalia in Florida (FEMA inspections) and the surveyed houses at 60-80 mph, none of them in the fit.
+# Repair for tree damage alone: 5% of the rebuild value, the low end of Hazus's moderate damage.
+TREE_REPAIR_SHARE = 0.05
+USE_TREES = True  # scripts/research_tree_risk.py turns it off to score the odds without trees
+
+
+def tree_chance(gust: float, b: dict) -> float:
+    """Chance a fallen tree damages the building at this gust; 0 where the fit doesn't reach."""
+    if not USE_TREES:
+        return 0.0
+    try:
+        t = _table("tree_risk.json")
+    except FileNotFoundError:
+        return 0.0
+    w = t["gust_weight"]
+    up = min(max((gust - w["from_mph"]) / (w["full_mph"] - w["from_mph"]), 0.0), 1.0)
+    down = min(max((w["gone_mph"] - gust) / (w["gone_mph"] - w["fade_from_mph"]), 0.0), 1.0)
+    if up * down <= 0:
+        return 0.0
+    cover = b.get("tree_cover")
+    cover = t["typical_cover_pct"] if cover is None else min(max(float(cover), 0.0), 100.0)
+    mobile = WIND_MATERIAL.get(b.get("material") or "") == "manufactured"
+    z = t["a"] + t["b"] * cover / 100 + t["c"] * mobile
+    return up * down / (1 + math.exp(-z))
 
 
 # Odds of roof damage for a hip roof against a gable roof at the same gust, era and storm: 0.66

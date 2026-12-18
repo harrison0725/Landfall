@@ -170,17 +170,28 @@ def main() -> None:
     bg = bg.join(pd.DataFrame(agg)).fillna(0)
 
     odds = {}
+    # tree cover at the homes of each block group (NSI homes, NLCD 2022; scripts/research_tree_risk.py),
+    # for the fallen-tree part of the odds; unknown -> the typical cover
+    tc = RAW / "idalia_nsi_fl_blockgroups.csv"
+    cover = pd.read_csv(tc, dtype={"bg": str}).groupby("bg")["canopy_pct"].median().round() if tc.exists() else pd.Series(dtype=float)
 
-    def p(gust: float, mobile: bool) -> float:
-        key = (round(gust), mobile)
+    def p(gust: float, mobile: bool, tree: float | None, trees: bool = True) -> float:
+        key = (round(gust), mobile, tree, trees)
         if key not in odds:
-            odds[key] = hazards.wind(key[0], {"material": "manufactured (mobile) home" if mobile else None, "stories": 1}, "FL")[0]
+            hazards.USE_TREES = trees
+            odds[key] = hazards.wind(key[0], {"material": "manufactured (mobile) home" if mobile else None, "stories": 1, "tree_cover": tree}, "FL")[0]
+            hazards.USE_TREES = True
         return odds[key]
 
-    bg["expected_house"] = [r.houses * p(r.gust_mph, False) for r in bg.itertuples()]
-    bg["expected_mobile"] = [r.mobile_homes * p(r.gust_mph, True) for r in bg.itertuples()]
+    tree = [None if pd.isna(c := cover.get(i)) else float(c) for i in bg.index]
+    bg["tree_cover"] = tree
+    bg["expected_house"] = [r.houses * p(r.gust_mph, False, c) for r, c in zip(bg.itertuples(), tree)]
+    bg["expected_mobile"] = [r.mobile_homes * p(r.gust_mph, True, c) for r, c in zip(bg.itertuples(), tree)]
+    bg["expected_house_no_trees"] = [r.houses * p(r.gust_mph, False, None, False) for r in bg.itertuples()]
+    bg["expected_mobile_no_trees"] = [r.mobile_homes * p(r.gust_mph, True, None, False) for r in bg.itertuples()]
     bg.index.name = "block_group"
-    bg = bg.round({"lat": 5, "lon": 5, "gust_mph": 1, "expected_house": 3, "expected_mobile": 3})
+    bg = bg.round({"lat": 5, "lon": 5, "gust_mph": 1, "expected_house": 3, "expected_mobile": 3,
+                  "expected_house_no_trees": 3, "expected_mobile_no_trees": 3})
     bg.to_csv(OUT / "idalia_fema.csv")
 
     S = lambda g, c: float(g[f"{c}_house"].sum() + g[f"{c}_mobile"].sum())  # noqa: E731
@@ -194,6 +205,7 @@ def main() -> None:
                       "floor_strict": int(S(g, "damaged_strict")),
                       "floor_mobile": int(g["damaged_mobile"].sum()),
                       "landfall": round(float(g["expected_house"].sum() + g["expected_mobile"].sum()), 1),
+                      "landfall_no_trees": round(float(g["expected_house_no_trees"].sum() + g["expected_mobile_no_trees"].sum()), 1),
                       "median_gust": round(float(g["gust_mph"].median()))})
     d = reg[reg["any_repair"]]
     out = {
@@ -207,6 +219,7 @@ def main() -> None:
         "median_repair": round(float(d["rpfvl"].median())), "median_value": round(float(reg["value"].median())),
         "mobile_share_of_floor": round(sum(b["floor_mobile"] for b in bands) / max(1, sum(b["floor"] for b in bands)), 2),
         "bar": BAR, "bar_strict": BAR_STRICT,
+        "trees": (lambda t: {"homes": t["homes"], "rated": t["rated"], "script": "scripts/research_tree_risk.py"})(json.loads((ROOT / "landfall" / "history" / "tree_risk.json").read_text())) if (ROOT / "landfall" / "history" / "tree_risk.json").exists() else None,
         "bands": bands,
         "stations": [{"name": nm, "measured": g, "map": round(float(gusts(np.array([lo]), np.array([la]))[0]))} for nm, la, lo, g in STATIONS],
     }

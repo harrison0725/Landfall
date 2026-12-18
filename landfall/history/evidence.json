@@ -1,5 +1,5 @@
 {
- "made": "2026-12-17",
+ "made": "2026-12-18",
  "source": "eval/research/buildings.csv (DesignSafe PRJ-6245, PRJ-5700, PRJ-4186) and HURDAT2 tracks; scripts/build_evidence.py",
  "note": "landfall: the site's odds today, whose survey correction was fit on all these houses (in-sample). landfall_fair: each place scored with the correction refit on the other 6 places only (held out).",
  "surveys": [
@@ -82,8 +82,8 @@
    "to": 80,
    "houses": 50,
    "found": 12,
-   "landfall": 0.4,
-   "landfall_fair": 0.4,
+   "landfall": 1.2,
+   "landfall_fair": 1.2,
    "hazus": 0.0,
    "median_gust": 64
   },
@@ -92,8 +92,8 @@
    "to": 90,
    "houses": 386,
    "found": 9,
-   "landfall": 19.8,
-   "landfall_fair": 24.3,
+   "landfall": 23.0,
+   "landfall_fair": 27.4,
    "hazus": 0.4,
    "median_gust": 85
   },
@@ -102,8 +102,8 @@
    "to": 100,
    "houses": 642,
    "found": 146,
-   "landfall": 117.9,
-   "landfall_fair": 110.7,
+   "landfall": 118.5,
+   "landfall_fair": 111.3,
    "hazus": 7.2,
    "median_gust": 98
   },
@@ -174,8 +174,8 @@
    "to": 10,
    "houses": 703,
    "found": 368,
-   "landfall": 343.4,
-   "landfall_fair": 338.1,
+   "landfall": 343.5,
+   "landfall_fair": 338.2,
    "hazus": 297.2,
    "median_gust": 132
   },
@@ -194,8 +194,8 @@
    "to": 40,
    "houses": 1245,
    "found": 297,
-   "landfall": 266.2,
-   "landfall_fair": 252.6,
+   "landfall": 267.2,
+   "landfall_fair": 253.5,
    "hazus": 34.0,
    "median_gust": 99
   },
@@ -204,8 +204,8 @@
    "to": 200,
    "houses": 401,
    "found": 22,
-   "landfall": 22.7,
-   "landfall_fair": 27.2,
+   "landfall": 26.3,
+   "landfall_fair": 30.8,
    "hazus": 1.7,
    "median_gust": 85
   }
@@ -214,14 +214,14 @@
   "how": "each place scored with a survey correction fit on the other 6 places only (leave one place out)",
   "found": 1364,
   "site_as_is": {
-   "logloss": 0.5784,
+   "logloss": 0.5671,
    "auc": 0.729,
-   "expected": 1334.8
+   "expected": 1339.4
   },
   "landfall_fair": {
-   "logloss": 0.5874,
+   "logloss": 0.5761,
    "auc": 0.714,
-   "expected": 1317.9
+   "expected": 1322.5
   },
   "hazus": {
    "logloss": 0.812,
@@ -234,8 +234,8 @@
     "storm": "Ian 2022",
     "houses": 814,
     "found": 198,
-    "landfall": 175.2,
-    "landfall_fair": 162.9,
+    "landfall": 175.6,
+    "landfall_fair": 163.3,
     "hazus": 15.3
    },
    {
@@ -243,8 +243,8 @@
     "storm": "Harvey 2017",
     "houses": 1087,
     "found": 500,
-    "landfall": 465.1,
-    "landfall_fair": 440.5,
+    "landfall": 465.6,
+    "landfall_fair": 441.0,
     "hazus": 387.4
    },
    {
@@ -252,8 +252,8 @@
     "storm": "Irma 2017",
     "houses": 752,
     "found": 252,
-    "landfall": 251.7,
-    "landfall_fair": 252.3,
+    "landfall": 252.4,
+    "landfall_fair": 253.0,
     "hazus": 75.5
    },
    {
@@ -261,8 +261,8 @@
     "storm": "Helene 2024",
     "houses": 342,
     "found": 9,
-    "landfall": 17.5,
-    "landfall_fair": 21.9,
+    "landfall": 20.4,
+    "landfall_fair": 24.7,
     "hazus": 0.3
    },
    {
@@ -288,7 +288,7 @@
     "storm": "Helene 2024",
     "houses": 127,
     "found": 34,
-    "landfall": 24.1,
+    "landfall": 24.2,
     "landfall_fair": 23.7,
     "hazus": 1.2
    }
@@ -327,17 +327,17 @@
    {
     "gust": 70.0,
     "hazus": 0.0,
-    "landfall": 0.0
+    "landfall": 0.017
    },
    {
     "gust": 85.0,
     "hazus": 0.0,
-    "landfall": 0.053
+    "landfall": 0.061
    },
    {
     "gust": 95.0,
     "hazus": 0.005,
-    "landfall": 0.176
+    "landfall": 0.178
    },
    {
     "gust": 105.0,
@@ -367,7 +367,7 @@
   ]
  },
  "idalia": {
-  "made": "2026-12-17",
+  "made": "2026-12-18",
   "storm": "Idalia 2023",
   "disaster": "DR-4734",
   "why": "No house-by-house survey of Idalia was published (StEER PRJ-4123 has only a desk report), and its wind map peaks at 102 mph, so it checks 60 to 100 mph only.",
@@ -379,6 +379,11 @@
   "mobile_share_of_floor": 0.58,
   "bar": 0.045,
   "bar_strict": 0.1,
+  "trees": {
+   "homes": 11770,
+   "rated": 257,
+   "script": "scripts/research_tree_risk.py"
+  },
   "bands": [
    {
     "from": 60,
@@ -391,7 +396,8 @@
     "floor": 94,
     "floor_strict": 14,
     "floor_mobile": 47,
-    "landfall": 0.2,
+    "landfall": 1374.1,
+    "landfall_no_trees": 0.2,
     "median_gust": 62
    },
    {
@@ -405,7 +411,8 @@
     "floor": 649,
     "floor_strict": 146,
     "floor_mobile": 363,
-    "landfall": 337.5,
+    "landfall": 945.0,
+    "landfall_no_trees": 337.5,
     "median_gust": 74
    },
    {
@@ -419,7 +426,8 @@
     "floor": 519,
     "floor_strict": 94,
     "floor_mobile": 309,
-    "landfall": 805.8,
+    "landfall": 964.3,
+    "landfall_no_trees": 805.8,
     "median_gust": 85
    },
    {
@@ -433,7 +441,8 @@
     "floor": 148,
     "floor_strict": 21,
     "floor_mobile": 92,
-    "landfall": 561.9,
+    "landfall": 580.6,
+    "landfall_no_trees": 561.9,
     "median_gust": 92
    }
   ],

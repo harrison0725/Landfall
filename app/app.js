@@ -648,7 +648,7 @@ function idaliaBlock(I, n) {
       <p class="pf-unit">No one surveyed Idalia house by house, so this uses FEMA's own home inspections. A home counts as damaged when FEMA, with no flooding inside, verified repairs of at least ${(100 * I.bar).toFixed(1)}% of the home's value (where moderate damage starts on Landfall's repair scale). Homes whose owners never asked FEMA count as undamaged, so the bar is the <b>fewest</b> homes that must have been damaged: Landfall's dot should sit at or past the end of its bar.</p>
       <p class="pf-key"><span><i class="pf-kbar pf-floor"></i>At least this many damaged (FEMA)</span><span><i class="pf-klf"></i>Landfall expected</span></p>
       <ul class="pf-rows" aria-label="Idalia 2023: share of owner homes damaged by wind, by gust">${B.map(row).join("")}${axis}</ul>
-      <p class="gnote"><b>${verdict}</b> ${okText}${lowText}</p>
+      <p class="gnote"><b>${verdict}</b> ${okText}${lowText}${I.trees ? ` Up to 100 mph the odds include fallen trees, learned from homes rated near Valdosta, Georgia, after this same storm (${I.trees.rated} of ${I.trees.homes.toLocaleString()} homes near the rated ones); none of these Florida homes were in that fit. Without trees Landfall expected ${n(B.filter((r) => r.to <= 80).reduce((a, r) => a + (r.landfall_no_trees || 0), 0))} at 60 to 80 mph.` : ""}</p>
       <details class="pf-more"><summary>Where these numbers come from</summary>
         <p class="gnote">${I.registrations.toLocaleString()} owners of houses and mobile homes asked FEMA for help after Idalia (${esc(I.disaster)}); FEMA inspected ${I.inspected_dry.toLocaleString()} that had no flooding. Half the verified repairs were under $${I.median_repair.toLocaleString()}. Homes per neighborhood (census block group) are from the Census Bureau's American Community Survey, and the wind at each neighborhood from the NIST/ARA Idalia wind map${I.stations ? `, set beside measured gusts: ${I.stations.map((s) => `${esc(s.name)} ${Math.round(s.measured)} mph measured, ${s.map} on the map`).join("; ")}, so the map doesn't run low where FEMA found the damage` : ""}. ${esc(I.why)} The 140+ mph gusts can't be checked with Idalia.</p>
         <table class="sqtable proof bands"><thead><tr><th>Gust (mph)</th><th>Owner homes</th><th>Asked FEMA</th><th>At least damaged</th><th>Stricter line</th><th>Landfall</th></tr></thead><tbody>${B.map((r) => `<tr><th>${lab(r)}</th><td>${r.homes.toLocaleString()}</td><td>${r.asked.toLocaleString()}</td><td>${r.floor.toLocaleString()}</td><td>${r.floor_strict.toLocaleString()}</td><td>${cnt(r.landfall)}</td></tr>`).join("")}</tbody></table>
@@ -981,13 +981,20 @@ function buildingCard(p) {
     ${fact("Walls", p.material || "unknown", "", meaning("material", p.material))}
     ${fact("Foundation", p.foundation || "unknown", "", meaning("foundation", p.foundation))}
     ${fact("Around it", p.green, "", meaning("green", p.green))}
+    ${p.tree_cover != null && (!type || type.type === "hurricane") ? fact("Tree cover", `${Math.round(p.tree_cover)}%`, "US Forest Service map", treeMeaning(p.tree_cover)) : ""}
     ${p.spacing ? fact("Next building", p.spacing.replace(" to the next building", ""), "structure inventory", "Fire jumps from house to house: in the 2025 Los Angeles fires, buildings 20 m or more from the next one were damaged 44% of the time, closer ones 62%. Wildfire odds match on it.") : ""}
     ${fact("Flood zone", p.flood_zone && p.flood_zone !== "NaN" ? p.flood_zone : "", "", meaning("zone", p.flood_zone))}
     ${p.occupancy ? fact("Who uses it", OCC_LABEL[p.occupancy] + (p.occupancy === "apartments" && p.res_units > 1 ? ` · ${p.res_units.toLocaleString()} units` : ""), p.occupancy === "rental" ? "state license" : p.occupancy === "owner" || p.occupancy === "apartments" ? (p.homestead == null ? "structure inventory" : "tax roll") : "tax roll + photo", OCC_MEANS[p.occupancy]) : ""}
     ${upkeepFacts(p, fact)}
     ${countyFacts(p.county, fact)}
-    <p class="tnote">${p.county ? "Year built, walls, stories and flood zone from the county property appraiser and FEMA's current flood map; foundation from the national structure inventory" : "Walls, foundation and flood zone from the national structure inventory"}; green around it from today's satellite photo.${p.upkeep ? ` Upkeep is the AI's read of a street photo from ${monthYear(p.upkeep.photo_date)}.` : ""}</p>
+    <p class="tnote">${p.county ? "Year built, walls, stories and flood zone from the county property appraiser and FEMA's current flood map; foundation from the national structure inventory" : "Walls, foundation and flood zone from the national structure inventory"}; green around it from today's satellite photo${p.tree_cover != null ? "; tree cover from the US Forest Service's tree canopy map" : ""}.${p.upkeep ? ` Upkeep is the AI's read of a street photo from ${monthYear(p.upkeep.photo_date)}.` : ""}</p>
   </div>`;
+}
+// fallen trees: the share of ground under tree crowns raises the chance of damage at 45-100 mph
+// gusts (hazards.tree_chance; fit on homes rated after Idalia near Valdosta)
+function treeMeaning(c) {
+  const lvl = c >= 60 ? "Heavy" : c >= 25 ? "Some" : "Light";
+  return `${lvl} tree cover. Falling trees damage even well-built homes at 45-100 mph gusts: after Idalia near Valdosta, homes under heavy cover (over 60%) were damaged about 3 times as often as homes under light cover (under 10%). Landfall counts that in.`;
 }
 // the building card floats above everything (map controls and panels too),
 // beside the pointer, flipped and clamped so it always stays on screen
