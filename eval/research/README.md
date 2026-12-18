@@ -1056,3 +1056,30 @@ At 80-95 mph (Taylor, Lafayette) Landfall ranks better than trees (0.72, 0.62), 
 The Florida floors pass only because teams rated few homes there; they say little. Odds unchanged:
 a tree-fall risk would be a separate piece (canopy at the home x gust), not a change to the
 building odds, and needs a second storm to fit it on.
+
+## River slope rule on three rivers it was not chosen on (Dec 17)
+
+Goal 3 from the Dec 17 report. Section 16 picked the one-point flood's sloped water on the
+Guadalupe's own high-water marks (3.0 ft typical miss within 2 miles), so that number was
+optimistic. `scripts/research_river_slope_more.py` runs exactly what the website runs
+(`simulate.river_slope` on a map around the click) on other rivers ->
+`river_slope_more.json`, `river_slope_more.csv`.
+
+Rivers picked by most usable USGS high-water marks (NAVD88, quality poor or better, height above
+ground) before any were run: the **Amite River, Louisiana, Aug 2016** (the test: most marks, and
+flat country unlike the Guadalupe), the Greenbrier River, West Virginia, Jun 2016 (steep), and the
+Saluda River, Helene 2024. Each mark in turn is the click with its own depth; every other mark
+within 2 miles is predicted. Bar, set before running: typical miss under 3.5 ft on the Amite.
+
+| River | Marks | River found | Rule's slope (ft/mi) | Flat: typical miss | Sloped: typical miss | Sloped: within 2 ft | Lidar vs surveyed ground |
+|---|---|---|---|---|---|---|---|
+| Amite LA 2016 (test) | 102 | 57% of clicks | 2.7 | 1.9 ft | **1.8 ft** | 53% | 0.4 ft |
+| Greenbrier WV 2016 | 93 | 100% | 5.0 | 2.5 ft | **1.4 ft** | 65% | 0.8 ft |
+| Saluda SC/NC 2024 | 59 | 100% | 2.9 | 3.4 ft | **3.3 ft** | 35% | 3.3 ft |
+| Guadalupe TX 2025 (sec 16, chosen on) | 125 | 100% | 13.2 | 5.5 ft | 3.0 ft | 42% | 1.2 ft |
+
+Result: **passes** (Amite 1.8 ft, bar 3.5). The slope only helps where the river is steep: on the
+Greenbrier the miss 1 to 2 miles out drops from 4.4 ft flat to 1.5 ft; on the flat Amite flat
+water was already about right (1.9 ft) and the rule finds a river for only 57% of clicks, so it
+mostly stays flat. On the Saluda the lidar ground itself is 3.3 ft off the surveyed ground at the
+marks (median), which sets the miss there whatever the water does. No change to the rule.
