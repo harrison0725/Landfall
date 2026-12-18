@@ -5,6 +5,12 @@ Each one is either **sourced** (it comes from a published dataset, standard or s
 (Landfall fit it to field surveys), or a **guess**, which comes with the scientific reason for it.
 Guesses that didn't hold up were replaced. They are listed at the end under "Fixed in this check".
 
+**The complete list, checked by a test, is `landfall/numbers.py`** (Dec 18): every fixed number in the
+estimate code with its value, kind (published, measured, setting, assumption) and source.
+`tests/test_numbers.py` fails if a number there stops matching the code, if a "measured" number has no
+script, or if a new number appears in the estimate modules without an entry. The app shows the list at
+`/static/numbers.html` (linked from each square's "Where these numbers come from").
+
 ## 1. Buildings
 
 | What | Where it comes from | Kind |
@@ -31,7 +37,7 @@ Guesses that didn't hold up were replaced. They are listed at the end under "Fix
 | Hurricane categories (middle of each Saffir-Simpson band) | NHC Saffir-Simpson scale | sourced |
 | 3-second gust from 1-minute wind, x1.22 | ASCE 7 Durst curve ratio (1.52 / 1.24) | sourced |
 | Wind weakening inland | Kaplan and DeMaria (1995) decay model (26.7 kt floor, 0.9 reduction, 0.095 per hour) | sourced |
-| How fast storms move inland: 13.6 mph, range 6.3-28.4 mph | Median and 10th/90th percentile of 174 US hurricane landfalls since 1950 in HURDAT2 (`scripts/forward_speed.py`) | measured (new) |
+| How fast storms move inland: 13.6 mph, range 6.3-28.4 mph | Median and 10th/90th percentile of 174 US hurricane landfalls since 1950 in HURDAT2 (`scripts/forward_speed.py`). The code used 14, 6 and 28 until Dec 18 | measured |
 | Storm surge depth | NHC Storm Surge Risk Maps (SLOSH maximum of maximums) | sourced |
 | Design wind speed | ASCE 7-16 hazard tool at the location | sourced |
 | Design wind speed when ASCE's tool is down and the place is over 150 miles inland | 115 mph, the ASCE 7-10 interior speed for homes | sourced (new) |
@@ -97,7 +103,7 @@ Code: `landfall/simulate.py`, map panel `app/sim.js`.
 |---|---|---|
 | Hurricane wind at a building | modified Rankine vortex, half the forward speed added on the right side, gust 1.22 x 1-minute wind, x0.81 over land | as "Over the years" (`landfall/climate.py`): Willoughby and Rahn (2004) radius of strongest wind; 0.81 fit to NIST/ARA measured winds of six storms |
 | Hurricane strength between the user's points | changes in a straight line with distance along the path | the user sets it |
-| Storm size | 0.6x / 1x / 1.6x the usual radius of strongest wind | Willoughby and Rahn (2004) for "average"; small and large are round numbers for the menu, not fitted |
+| Storm size | 0.51x / 1x / 2.09x the usual radius of strongest wind | Willoughby and Rahn (2004) for "average"; small and large are the 10th and 90th percentiles, around their median, of the best-track radius of maximum wind at 140 US hurricane landfalls (HURDAT2 carries it from 2021, and for earlier US hurricanes since Feb 2024; `scripts/storm_size.py`). Were 0.6x / 1.6x round numbers until Dec 18 |
 | Storm surge | share of the NHC Category 1 worst case in the square = 0.042 + 0.00015 x (strongest 12-hour mean of the wind blowing in off the water at the building, kt²) + 0.0019 x (strongest wind there, kt), from the run's own wind field | fit at ten Gulf tide gauges, 92 storm-gauge pairs since 2004 (scripts/research_surge_big.py): 1.41 ft miss with each gauge left out (old rule 1.61); Helene at Cedar Key 7.8 ft vs 9.3 measured. Gauges got their open-water direction by hand; buildings use the nearest coast. "Over the years" keeps the older Cedar Key fit on the storm's top wind |
 | Tornado wind across the path | top wind on the center line, each EF level's lowest wind where NWS survey maps show that level ends, below EF0 at the edge | NWS damage survey maps of 876 tornadoes (`landfall/history/tornado_wind.json`) |
 | Earthquake shaking | peak ground acceleration from Boore, Stewart, Seyhan and Atkinson (2014), NGA-West2, unspecified faulting, California attenuation; distance to the line the user draws | Earthquake Spectra 30(3); coefficients as in OpenQuake's `boore_2014.py` (PGA row) |
@@ -115,7 +121,7 @@ Added Dec 4 (ideas from a "time machine" map of a Dutch island):
 |---|---|---|
 | Town over time | buildings standing by a year = year built <= that year; colored 2002+ / 1976-2001 / before 1976 | year built from the national structure inventory (NSI); buildings torn down earlier are missing, so past towns are undercounted |
 | 3D rising water | ground every ~20 m from USGS 3DEP lidar (`exportImage`, ft NAVD88); each building a house-wide block as tall as its NSI floors (about 10 ft each); water fills every cell below the level | simple fill, no levees, flow or waves; depth at the ground, not above the floor |
-| Surge and wind direction | wind at each building turns counterclockwise around the eye, 20 degrees in toward it; push on the water = the wind there x how straight it blows in off the water (its onshore part); seaward side from the Natural Earth coastline (land on the left) | inflow angle ~20 degrees is the usual surface value in hurricane boundary-layer studies; the onshore part feeds the gauge-fit surge rule above. Replaces "right side of the track" |
+| Surge and wind direction | wind at each building turns counterclockwise around the eye, 20 degrees in toward it; push on the water = the wind there x how straight it blows in off the water (its onshore part); seaward side from the Natural Earth coastline (land on the left) | inflow angle 22.6 degrees, the mean from 1,600+ dropsondes in 18 hurricanes (Zhang and Uhlhorn 2012, Monthly Weather Review 140); was 20 until Dec 18, and the surge rule was refit with 22.6 (gauge-out miss 1.44 ft, was 1.41; Helene at Cedar Key 7.5 ft, was 7.8); the onshore part feeds the gauge-fit surge rule above. Replaces "right side of the track" |
 | Predicted strength along a drawn path | hurricane: holds over water; at landfall x0.9, then Kaplan & DeMaria (1995) inland decay with time over land (26.7 kt floor, alpha 0.095 per hour) at the chosen forward speed; land from the Natural Earth coastline. Tornado: holds, then loses up to 35% over the last fifth of the path | the same decay the app uses for real storms inland; it does not know warm water, dry air or wind shear, so the panel says so and lets the user set any point |
 | Squares in a storm's range | land square miles whose middle is within hurricane-force reach of the drawn track (radius of strongest wind from Willoughby and Rahn 2004, wind falling as 1/sqrt(distance), 64 kt sustained), or within a tornado's half-width + 0.7 mi; land from the Natural Earth coastline; tried in 4 rings out from the track, both sides, from landfall inland; first 20 with buildings (National Structure Inventory) are used | the same wind profile the run uses; a sample of the range, not every building in it (a big hurricane covers thousands of square miles) |
 | One building moment by moment (tap a dot) | the run's own wind and surge model at that building at each step of the track (hurricane, every half mile, 120 moments shown) or each ~50 ft of a tornado's path; chance of damage so far = the same Hazus/EF curves on the strongest wind and deepest water up to then | assumption: damage done stays done, and the chance at the end equals the run's; earthquakes and floods reach each building at once, so the card shows before and after only |
@@ -181,6 +187,17 @@ Check: `eval/timeline_check.md`.
   for newer). Landfall already matches on age. Vents, eaves and siding are in CAL FIRE's data, but
   Landfall can't know them for a new place without reading street photos.
 
+## Fixed Dec 18 (every number traced)
+
+1. Forward speed in the code was rounded (14, 6, 28 mph) while the measurement is 13.6, 6.3, 28.4. Now exact.
+2. Storm sizes "small" and "large" were round numbers. Now measured from 140 US landfalls' best-track radius.
+3. Surface inflow angle 20 degrees had no citation. Now 22.6 (Zhang and Uhlhorn 2012); surge rule refit.
+4. "Farther than 50 miles from the coast the surge maps have no surge" was wrong: Category 5 worst-case water
+   reaches 65.7 miles from the coastline (bays the coastline leaves out). Now 66 (`scripts/surge_reach.py`).
+5. Tree wind ramp (45-60 mph) and tree repair (5%) were assumptions. Now the EF scale and FEMA repairs.
+6. Two assumptions remain, each with its reason on the page: the eye 40+ miles inland pushes no surge, and
+   3.2 m of building height per story where no record gives stories (outside the US).
+
 ## Still open
 
 - Roof deck nails and the rulesets' other hidden details can't be seen or found in any survey.
@@ -192,9 +209,12 @@ Check: `eval/timeline_check.md`.
 
 ## Fallen trees (Dec 17)
 
-- Fallen-tree risk at 45-100 mph (`hazards.tree_chance`): logit = -4.45 + 1.64 x tree cover share +
-  0.87 x mobile home, full weight 60-70 mph, fading to 0 at 45 and 100 mph; tree damage alone costs
-  5% of rebuild value. Fit on Lowndes County GA damage assessments after Idalia (ArcGIS "Lowndes
+- Fallen-tree risk at 48-100 mph (`hazards.tree_chance`): logit = -4.45 + 1.64 x tree cover share +
+  0.87 x mobile home, full weight 61-70 mph, rising from 0 at 48 mph and fading to 0 at 100 mph.
+  48 and 61 mph are the lowest gusts of the Enhanced Fujita scale's tree indicator (DI 27, hardwood
+  trees) for small limbs broken and large branches broken (was 45 and 60, an assumption, until Dec 18).
+  Tree damage alone costs 8.7% of rebuild value: the mean FEMA-verified repair of 481 Florida homes
+  inspected at 60-80 mph after Idalia that reached the FEMA floor (OpenFEMA IHP; was 5%, an assumption). Fit on Lowndes County GA damage assessments after Idalia (ArcGIS "Lowndes
   Damage Assessments view": 257 rated of 11,770 nearby homes) with USFS/NLCD tree canopy 2022; tested
   on FEMA's Idalia inspections in Florida and the surveyed houses (`scripts/research_tree_risk.py`).
   The 45-60 mph ramp is an assumption.

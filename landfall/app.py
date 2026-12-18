@@ -509,6 +509,15 @@ def _warm_catalogs() -> None:
 threading.Thread(target=_warm_catalogs, daemon=True).start()
 
 
+@app.get("/api/numbers")
+def numbers_list() -> JSONResponse:
+    """Every fixed number the estimates use, with its source and kind (landfall/numbers.py), for the
+    "Where the numbers come from" page."""
+    from . import numbers
+
+    return JSONResponse(numbers.as_list(), headers={"Cache-Control": "public, max-age=3600"})
+
+
 @app.get("/api/evidence")
 def evidence() -> JSONResponse:
     """What the hurricane wind odds were checked against (scripts/build_evidence.py):

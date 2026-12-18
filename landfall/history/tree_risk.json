@@ -10,12 +10,23 @@
  "rated": 257,
  "typical_cover_pct": 26.0,
  "gust_weight": {
-  "from_mph": 45.0,
-  "full_mph": 60.0,
+  "from_mph": 48.0,
+  "full_mph": 61.0,
   "fade_from_mph": 70.0,
   "gone_mph": 100.0
  },
+ "repair": {
+  "homes": 481,
+  "inspected_with_repairs": 2545,
+  "mean": 0.087,
+  "median": 0.061,
+  "p25_p75": [
+   0.051,
+   0.08
+  ],
+  "source": "OpenFEMA IHP Valid Registrations v2 (DR-4734, owners, inspected, no flood, verified repair rpfvl) over median NSI structure value x 1.25 of the block group's homes, 60-80 mph gusts (NIST/ARA)"
+ },
  "source": "Lowndes County GA damage assessments after Idalia (Aug 31 2023) + NLCD tree canopy 2022",
- "made": "2026-12-17",
+ "made": "2026-12-18",
  "script": "scripts/research_tree_risk.py"
 }

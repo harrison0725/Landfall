@@ -18,9 +18,9 @@
  },
  "landfall": {
   "homes": 79579,
-  "damaged": 3488,
-  "repairs": 301693384,
-  "repairs_without_value_factor": 241354707,
+  "damaged": 4785,
+  "repairs": 317946707,
+  "repairs_without_value_factor": 254357366,
   "rebuild_value": 13439695019
  },
  "real": {
@@ -39,8 +39,8 @@
   "Lafayette",
   "Dixie"
  ],
- "ratio_to_low": 2.87,
- "ratio_to_high": 0.93,
+ "ratio_to_low": 3.02,
+ "ratio_to_high": 0.98,
  "bar": "Landfall within 2x of the bracket: at least half the low end, at most twice the high end",
  "passes": true,
  "bands": [
@@ -48,33 +48,33 @@
    "from": 60,
    "to": 70,
    "homes": 3910,
-   "landfall_damaged": 0.0,
-   "landfall_repairs": 378558,
-   "per_damaged_home": null
+   "landfall_damaged": 101.3,
+   "landfall_repairs": 1658285,
+   "per_damaged_home": 16377
   },
   {
    "from": 70,
    "to": 80,
    "homes": 40526,
-   "landfall_damaged": 545.8,
-   "landfall_repairs": 79102730,
-   "per_damaged_home": 144929
+   "landfall_damaged": 1372.6,
+   "landfall_repairs": 89260211,
+   "per_damaged_home": 65031
   },
   {
    "from": 80,
    "to": 90,
    "homes": 25638,
-   "landfall_damaged": 1508.1,
-   "landfall_repairs": 123820137,
-   "per_damaged_home": 82106
+   "landfall_damaged": 1823.3,
+   "landfall_repairs": 127966113,
+   "per_damaged_home": 70185
   },
   {
    "from": 90,
    "to": 100,
    "homes": 9191,
-   "landfall_damaged": 1434.6,
-   "landfall_repairs": 98387479,
-   "per_damaged_home": 68583
+   "landfall_damaged": 1482.6,
+   "landfall_repairs": 99001689,
+   "per_damaged_home": 66777
   }
  ]
 }
