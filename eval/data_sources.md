@@ -240,3 +240,28 @@ Michael 2018 in Bay County came out about half of what was reported, Irma 2017 i
 Ian 2022 in Lee County about 1.7 to 3.4 times what was reported, outside the reported range. The bar set before
 running (all three overlap) **failed** on Ian. Reported debris came to 0.29 to 3.33 times Landfall's number, so
 the panel labels the figure "Rough" and shows that spread as its range, not the Corps' 30%.
+
+## Wind repair dollars (Dec 18)
+
+Until Dec 18 a wind-damaged home carried Hazus's whole repair cost at the gust where Hazus gives the same chance of
+damage, about 39% of its rebuild cost per damaged home. FEMA's verified repairs (8.7% at 60-80 mph after Idalia,
+`tree_risk.json`) and Florida's insured dollars per residential claim ($7,900 Helene, $13,300 Milton) put it far lower.
+Now `hazards.state_loss` costs each home by damage state with Hazus's single-family ratios (`cost.HAZUS_DS_RATIO`:
+damaged but not badly 10%, badly damaged 44.7%), the same ratios the drafted FEMA categories use.
+
+Checked on whole storms (`scripts/research_wind_dollars.py`, `eval/research/wind_dollars.md`): 263,047 sampled
+Florida homes, Landfall's own storm model, against Florida OIR insured residential losses plus FEMA's repairs for
+uninsured owners (low) and that plus deductibles and uninsured homes (high).
+
+| Storm | Real | Before | Now |
+|---|---|---|---|
+| Idalia 2023 | $229M-$689M | $335M | $193M (0.84x low) |
+| Helene 2024 | $615M-$1.85B | $4.78B | $3.64B (5.9x low) |
+| Ian 2022 | $16.1B-$46.4B | $55.0B | $35.1B (in range) |
+| Milton 2024 | $4.19B-$11.2B | $15.8B | $10.2B (in range) |
+
+Not fitted: four costing forms were compared on these same storms (Hazus alone, damage states, damage states with
+Hazus's severe cost), so this is a choice made on them, not a held-out test. **Helene stays high** because Landfall
+counts about 69,000 homes damaged at 50-70 mph gusts across the peninsula; that count, not the cost per home, is
+the next thing to check. Badly damaged homes at Category 5 winds are costed at 44.7%, not 100% for those destroyed;
+no storm here reached that wind over many homes.

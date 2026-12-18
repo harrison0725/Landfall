@@ -569,8 +569,8 @@ def wind(gust: float, b: dict, state: str | None) -> tuple[float, float, float]:
     Hazus wind odds, recalibrated against roof damage surveyed after six
     hurricanes: Hazus says almost no damage below about 110 mph gusts, while
     surveys found 10-45% of roofs damaged there, and it is too sure at
-    the top end. Repair cost follows the recalibrated odds (see
-    _matching_loss)."""
+    the top end. Repair cost follows the recalibrated odds, by damage state
+    (see state_loss)."""
     xs = _table("hazus_wind.json")["speeds_mph"]
     rows = _wind_odds(wind_key(b, state))
     d, s, loss = (_interp(xs, list(row), gust) for row in rows)
@@ -586,7 +586,7 @@ def wind(gust: float, b: dict, state: str | None) -> tuple[float, float, float]:
         d = _roof_shape_adjust(_roof_cover_adjust(d, b), b, state)
     s = min(s, d)
     if cal and gust > CAL_ZERO_MPH or d != d0:
-        loss = _matching_loss(xs, rows, d, loss)
+        loss = state_loss(d, s)
     t = tree_chance(gust, b) if cal else 0.0
     if t:
         loss = loss + (1 - d) * t * tree_repair_share()
@@ -677,18 +677,21 @@ def _roof_cover_adjust(p: float, b: dict) -> float:
     return p * f / (1 - p + p * f)
 
 
-def _matching_loss(xs: list[float], rows: tuple, d: float, loss: float) -> float:
-    """Expected repair cost / value that goes with the recalibrated chance of
-    damage: Hazus's own repair cost at the gust where Hazus gives that
-    chance. Below Hazus's lowest stored gust it shrinks in proportion."""
-    dr, lr = list(rows[0]), list(rows[2])
-    if d <= dr[0]:
-        return lr[0] * d / dr[0] if dr[0] > 0 else loss
-    for i in range(1, len(xs)):
-        if dr[i] >= d:
-            lo, hi = dr[i - 1], dr[i]
-            return _interp(xs, lr, xs[i - 1] + (xs[i] - xs[i - 1]) * ((d - lo) / (hi - lo) if hi > lo else 1.0))
-    return lr[-1]
+def state_loss(d: float, s: float) -> float:
+    """Expected repair cost / value that goes with the recalibrated chances: moderate damage (damaged
+    but not badly) and bad damage costed at Hazus's repair cost ratios for single-family homes by
+    damage state (cost.HAZUS_DS_RATIO: moderate 10%, extensive 44.7% of the rebuild cost).
+
+    Until Dec 18 this borrowed Hazus's whole repair cost at the gust where Hazus gives the same chance
+    of damage, which put each damaged home at about 39% of its rebuild cost (Hazus's own repair cost
+    there includes rain getting in and contents of many homes it doesn't count as damaged). Checked
+    against insured residential dollars of whole Florida storms (scripts/research_wind_dollars.py,
+    eval/research/wind_dollars.md): that ran 1.5 to 7.8 times the insured floor (Idalia, Helene, Ian,
+    Milton); this runs 0.84 to 5.9 times, inside the bracket for Ian and Milton, and Helene stays
+    high because of how many homes it counts damaged at 50-70 mph, not their cost."""
+    from .cost import HAZUS_DS_RATIO
+
+    return max(d - s, 0.0) * HAZUS_DS_RATIO[1] + s * HAZUS_DS_RATIO[2]
 
 
 def combine_losses(wind_loss: float, flood_loss: float) -> float:

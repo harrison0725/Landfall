@@ -1162,3 +1162,24 @@ and the low-wind end is still the weakest part of the odds.
 year), and the hurricane odds, repair dollars, simulator and "Over the years" include it. The
 building card shows a "Tree cover" line with what it means. Outside the US or if the map doesn't
 answer, the typical cover from the fit (26%) is used.
+
+## Wind repair dollars fixed, checked on whole Florida storms (Dec 18)
+
+The Idalia check above found the excess was dollars per damaged home. `hazards.state_loss` now costs each home by
+damage state with Hazus's single-family ratios (`cost.HAZUS_DS_RATIO`: moderate 10%, badly damaged 44.7% of rebuild
+cost), instead of Hazus's whole repair cost at the gust with the same chance of damage (about 39% per damaged home).
+
+`scripts/research_wind_dollars.py --forms` -> `wind_dollars.json`, `wind_dollars.md`: 263,047 Florida houses and
+mobile homes (NSI sample, each for 25), gusts from Landfall's storm model, against Florida OIR insured residential
+losses + FEMA uninsured repairs (low) and that + 2% deductibles + homes without insurance (high):
+
+| Storm | Real | Before | Now |
+|---|---|---|---|
+| Idalia 2023 | $229M-$689M | $335M | $193M (0.84x low) |
+| Helene 2024 | $615M-$1.85B | $4.78B | $3.64B (5.9x low, 2.0x high) |
+| Ian 2022 | $16.1B-$46.4B | $55.0B | $35.1B (inside) |
+| Milton 2024 | $4.19B-$11.2B | $15.8B | $10.2B (inside) |
+
+The 7-county Idalia check (`idalia_dollars.json`, rerun) goes from 3.02x to **1.64x** the likely real total.
+Four forms were compared on these same storms; nothing is fitted. Helene stays high from its damage count at 50-70 mph
+(about 69,000 homes across the peninsula), which is the next thing to check.
