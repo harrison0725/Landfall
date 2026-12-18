@@ -1020,3 +1020,39 @@ Why this does not change the dollars yet:
 
 Odds and dollars unchanged. Next: a like-for-like check needs per-house repair costs including
 the deductible (insurer claim files or a county permit-value list), not totals.
+
+## House by house at 60-90 mph: Idalia damage levels from emergency teams (Dec 17)
+
+Goal 2 from the Dec 17 report. No street photos were taken after Idalia in the inland towns:
+Mapillary has no pictures from Aug 30 2023 to Mar 1 2024 around Perry, Mayo, Madison, Live Oak,
+Cross City, Greenville, Steinhatchee or Keaton Beach. Instead this uses FEMA-scale damage levels
+(affected, minor, major, destroyed) that teams gave single homes. `scripts/research_idalia_houses.py`
+-> `idalia_houses.json`, `idalia_houses.csv`.
+
+* Lowndes County, Georgia (Valdosta), county teams on Aug 31 2023: 445 rated homes; Idalia gusts
+  56-71 mph (5th-95th percentile, NIST/ARA map), 39,112 houses and mobile homes.
+* Florida state teams (FDEM): Lafayette 44, Madison 17, Taylor 8 rated homes.
+
+Only damaged homes were written down, so (bars set before running):
+1. **Floor**: Landfall's expected moderate+ homes in the county >= homes rated major or destroyed.
+2. **Ranking**: within 400 m of a rated home, the area under the curve (AUC) for Landfall's chance
+   at telling rated minor+ homes from the rest >= 0.60. Tree cover at the home (NLCD tree canopy
+   2022, 30 m) ranked the same way.
+
+| County | Gust (mph) | Landfall moderate+ | Rated major+ | Floor | Homes visited | Rated minor+ | AUC Landfall (90%) | AUC tree cover (90%) |
+|---|---|---|---|---|---|---|---|---|
+| Lowndes GA | 56-71 | 10.9 | 115 | **fails** | 11,770 | 257 | 0.54 (0.51-0.56) | **0.60** (0.57-0.63) |
+| Madison FL | 63-83 | 84.7 | 11 | passes | 497 | 14 | 0.41 (0.28-0.53) | 0.63 (0.50-0.73) |
+| Taylor FL | 69-94 | 665.7 | 8 | passes | 371 | 6 | 0.72 (0.54-0.87) | 0.58 (0.38-0.79) |
+| Lafayette FL | 79-97 | 472.5 | 18 | passes | 566 | 21 | 0.62 (0.53-0.71) | 0.43 (0.31-0.56) |
+
+Result: at **60-70 mph Landfall misses** the damage (Lowndes: 11 expected against at least 115 major
+or destroyed, 10x under), and its per-home chance barely ranks which homes were hit (AUC 0.54).
+Tree cover ranks them better (0.60; rated homes had 39% canopy around them vs 31%), so at these
+winds the damage follows falling trees, not how the home was built. Mobile homes alone: 0.53. This
+is the same gap the surveyed houses and the FEMA floor showed at 60-80 mph, now at single homes.
+At 80-95 mph (Taylor, Lafayette) Landfall ranks better than trees (0.72, 0.62), on few homes.
+
+The Florida floors pass only because teams rated few homes there; they say little. Odds unchanged:
+a tree-fall risk would be a separate piece (canopy at the home x gust), not a change to the
+building odds, and needs a second storm to fit it on.
