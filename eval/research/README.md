@@ -973,3 +973,50 @@ Landfall's 14% sits at the top of the range, which agrees with the Idalia FEMA c
 **Wind odds unchanged; nothing added to the Proof tab.** Aerial photos at NOAA and NAIP
 sharpness can't measure roof damage shares of a few percent; street photos or a field
 survey would be needed.
+
+## Idalia 2023 wind repair dollars against what was really paid (Dec 17)
+
+Question: are Landfall's wind repair dollars (Hazus loss share x structure value x 1.25) about
+right? The 1.25 rebuild factor was measured on flood insurance claims, so it had never been
+checked for wind. `scripts/research_idalia_dollars.py` -> `idalia_dollars.json`,
+`idalia_dollars_county.csv`.
+
+Real dollars, 7 inland counties (Suwannee, Taylor, Madison, Hamilton, Columbia, Lafayette,
+Dixie), where homeowners claims are wind because policies exclude flood:
+
+* Florida OIR Idalia data call (floir.gov/home/idalia, Nov 16 2023): $309.5M insured losses, all
+  lines, statewide; 25,047 claims, 17,005 residential; claim counts by county, no dollars by county.
+* FEMA verified repairs for uninsured owners, inspected, no flooding (DR-4734): $15.8M over 3,532
+  homes with a repair amount.
+* Bracket: low = OIR dollars shared out by claim count and residential share ($89.4M) + FEMA
+  ($15.8M) = **$105.2M**; high = all of OIR statewide + FEMA = **$325.3M**.
+* Bar set before running: Landfall at least half the low end and at most twice the high end.
+
+Landfall: 79,579 houses and mobile homes (NSI RES1/RES2), gust at each house from the NIST/ARA
+Idalia map. Expected **$301.7M** repairs ($241.4M without the 1.25 factor), 3,488 homes at
+moderate damage or worse.
+
+| | Landfall | Real |
+|---|---|---|
+| Repair dollars | $301.7M | $105M (likely) to $325M (all of Florida's losses) |
+| Homes damaged | 3,488 (moderate+) | 7,235 residential claims (about 40% closed unpaid) + 3,532 FEMA uninsured |
+
+Result: **passes the bar** (0.93x the high end, 2.87x the low end), but against the likely number
+Landfall runs **about 2 to 3 times high**, and it does so while expecting **fewer** damaged homes than
+filed. So the excess is dollars per home, not the odds: $86k per moderate+ home in Landfall vs about
+$21k per paid residential claim (OIR) and $4.5k per FEMA-paid uninsured home.
+
+By county (Landfall / likely real): Madison 0.6x, Taylor 1.3x, Hamilton 1.4x, Dixie 3.7x,
+Suwannee 4.4x, Columbia 5.2x, Lafayette 7.2x. Columbia (median gust 74 mph, 24,606 homes) shows
+where the money comes from: only 226 expected damaged homes but $43.5M, because a loss share of
+about 1% of value is spread over every home at 70-80 mph.
+
+Why this does not change the dollars yet:
+* Insured losses leave out deductibles (Florida hurricane deductibles are 2% or more of coverage),
+  so a 1% loss on every home never shows up in OIR; FEMA pays only to make a home livable. Both
+  real numbers are low by an unknown amount, most at low winds.
+* OIR has no dollars by county; the low end assumes the same dollars per claim everywhere.
+* The 70-80 mph band is also where the wind map's ends are least certain (see the Idalia check above).
+
+Odds and dollars unchanged. Next: a like-for-like check needs per-house repair costs including
+the deductible (insurer claim files or a county permit-value list), not totals.

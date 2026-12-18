@@ -1,0 +1,80 @@
+{
+ "made": "2026-12-17",
+ "storm": "Idalia 2023",
+ "counties": [
+  "Suwannee",
+  "Taylor",
+  "Madison",
+  "Hamilton",
+  "Columbia",
+  "Lafayette",
+  "Dixie"
+ ],
+ "sources": {
+  "oir": "https://floir.gov/home/idalia (data as of 2023-11-16)",
+  "fema": "OpenFEMA IHP Valid Registrations v2, DR-4734",
+  "buildings": "USACE NSI (RES1, RES2)",
+  "wind": "NIST/ARA Idalia wind field, release 1"
+ },
+ "landfall": {
+  "homes": 79579,
+  "damaged": 3488,
+  "repairs": 301693384,
+  "repairs_without_value_factor": 241354707,
+  "rebuild_value": 13439695019
+ },
+ "real": {
+  "oir_low": 89396957,
+  "oir_high": 309530946,
+  "fema_uninsured": 15805694,
+  "low": 105202651,
+  "high": 325336640,
+  "oir_claims_7_counties": 10655,
+  "oir_residential_claims_est": 7235,
+  "homes_with_claim_or_fema": 10767
+ },
+ "counties_over_2x_low": [
+  "Suwannee",
+  "Columbia",
+  "Lafayette",
+  "Dixie"
+ ],
+ "ratio_to_low": 2.87,
+ "ratio_to_high": 0.93,
+ "bar": "Landfall within 2x of the bracket: at least half the low end, at most twice the high end",
+ "passes": true,
+ "bands": [
+  {
+   "from": 60,
+   "to": 70,
+   "homes": 3910,
+   "landfall_damaged": 0.0,
+   "landfall_repairs": 378558,
+   "per_damaged_home": null
+  },
+  {
+   "from": 70,
+   "to": 80,
+   "homes": 40526,
+   "landfall_damaged": 545.8,
+   "landfall_repairs": 79102730,
+   "per_damaged_home": 144929
+  },
+  {
+   "from": 80,
+   "to": 90,
+   "homes": 25638,
+   "landfall_damaged": 1508.1,
+   "landfall_repairs": 123820137,
+   "per_damaged_home": 82106
+  },
+  {
+   "from": 90,
+   "to": 100,
+   "homes": 9191,
+   "landfall_damaged": 1434.6,
+   "landfall_repairs": 98387479,
+   "per_damaged_home": 68583
+  }
+ ]
+}
