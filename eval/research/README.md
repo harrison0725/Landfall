@@ -1083,3 +1083,36 @@ Greenbrier the miss 1 to 2 miles out drops from 4.4 ft flat to 1.5 ft; on the fl
 water was already about right (1.9 ft) and the rule finds a river for only 57% of clicks, so it
 mostly stays flat. On the Saluda the lidar ground itself is 3.3 ft off the surveyed ground at the
 marks (median), which sets the miss there whatever the water does. No change to the rule.
+
+## Ranking houses better than Hazus (Dec 17)
+
+Goal 4 from the Dec 17 report. In the Proof tab's fair test (leave one surveyed place out),
+Landfall's wind odds rank damaged roofs with a held-out AUC of 0.714 against 0.721 for plain
+Hazus: the survey correction fixes how many houses are damaged, not which. `scripts/research_rank.py`
+adds facts about each house on top of the site's fair odds, each fit only on the other 6 places
+and scored on the one left out -> `rank.json`. 3,992 wind-only houses, 1,364 damaged.
+
+Bar, set before running: held-out AUC above 0.72 and above Hazus, log loss no worse than the
+site's fair odds.
+
+| Added | Held-out AUC | Log loss | AUC inside each place | Bar |
+|---|---|---|---|---|
+| Hazus alone | 0.721 | 0.812 | 0.657 | |
+| Landfall fair (today) | 0.714 | 0.587 | 0.669 | |
+| A. roof shape + cover (where surveyed) | **0.725** | **0.581** | **0.675** | passes |
+| B. distance from the coast | 0.698 | 0.600 | 0.665 | fails |
+| C. two stories or more | 0.714 | 0.588 | 0.669 | fails |
+| D. value against the place's median | 0.707 | 0.592 | 0.669 | fails |
+| E. all of A-D | 0.725 | 0.584 | 0.672 | passes |
+
+Result: **passes on the letter, but the edge is small.** Knowing the roof's shape and cover lifts
+held-out AUC to 0.725, past Hazus by 0.004, and the 90% range of that edge (resampling houses
+inside each place) is -0.002 to +0.011, so it isn't settled. Five things were tried, which also
+favors a small win by chance. Inside each place, where the storm is the same for every house,
+Landfall already ranks better than Hazus (0.669 vs 0.657) and roof facts add a little (0.675). The
+pooled AUC mostly measures which places were hit harder, where Hazus's gust curve is hard to beat.
+
+Coast distance, stories and value don't help, and coast distance hurts (Laura's houses sit 27 miles
+inland and it learns the wrong lesson from them). No change to the odds: the site already moves
+the odds by roof shape and cover when they are known (the "What if" switches and the AI's roof
+reads), with numbers from the same surveys.

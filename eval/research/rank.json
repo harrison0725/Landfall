@@ -1,0 +1,55 @@
+{
+ "houses": 3992,
+ "found": 1364,
+ "bar": "held-out AUC > 0.72 and > Hazus, log loss no worse than fair",
+ "hazus": {
+  "auc": 0.721,
+  "logloss": 0.812,
+  "auc_within_places": 0.657
+ },
+ "landfall_fair": {
+  "auc": 0.714,
+  "logloss": 0.5874,
+  "auc_within_places": 0.669
+ },
+ "candidates": {
+  "A roof shape + cover": {
+   "auc": 0.725,
+   "logloss": 0.581,
+   "auc_within_places": 0.675,
+   "passes": true,
+   "auc_minus_hazus_90": [
+    -0.002,
+    0.011
+   ]
+  },
+  "B coast distance": {
+   "auc": 0.698,
+   "logloss": 0.5996,
+   "auc_within_places": 0.665,
+   "passes": false
+  },
+  "C stories": {
+   "auc": 0.714,
+   "logloss": 0.5875,
+   "auc_within_places": 0.669,
+   "passes": false
+  },
+  "D value vs place": {
+   "auc": 0.707,
+   "logloss": 0.5921,
+   "auc_within_places": 0.669,
+   "passes": false
+  },
+  "E all": {
+   "auc": 0.725,
+   "logloss": 0.5836,
+   "auc_within_places": 0.672,
+   "passes": true,
+   "auc_minus_hazus_90": [
+    -0.001,
+    0.012
+   ]
+  }
+ }
+}
