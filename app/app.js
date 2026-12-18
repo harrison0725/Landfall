@@ -1189,6 +1189,26 @@ function sqPanel() {
       <div class="lab">For ${who} water inside: drywall, insulation and wood panels soaked. Part of the likely repairs above, and not counted as damage.</div>
       ${why ? `<details class="wr-why"><summary>${low ? "Why this is rough" : "How this was checked"}</summary><p>${esc(why)}</p></details>` : ""}</div>`;
   };
+  // storm debris to clear: the Corps of Engineers hurricane debris model for the homes here (hurricanes only)
+  const cy = (v) => { const d = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(v, 1))) - 1)); return (Math.round(v / d) * d).toLocaleString(); };
+  const debrisTile = (ev) => {
+    const d = ev.debris;
+    if (curT !== "hurricane" || !d || !d.by_category || !d.by_category[curC]) return "";
+    const c = d.by_category[curC];
+    const homes = `${d.households.toLocaleString()} home${d.households === 1 ? "" : "s"}`;
+    const why = `<details class="wr-why"><summary>How rough this is</summary><p>${esc(d.checked || "")}</p><p>${esc(d.source)}. Here: ${esc(homes)}, `
+      + `${d.tree_cover_pct == null ? "tree cover unknown (medium used)" : `${d.tree_cover_pct}% tree cover (${esc(d.vegetation)})`}, ${Math.round(100 * d.non_home_share)}% of buildings not homes (${esc(d.business)} business). `
+      + `<a href="/static/numbers.html?q=debris" target="_blank" rel="noopener">Every number and its source</a></p></details>`;
+    if (!c.cubic_yards) {
+      return `<div class="tile wr-tile db-tile"><div class="wr-top"><span class="wr-name">Storm debris to clear</span></div>
+        <div class="lab">Winds here stay under hurricane strength, where the Army Corps of Engineers debris model gives no number.</div>${why}</div>`;
+    }
+    return `<div class="tile wr-tile db-tile">
+      <div class="wr-top"><span class="wr-name">Storm debris to clear</span><span class="wr-flag" title="${esc(d.checked || "")}">Rough</span></div>
+      <div class="wr-big"><b>${cy(c.cubic_yards)} cu yd</b><span>${cy(c.wet_cubic_yards)} if it's a wet storm</span></div>
+      <div class="lab">Downed trees, building pieces and ruined belongings from ${esc(homes)} for crews to haul away, with Category ${c.category_here} winds here. Likely ${cy(c.low)} to ${cy(c.high)} cu yd: after three past Florida storms, the debris reported came to 0.3 to 3.3 times what this model gives.</div>
+      ${why}</div>`;
+  };
   // one card per square: what this disaster would do
   const card = ([k, sq]) => {
     const st = sq.stats;
@@ -1202,6 +1222,7 @@ function sqPanel() {
           ${st.dollars == null ? tile("–", "repair cost", "not available for this disaster", null, "money") : tile(smallMoney(st.dollars), "likely repairs", `of ${money(st.value)} to rebuild them all`, st.value ? st.dollars / st.value : null, "money")}
           ${st.wet != null ? tile(ofN(st.wet), "get water inside", "flooding, not counted as damage", st.wet / N, "wet") : ""}
           ${waterTile(st, sq.ev)}
+          ${debrisTile(sq.ev)}
         </div>`;
     const ss = sq.ev.site;
     const ci = ["cat1", "cat2", "cat3", "cat4", "cat5"].indexOf(curC);

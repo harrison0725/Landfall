@@ -27,6 +27,9 @@ KINDS = {
 
 HAZUS = "FEMA Hazus Hurricane Technical Manual v5.1 / Hazus Earthquake v6.1, via the NHERI SimCenter damage and loss model library"
 HURDAT2 = "NOAA National Hurricane Center best tracks (HURDAT2, Atlantic, 1950 on)"
+USACE_DEBRIS = ("US Army Corps of Engineers Hurricane Debris Estimating Model (Q = H x C x V x B x S), as given in the New Jersey DEP "
+                "and South Dakota DPS debris management plans and the Emergency & Environmental Centre debris estimation summary")
+USACE_URL = "https://archive.eecentre.org/resources.eecentre.org/wp-content/uploads/sites/6/2021/05/DebrisEstimation.pdf"
 WISPD = "Wind-damaged single-family home surveys (WiSPD, DesignSafe PRJ-4186: Harvey, Irma, Michael, Laura)"
 
 N = list[dict]
@@ -191,6 +194,30 @@ NUMBERS: N = [
     _n("timeline.DIP_MARGIN", 0.08, "Lights barely went out within this share of normal", "setting", "Night-to-night noise in Black Marble"),
     _n("timeline.BACK_SHARE", 0.2, "Back = within this share of the outage", "setting", "80% recovered"),
     _n("timeline.STAY_SHARE", 0.35, "...and still back at the next look", "setting", "Stops one clear night counting as recovery"),
+    # ------------------------------------------------------------ storm debris (debris.py)
+    _n("debris.CY_PER_HOUSEHOLD", {1: 2, 2: 8, 3: 26, 4: 50, 5: 80}, "Debris per household by hurricane category (cubic yards)", "published",
+       USACE_DEBRIS, url=USACE_URL),
+    _n("debris.VEGETATION", {"light": 1.1, "medium": 1.3, "heavy": 1.5}, "Debris multiplier for tree cover", "published", USACE_DEBRIS, url=USACE_URL),
+    _n("debris.COMMERCIAL", {"light": 1.0, "medium": 1.2, "heavy": 1.3}, "Debris multiplier for businesses, schools and apartments", "published",
+       USACE_DEBRIS, url=USACE_URL),
+    _n("debris.RAIN", {"dry": 1.0, "wet": 1.3}, "Debris multiplier for a wet storm", "published", USACE_DEBRIS, url=USACE_URL),
+    _n("debris.ACCURACY", 0.30, "The Corps' own stated accuracy of its debris model (+/-)", "published", USACE_DEBRIS, url=USACE_URL),
+    _n("debris.CHECKED", [0.29, 3.33], "Debris reported after Michael 2018, Ian 2022 and Irma 2017, as a multiple of Landfall's number (the range shown)",
+       "measured", "FEMA Bay County fact sheet and county officials (Michael); Lee County Solid Waste releases (Ian, Irma); "
+       "households from Census ACS 5-year B11001; storm winds from " + HURDAT2 + "; Ian missed the reported range", "scripts/check_debris.py"),
+    _n("debris.TREE_THIRDS", [100 / 3, 200 / 3], "Tree cover (% of ground under crowns) splitting light / medium / heavy", "assumption",
+       "The Corps describes the classes in words only (light: more ground than trees; medium: an even mix; heavy: trees hide the ground), "
+       "so thirds are the plainest reading; one class step changes the debris by about 15%"),
+    _n("debris.NON_HOME_SHARE", [0.10, 0.25], "Share of buildings that aren't homes splitting light / medium / heavy business", "assumption",
+       "The Corps gives the classes in words only (any shops, schools, apartments or light industry raise it); one class step changes "
+       "the debris by 8 to 20%, well inside the checked range"),
+    _n("debris.UNITS", {"RES1": 1, "RES2": 1, "RES3A": 2, "RES3B": 3.5, "RES3C": 7, "RES3D": 14.5, "RES3E": 34.5, "RES3F": 60},
+       "Households per building by use code (middle of each class's unit range; 50+ counted as 60)", "published",
+       "FEMA Hazus Inventory Technical Manual occupancy classes RES1-RES3F (unit ranges); the Florida tax roll's unit count is used where it has one"),
+    _n("debris.GUST", 1.22, "3-second gust from 1-minute wind", "published", "As climate.GUST: ASCE 7 Durst curve ratio 1.52 / 1.24"),
+    _n("debris.MPH_PER_KT", 1.15078, "Miles per hour in a knot", "published", "Definition"),
+    _n("debris.CAT_KT", [[64, 1], [83, 2], [96, 3], [113, 4], [137, 5]], "Saffir-Simpson category floors (1-minute wind, kt)", "published",
+       "NOAA National Hurricane Center, Saffir-Simpson Hurricane Wind Scale"),
 ]
 
 # "As above" means the entry before's source: spelled out, so each entry stands alone on the page

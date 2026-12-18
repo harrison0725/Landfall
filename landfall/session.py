@@ -273,7 +273,7 @@ class Session:
         from .hazards import menu
 
         self.on_event("groups", square=out["square"], disaster=kind, polygon=self.cell["polygon"], points=out["points"],
-                      scenario=out["scenario"], classes=out["classes"], scenarios=menu(), site=out.get("site"), outlook=out.get("outlook"), what_if=out.get("what_if"), strengthen=out.get("strengthen"), upkeep=out.get("upkeep"), water_repairs_means=out.get("water_repairs_means"),
+                      scenario=out["scenario"], classes=out["classes"], scenarios=menu(), site=out.get("site"), outlook=out.get("outlook"), what_if=out.get("what_if"), strengthen=out.get("strengthen"), upkeep=out.get("upkeep"), water_repairs_means=out.get("water_repairs_means"), debris=out.get("debris"),
                       groups=[{k: g.get(k) for k in ("group", "age", "construction", "green", "buildings", "chance_damaged", "chance_damaged_90pct", "look_alikes")} for g in out["groups"]])
         brief = {k: v for k, v in out.items() if k not in ("points", "classes", "outlook", "what_if", "strengthen")}
         wi = out.get("what_if")

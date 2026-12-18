@@ -220,3 +220,23 @@ Check: `eval/timeline_check.md`.
   The 45-60 mph ramp is an assumption.
 - Tree cover at each building (`landfall/trees.py`): percent of the 30 m cell under tree crowns,
   newest year, from the USFS/NLCD tree canopy map (imagery.geoplatform.gov ImageServer getSamples).
+
+## Storm debris to clear (Dec 18)
+
+The square panel's "If it hits" tab gives, for a hurricane, the cubic yards of debris crews would haul away
+from the square's homes (`landfall/debris.py`). It is the US Army Corps of Engineers Hurricane Debris
+Estimating Model, Q = H x C x V x B x S, as state debris plans give it (New Jersey DEP, South Dakota DPS):
+
+| Factor | Values | Where Landfall gets it |
+|---|---|---|
+| H households | | Structure inventory use code (RES1/RES2 one home; RES3 the middle of the Hazus unit range, or the Florida tax roll's unit count) |
+| C cubic yards per household | Cat 1-5: 2, 8, 26, 50, 80 | The storm's gust at the square (after inland decay) as a 1-minute wind, Saffir-Simpson |
+| V tree cover | light 1.1, medium 1.3, heavy 1.5 | USFS/NLCD canopy, median of the homes; cut at thirds (**assumption**: the Corps defines the classes in words) |
+| B businesses | light 1.0, medium 1.2, heavy 1.3 | Share of buildings that aren't homes, cut at 10% and 25% (**assumption**, same reason) |
+| S rain | dry 1.0, wet 1.3 | Both shown |
+
+The Corps says +/-30%. Checked on three past storms (`scripts/check_debris.py`, `eval/debris_check.md`):
+Michael 2018 in Bay County came out about half of what was reported, Irma 2017 in Lee County close, and
+Ian 2022 in Lee County about 1.7 to 3.4 times what was reported, outside the reported range. The bar set before
+running (all three overlap) **failed** on Ian. Reported debris came to 0.29 to 3.33 times Landfall's number, so
+the panel labels the figure "Rough" and shows that spread as its range, not the Corps' 30%.
