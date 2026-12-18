@@ -990,11 +990,11 @@ function buildingCard(p) {
     <p class="tnote">${p.county ? "Year built, walls, stories and flood zone from the county property appraiser and FEMA's current flood map; foundation from the national structure inventory" : "Walls, foundation and flood zone from the national structure inventory"}; green around it from today's satellite photo${p.tree_cover != null ? "; tree cover from the US Forest Service's tree canopy map" : ""}.${p.upkeep ? ` Upkeep is the AI's read of a street photo from ${monthYear(p.upkeep.photo_date)}.` : ""}</p>
   </div>`;
 }
-// fallen trees: the share of ground under tree crowns raises the chance of damage at 45-100 mph
+// fallen trees: the share of ground under tree crowns raises the chance of damage at 48-100 mph
 // gusts (hazards.tree_chance; fit on homes rated after Idalia near Valdosta)
 function treeMeaning(c) {
   const lvl = c >= 60 ? "Heavy" : c >= 25 ? "Some" : "Light";
-  return `${lvl} tree cover. Falling trees damage even well-built homes at 45-100 mph gusts: after Idalia near Valdosta, homes under heavy cover (over 60%) were damaged about 3 times as often as homes under light cover (under 10%). Landfall counts that in.`;
+  return `${lvl} tree cover. Falling trees damage even well-built homes at 48-100 mph gusts: after Idalia near Valdosta, homes under heavy cover (over 60%) were damaged about 3 times as often as homes under light cover (under 10%). Landfall counts that in.`;
 }
 // the building card floats above everything (map controls and panels too),
 // beside the pointer, flipped and clamped so it always stays on screen
@@ -1419,6 +1419,7 @@ function sqPanel() {
       <p class="gnote">"Likely damaged" adds up each building's chance, so 0.5 + 0.5 counts as one building. Repair dollars are each building's expected repair share times its rebuild cost from the national structure inventory (the structure only, not land or belongings)${noValue ? `; ${noValue.toLocaleString()} buildings have no cost on record and count as $0` : ""}.</p>
       ${withOutlook.length ? `<p class="gnote">"Over the years" replays ${esc(withOutlook[0][1].ev.outlook.source)}.${withOutlook[0][1].ev.outlook.water ? ` Warmer seas: ${esc(withOutlook[0][1].ev.outlook.water.source)}.` : ""}${withOutlook[0][1].ev.outlook.tornado ? ` Tornadoes: ${esc(withOutlook[0][1].ev.outlook.tornado.source)}. ${esc(withOutlook[0][1].ev.outlook.tornado.means)}` : ""} Future periods are drawn from that record, with ranges for how often storms come, how strong they are here and how far off the damage curves can be.</p>` : ""}
       <p class="gnote">Year built is from the county tax roll in Florida, elsewhere the block's median year. Material and foundation come from the national structure inventory, which is often wrong. Each square is split into 16 blocks of about a quarter mile.</p>
+      <p class="gnote"><a href="/static/numbers.html" target="_blank" rel="noopener">Every number Landfall uses and its source</a></p>
     </details>`;
   document.body.classList.add("sq-open");
   if (sqTab === "strengthen") bindStrengthen(panel); else { sfHideBadges(); if (sfPinned) { sfMark(sfPinned, false); sfPinned = null; } }

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landfall: where the numbers come from</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root { --bg: #f4f2ee; --panel: #fffdf9; --ink: #1d2327; --muted: #5f6a70; --line: #ddd8cf; --accent: #0b6e7f; --soft: #eef4f4;
+  --published: #0b6e7f; --measured: #3d7a3a; --setting: #8a9aa3; --assumption: #d24a32;
+  --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg: #12171a; --panel: #192024; --ink: #e6ebed; --muted: #95a3aa; --line: #2c373d; --accent: #47b6c8; --soft: #1d2a2e;
+  --published: #47b6c8; --measured: #7cc277; --setting: #6f8089; --assumption: #ec6a52; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+main { max-width: 1000px; margin: 0 auto; padding: 28px 20px 60px; }
+h1 { font-size: 1.5rem; margin: 0 0 6px; }
+h2 { font-size: 1.1rem; margin: 28px 0 4px; display: flex; gap: 10px; align-items: baseline; }
+h2 small { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+p.lead { color: var(--muted); margin: 0 0 18px; max-width: 70ch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 16px 0; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--k); border-radius: 8px; padding: 10px 12px; }
+.tile b { display: block; font: 600 1.6rem var(--sans); }
+.tile span { color: var(--muted); font-size: 0.82rem; }
+input[type=search] { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+th { font-weight: 600; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+td.v { font-family: var(--mono); overflow-wrap: anywhere; }
+th:nth-child(1) { width: 38%; } th:nth-child(2) { width: 20%; }
+td.src a { color: var(--accent); }
+code { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--k); display: inline-block; }
+@media (max-width: 700px) { th:nth-child(1) { width: 40%; } th:nth-child(2) { width: 22%; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Where Landfall's numbers come from</h1>
+  <p class="lead">Every fixed number Landfall's damage estimates use, what it does, and where it comes from. A test in the code fails if a number is added without a source here, or if a number here stops matching the code. Scripts that measure a number can be run again by anyone from <a href="https://github.com/harrison0725/landfall">the public code</a>.</p>
+  <div class="tiles" id="tiles"></div>
+  <input type="search" id="q" placeholder="Search, e.g. surge, tree, Hazus, FEMA" aria-label="Search the numbers">
+  <div id="out"><p class="lead">Loading…</p></div>
+</main>
+<script>
+const REPO = "https://github.com/harrison0725/landfall/blob/main/";
+const ORDER = ["published", "measured", "setting", "assumption"];
+const LABEL = { published: "Published", measured: "Measured by Landfall", setting: "Settings", assumption: "Assumptions" };
+const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); Object.assign(e, props); for (const k of [].concat(kids)) e.append(k); return e; };
+const fmt = (v) => {
+  if (v === null || v === undefined) return "table of coefficients";
+  if (typeof v === "number") return v.toLocaleString(undefined, { maximumFractionDigits: 6 });
+  if (Array.isArray(v)) return v.map((x) => (Array.isArray(x) ? `${fmt(x[0])}: ${fmt(x[1])}` : fmt(x))).join(", ");
+  const span = (x) => (Array.isArray(x) && x.length === 2 && x.every((y) => typeof y === "number") ? `${fmt(x[0])} to ${fmt(x[1])}` : fmt(x));
+  return Object.entries(v).map(([k, x]) => `${k}: ${span(x)}`).join("; ");
+};
+const link = (href, text) => (/^https:\/\//.test(href) ? el("a", { href, textContent: text, target: "_blank", rel: "noopener" }) : text);
+function sourceCell(n) {
+  const td = el("td", { className: "src" }, [n.source]);
+  if (n.url) td.append(" (", link(n.url, "link"), ")");
+  if (n.script) td.append(el("br"), link(REPO + n.script, n.script));
+  return td;
+}
+function render(d, q) {
+  const out = document.getElementById("out"); out.replaceChildren();
+  const hit = (n) => !q || [n.name, n.what, n.source, n.file || "", fmt(n.value)].join(" ").toLowerCase().includes(q);
+  for (const k of ORDER) {
+    const rows = d.numbers.filter((n) => n.kind === k && hit(n));
+    if (!rows.length) continue;
+    out.append(el("h2", {}, [el("span", { className: "dot", style: `--k: var(--${k})` }), LABEL[k], el("small", { textContent: d.kinds[k] })]));
+    const tb = el("tbody", {}, rows.map((n) => el("tr", {}, [el("td", {}, [n.what, el("br"), el("code", { textContent: n.name })]), el("td", { className: "v", textContent: fmt(n.value) }), sourceCell(n)])));
+    out.append(el("table", {}, [el("thead", {}, el("tr", {}, [el("th", { textContent: "What" }), el("th", { textContent: "Value" }), el("th", { textContent: "Source" })])), tb]));
+  }
+  const tabs = d.tables.filter(hit);
+  if (tabs.length) {
+    out.append(el("h2", {}, ["Tables of fitted numbers", el("small", { textContent: "Curves and fits too long to list one by one, kept in landfall/history" })]));
+    out.append(el("table", {}, [el("thead", {}, el("tr", {}, [el("th", { textContent: "What" }), el("th", { textContent: "Kind" }), el("th", { textContent: "Source" })])),
+      el("tbody", {}, tabs.map((t) => el("tr", {}, [el("td", {}, [t.what, el("br"), el("code", { textContent: t.file })]), el("td", { textContent: LABEL[t.kind] }), sourceCell(t)])))]));
+  }
+  out.append(el("p", { className: "lead" }, ["The full write-up, with how each was checked: ", link(REPO + d.full_list, d.full_list), "."]));
+}
+fetch("/api/numbers").then((r) => r.json()).then((d) => {
+  document.getElementById("tiles").replaceChildren(...ORDER.map((k) => el("div", { className: "tile", style: `--k: var(--${k})` }, [el("b", { textContent: d.counts[k] }), el("span", { textContent: LABEL[k] })])));
+  render(d, "");
+  document.getElementById("q").addEventListener("input", (e) => render(d, e.target.value.trim().toLowerCase()));
+}).catch(() => { document.getElementById("out").textContent = "Couldn't load the list. Try again in a moment."; });
+</script>
+</body>
+</html>

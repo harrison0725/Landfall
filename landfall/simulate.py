@@ -55,10 +55,12 @@ MAX_POINTS = 40
 MI_PER_DEG = 69.17
 KM_PER_MI = 1.609344
 MPH_PER_KT = hazards.MPH_PER_KT
-SIZE = {"small": 0.6, "average": 1.0, "large": 1.6}  # times the usual radius of strongest wind for its strength
+SIZE = {"small": 0.51, "average": 1.0, "large": 2.09}  # times the usual radius of strongest wind for its strength (Willoughby and Rahn 2004):
+# 10th and 90th percentiles of 140 US hurricane landfalls' best-track radius around their median (scripts/storm_size.py)
 GROUND_VS30 = {"rock": 760.0, "firm": 400.0, "soft": 250.0}  # m/s in the top 30 m
 COAST_SURGE_MI = 40  # the eye farther inland than this pushes no surge
-INFLOW_DEG = 20.0  # hurricane winds near the ground spiral in toward the eye by about this much
+INFLOW_DEG = 22.6  # hurricane winds near the ground spiral in toward the eye by about this much: 1,600+ dropsondes in 18
+# hurricanes measured 22.6 +/- 2.2 degrees on average (Zhang and Uhlhorn 2012, Mon. Wea. Rev. 140); the surge rule (climate.SURGE_SHARE) is fit with it
 SURGE_BY_DIRECTION = True  # surge only from wind blowing in off the water (False: the older right-of-track rule)
 TORNADO_MPH = 30.0  # how fast a tornado moves along its path, for the replay only
 QUAKE_KM_S = 3.5  # shear waves, for the replay only

@@ -52,7 +52,7 @@ SURGE_REACH_NM = 100
 SURGE_A, SURGE_B, SURGE_SD_FT = -0.1216, 0.005, 1.39
 # The simulator's rule (Dec 2026): share of the Category 1 level = a + b * (12-hour
 # mean onshore wind^2, kt^2) + c * (strongest wind there, kt); set by scripts/research_surge_big.py
-SURGE_SHARE = (0.04155, 0.00015, 0.00186)
+SURGE_SHARE = (0.05755, 0.00016, 0.00143)  # refit Dec 18 with the measured 22.6-degree inflow (simulate.INFLOW_DEG)
 CAT1_ABOVE_LOWEST_FT = 2.8  # Category 1 worst-case level here = deepest building's Category 1 depth + this (fit to Helene at Cedar Key)
 PERIODS = (10, 30, 50)
 THRESHOLDS = {"hurricane_gusts": 74 * GUST, "cat3_gusts": 111 * GUST}  # 1-minute 74 / 111 mph as gusts

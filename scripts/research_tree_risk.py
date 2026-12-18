@@ -10,8 +10,9 @@ Tree cover is the USFS/NLCD tree canopy layer (30 m) for the year before the sto
 This is a floor (homes the teams missed count as undamaged), so the tree risk is too.
 
 How it joins the wind odds: chance damaged = 1 - (1 - wind) x (1 - w(gust) x tree).
-w(gust) rises from 0 at 45 mph to 1 at 60 mph (an assumption: a 45 mph gust brings down
-little), stays 1 to 70 mph, then fades to 0 at 100 mph, the same fade the survey correction uses
+w(gust) rises from 0 at 48 mph to 1 at 61 mph, the lowest gusts at which the Enhanced Fujita
+scale's tree indicator (DI 27, hardwood trees; SPC / Texas Tech 2006) puts small limbs broken
+(degree 1, 48-72 mph) and large branches broken (degree 2, 61-88 mph), stays 1 to 70 mph, then fades to 0 at 100 mph, the same fade the survey correction uses
 (CAL_ZERO_MPH-CAL_FROM_MPH), because at 100+ mph the survey-corrected odds already include
 damage from trees.
 
@@ -47,7 +48,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 OUT = ROOT / "eval" / "research"
 RAW = ROOT / "data" / "research_raw"
 CANOPY = "https://imagery.geoplatform.gov/iipp/rest/services/Vegetation/USFS_EDW_NLCD_TCC_CONUS/ImageServer"
-FROM_MPH, FULL_MPH, ZERO_MPH, GONE_MPH = 45.0, 60.0, 70.0, 100.0
+# EF scale DI 27 (hardwood trees), lower-bound 3-second gusts: degree 1 (small limbs broken) 48 mph,
+# degree 2 (large branches broken) 61 mph. The fade 70-100 mph is hazards.CAL_ZERO_MPH-CAL_FROM_MPH.
+FROM_MPH, FULL_MPH, ZERO_MPH, GONE_MPH = 48.0, 61.0, 70.0, 100.0
+FLOOR_SHARE = 0.045  # the FEMA floor's repair bar, as in build_idalia_check.py
 
 
 def raster_id(year: int) -> int:
@@ -191,17 +195,41 @@ def test_surveys(params: dict) -> dict:
     return out
 
 
+def repair_share() -> dict:
+    """What tree-band damage costs: FEMA-verified repairs (OpenFEMA IHP, owners, Idalia DR-4734) of
+    inspected homes with no flooding at 60-80 mph gusts whose repair reached the FEMA floor
+    (4.5% of value), over Landfall's own rebuild value there (median NSI structure value of the
+    block group's houses x 1.25, hazards.rebuild_value). IHP pays for repairs to make a home safe
+    and livable, so this is a low estimate of the full repair."""
+    o = pd.read_csv(RAW / "idalia_fema_owners.csv", dtype={"censusGeoid": str})
+    o["bg"] = o["censusGeoid"].str[:12]
+    bg = pd.read_csv(OUT / "idalia_fema.csv", dtype={"block_group": str})[["block_group", "gust_mph"]]
+    n = pd.read_csv(RAW / "idalia_nsi_7_counties.csv", dtype={"cbfips": str})
+    n = n[n["occtype"].str.startswith("RES1") | n["occtype"].str.startswith("RES2")]
+    val = (n.assign(bg=n["cbfips"].str[:12]).groupby("bg")["val_struct"].median() * 1.25).rename("rebuild")
+    o = o.merge(bg, left_on="bg", right_on="block_group").join(val, on="bg")
+    o = o[o["inspnReturned"] & ~o["floodDamage"] & o["rebuild"].notna() & (o["rpfvl"] > 0)
+          & (o["gust_mph"] >= 60) & (o["gust_mph"] < 80)]
+    sh = (o["rpfvl"] / o["rebuild"]).clip(upper=1.0)
+    d = sh[sh >= FLOOR_SHARE]
+    return {"homes": int(d.size), "inspected_with_repairs": int(sh.size), "mean": round(float(d.mean()), 3),
+            "median": round(float(d.median()), 3), "p25_p75": [round(float(d.quantile(.25)), 3), round(float(d.quantile(.75)), 3)],
+            "source": "OpenFEMA IHP Valid Registrations v2 (DR-4734, owners, inspected, no flood, verified repair rpfvl) "
+                      "over median NSI structure value x 1.25 of the block group's homes, 60-80 mph gusts (NIST/ARA)"}
+
+
 def main() -> None:
     params = fit()
+    params["repair"] = repair_share()
     print("fit", params, flush=True)
     fl = test_florida(params)
     print("florida", fl, flush=True)
     sv = test_surveys(params)
     print("surveys", json.dumps(sv), flush=True)
-    res = {"made": "2026-12-17", "fit": params, "florida_idalia": fl, "surveys": sv,
+    res = {"made": "2026-12-18", "fit": params, "florida_idalia": fl, "surveys": sv,
            "passes": bool(all(r["passes"] for r in fl) and sv["60-80 mph"]["passes"] and sv["all"]["passes"])}
     (OUT / "tree_risk.json").write_text(json.dumps(res, indent=1) + "\n")
-    keep = ("a", "b", "c", "b_90", "homes", "rated", "typical_cover_pct", "gust_weight", "source")
+    keep = ("a", "b", "c", "b_90", "homes", "rated", "typical_cover_pct", "gust_weight", "repair", "source")
     (ROOT / "landfall" / "history" / "tree_risk.json").write_text(json.dumps(
         {**{k: params[k] for k in keep}, "made": res["made"], "script": "scripts/research_tree_risk.py"}, indent=1) + "\n")
     print(json.dumps(res, indent=1))

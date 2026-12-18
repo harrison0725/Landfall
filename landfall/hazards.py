@@ -191,8 +191,8 @@ def _interp(xs: list[float], ps: list[float], x: float) -> float:
 KD_VB_KT, KD_R, KD_ALPHA = 26.7, 0.9, 0.095
 # forward speed over land: the median of 174 US hurricane landfalls since 1950 (NHC best tracks,
 # scripts/forward_speed.py); the range shown beside it is their 10th and 90th percentiles
-FORWARD_MPH = 14.0
-SLOW_MPH, FAST_MPH = 6.0, 28.0
+FORWARD_MPH = 13.6
+SLOW_MPH, FAST_MPH = 6.3, 28.4
 MPH_PER_KT = 1.15078
 
 
@@ -232,7 +232,7 @@ SURGE_LAYERS = {"cat1": 5, "cat2": 9, "cat3": 13, "cat4": 17, "cat5": 21}  # US 
 # is taken as 9 to 12 ft, so deeper surge is undercounted
 SURGE_COLORS = {(0, 112, 255): 1, (255, 255, 115): 2, (255, 170, 0): 3, (230, 0, 0): 4, (156, 156, 156): 0}
 SURGE_BANDS = {0: "none", 1: "up to 3 ft", 2: "3 to 6 ft", 3: "6 to 9 ft", 4: "over 9 ft"}
-SURGE_INLAND_MI = 50  # farther from the coast than this, the maps have no surge
+SURGE_INLAND_MI = 66  # the farthest wet cell of NHC's Category 5 worst case from the coast (65.7 mi; scripts/surge_reach.py)
 
 
 def surge_bands(bbox: tuple[float, float, float, float], points: list[tuple[float, float]]) -> list[tuple[int, ...]] | None:
@@ -589,7 +589,7 @@ def wind(gust: float, b: dict, state: str | None) -> tuple[float, float, float]:
         loss = _matching_loss(xs, rows, d, loss)
     t = tree_chance(gust, b) if cal else 0.0
     if t:
-        loss = loss + (1 - d) * t * TREE_REPAIR_SHARE
+        loss = loss + (1 - d) * t * tree_repair_share()
         d = 1 - (1 - d) * (1 - t)
     return d, s, loss
 
@@ -598,13 +598,23 @@ def wind(gust: float, b: dict, state: str | None) -> tuple[float, float, float]:
 # Valdosta's county teams rated homes at 56-71 mph gusts damaged far more often than the wind odds
 # expect, and three times as often under heavy tree cover (over 60%) as under light (under 10%).
 # Chance of tree damage: logit = a + b x (tree cover share) + c x (mobile home), fit on those homes
-# (a floor: homes the teams missed count as undamaged). It counts fully from 60 mph (rising from
-# 0 at 45 mph, an assumption) and fades out from 70 to 100 mph like the survey correction, because
+# (a floor: homes the teams missed count as undamaged). It counts fully from 61 mph, rising from
+# 0 at 48 mph: the lowest gusts at which the Enhanced Fujita scale's tree indicator (DI 27, hardwood
+# trees) has small limbs broken (48 mph) and large branches broken (61 mph). It fades out from 70 to 100 mph like the survey correction, because
 # the corrected odds above 100 mph come from surveys that already include fallen trees. Checked on
 # Idalia in Florida (FEMA inspections) and the surveyed houses at 60-80 mph, none of them in the fit.
-# Repair for tree damage alone: 5% of the rebuild value, the low end of Hazus's moderate damage.
-TREE_REPAIR_SHARE = 0.05
+# Repair for tree damage alone: the mean FEMA-verified repair of the Florida homes inspected at
+# 60-80 mph after Idalia whose repair reached the FEMA floor, as a share of rebuild value (8.7%;
+# tree_risk.json "repair"; IHP pays only to make a home safe and livable, so this is low).
+TREE_REPAIR_SHARE_FALLBACK = 0.087
 USE_TREES = True  # scripts/research_tree_risk.py turns it off to score the odds without trees
+
+
+def tree_repair_share() -> float:
+    try:
+        return float(_table("tree_risk.json")["repair"]["mean"])
+    except (FileNotFoundError, KeyError):
+        return TREE_REPAIR_SHARE_FALLBACK
 
 
 def tree_chance(gust: float, b: dict) -> float:

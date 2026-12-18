@@ -1131,9 +1131,13 @@ cover: 3.5% (mobile home 8%); under 5%: 1.3%. This is a floor (homes the teams m
 undamaged).
 
 **How it joins:** chance damaged = 1 - (1 - wind) x (1 - weight x tree). The weight rises from 0 at
-45 mph to 1 at 60 mph (an assumption), and fades from 70 to 100 mph like the survey correction,
+48 mph to 1 at 61 mph (Enhanced Fujita scale DI 27, hardwood trees: lowest gusts for small limbs and
+for large branches broken; was 45-60, an assumption, until Dec 18), and fades from 70 to 100 mph like the survey correction,
 because above 100 mph the corrected odds come from surveys that already include fallen trees.
-Repairs for tree damage alone: 5% of rebuild value (low end of Hazus moderate damage).
+Repairs for tree damage alone: 8.7% of rebuild value, the mean FEMA-verified repair (OpenFEMA IHP,
+DR-4734) of 481 Florida homes inspected at 60-80 mph that reached the FEMA floor, over Landfall's own
+rebuild value there (was 5%, an assumption, until Dec 18). IHP pays only to make a home safe and
+livable, so this is low.
 
 **Tests, bars set before running, none of these homes in the fit:**
 
