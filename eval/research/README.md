@@ -1194,3 +1194,15 @@ in Idalia's 70-80 mph block groups (`tree_risk.json`) fails at -1.0, so `hazards
 counties over: Idalia 2 -> 1 of 17, Helene 10 -> 9 of 15, Ian 6 -> 3 of 14, Milton 0 of 16; Helene homes damaged at
 50-70 mph 68,808 -> 42,091. Left: counties over even without trees (Helene Leon; Helene, Ian and Milton high-wind
 counties), a gust or survey-correction question, not trees.
+
+## Storm gusts against Florida weather stations (Dec 18)
+
+`scripts/research_station_gusts.py` -> `station_gusts.csv`, `station_gusts.json`, `station_gusts.md`: Landfall's gust
+(`climate.pass_by`) against the measured peak gust at Florida ASOS airport stations (Iowa Environmental Mesonet
+archive) in Idalia, Helene, Ian and Milton; 241 storm-station pairs where the station kept reporting through the
+storm's closest pass. At 50-90 mph Landfall runs about 5-8% high on average (median ratio 0.92-0.95), but each storm
+swings on its own (measured/Landfall: Helene 0.98, Ian 0.88, Idalia 1.18, Milton 1.15). One scale for all storms,
+fit on three and tested on the fourth, cuts the miss in three but makes Milton worse (11.0 -> 14.6 mph): no change
+to the winds. In Helene's counties over their claims, the measured gusts match or beat Landfall's in Duval, Lee,
+Orange and Leon (the excess there is the damage odds, mostly fallen trees); Citrus, Marion and Columbia read 15-26 mph
+too high.
