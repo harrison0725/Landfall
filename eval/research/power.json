@@ -1,0 +1,168 @@
+{
+ "made": "2026-12-19",
+ "fit": {
+  "share_a": -5.0651,
+  "share_b": 0.06631,
+  "hours_c": 2.0867,
+  "hours_d": 0.02246
+ },
+ "county_storms": 737,
+ "held_out": [
+  {
+   "storm": "Hermine 2016",
+   "real_peak_out": 326352,
+   "predicted": 664841,
+   "ratio": 2.04,
+   "inside": false,
+   "hours_real_median": 23.0,
+   "hours_predicted_median": 25.0
+  },
+  {
+   "storm": "Matthew 2016",
+   "real_peak_out": 1341380,
+   "predicted": 1693848,
+   "ratio": 1.26,
+   "inside": true,
+   "hours_real_median": 25.6,
+   "hours_predicted_median": 28.9
+  },
+  {
+   "storm": "Irma 2017",
+   "real_peak_out": 6489333,
+   "predicted": 2383889,
+   "ratio": 0.37,
+   "inside": false,
+   "hours_real_median": 72.4,
+   "hours_predicted_median": 16.4
+  },
+  {
+   "storm": "Michael 2018",
+   "real_peak_out": 455352,
+   "predicted": 1494414,
+   "ratio": 3.28,
+   "inside": false,
+   "hours_real_median": 71.4,
+   "hours_predicted_median": 54.3
+  },
+  {
+   "storm": "Sally 2020",
+   "real_peak_out": 396120,
+   "predicted": 664994,
+   "ratio": 1.68,
+   "inside": true,
+   "hours_real_median": 5.3,
+   "hours_predicted_median": 22.2
+  },
+  {
+   "storm": "Ian 2022",
+   "real_peak_out": 3039379,
+   "predicted": 4539060,
+   "ratio": 1.49,
+   "inside": true,
+   "hours_real_median": 31.5,
+   "hours_predicted_median": 36.2
+  },
+  {
+   "storm": "Nicole 2022",
+   "real_peak_out": 489287,
+   "predicted": 1889491,
+   "ratio": 3.86,
+   "inside": false,
+   "hours_real_median": 8.9,
+   "hours_predicted_median": 29.2
+  },
+  {
+   "storm": "Idalia 2023",
+   "real_peak_out": 408418,
+   "predicted": 1056962,
+   "ratio": 2.59,
+   "inside": false,
+   "hours_real_median": 16.5,
+   "hours_predicted_median": 25.3
+  },
+  {
+   "storm": "Debby 2024",
+   "real_peak_out": 441403,
+   "predicted": 1384533,
+   "ratio": 3.14,
+   "inside": false,
+   "hours_real_median": 19.2,
+   "hours_predicted_median": 26.9
+  },
+  {
+   "storm": "Helene 2024",
+   "real_peak_out": 4183974,
+   "predicted": 2209347,
+   "ratio": 0.53,
+   "inside": true,
+   "hours_real_median": 22.0,
+   "hours_predicted_median": 38.1
+  },
+  {
+   "storm": "Milton 2024",
+   "real_peak_out": 3645389,
+   "predicted": 3050047,
+   "ratio": 0.84,
+   "inside": true,
+   "hours_real_median": 36.2,
+   "hours_predicted_median": 31.8
+  }
+ ],
+ "passes": false,
+ "bands": [
+  {
+   "from": 0,
+   "to": 40,
+   "counties": 279,
+   "share_real": 0.023,
+   "share_fit": 0.038,
+   "hours_real": 4.9,
+   "hours_fit": 15.5
+  },
+  {
+   "from": 40,
+   "to": 50,
+   "counties": 163,
+   "share_real": 0.084,
+   "share_fit": 0.115,
+   "hours_real": 13.7,
+   "hours_fit": 21.7
+  },
+  {
+   "from": 50,
+   "to": 60,
+   "counties": 137,
+   "share_real": 0.24,
+   "share_fit": 0.184,
+   "hours_real": 21.2,
+   "hours_fit": 26.5
+  },
+  {
+   "from": 60,
+   "to": 70,
+   "counties": 78,
+   "share_real": 0.34,
+   "share_fit": 0.316,
+   "hours_real": 28.5,
+   "hours_fit": 33.9
+  },
+  {
+   "from": 70,
+   "to": 90,
+   "counties": 48,
+   "share_real": 0.551,
+   "share_fit": 0.542,
+   "hours_real": 51.6,
+   "hours_fit": 44.9
+  },
+  {
+   "from": 90,
+   "to": 200,
+   "counties": 32,
+   "share_real": 0.783,
+   "share_fit": 0.897,
+   "hours_real": 97.0,
+   "hours_fit": 90.2
+  }
+ ]
+}

@@ -1236,6 +1236,20 @@ function sqPanel() {
       <details class="wr-why"><summary>How rough this is</summary><p>${esc(u.r.checked)}</p><p>${esc(u.r.source)}. `
       + `<a href="/static/numbers.html?q=displaced" target="_blank" rel="noopener">Every number and its source</a></p></details></div>`;
   };
+  // homes losing power: share out and wait by gust, fit on Florida's county outages (hurricanes only)
+  const powerTile = (ev) => {
+    const d = ev.power;
+    if (curT !== "hurricane" || !d || !d.by_category || !d.by_category[curC]) return "";
+    const c = d.by_category[curC];
+    const wait = c.hours < 36 ? `about ${c.hours} hours` : `about ${Math.round(c.hours / 24)} days`;
+    const pct = Math.round(100 * c.share);
+    return `<div class="tile wr-tile db-tile">
+      <div class="wr-top"><span class="wr-name">Homes losing power</span><span class="wr-flag" title="${esc(d.checked)}">${d.florida ? "Rough" : "Rough, Florida fit"}</span></div>
+      <div class="wr-big"><b>${pct < 1 ? "Few" : `${pct}%`}</b><span>${c.homes.toLocaleString()} of ${d.households.toLocaleString()} homes</span></div>
+      <div class="lab">With ${c.gust} mph gusts here. Homes that lose power typically wait ${wait} to get it back.</div>
+      <details class="wr-why"><summary>How rough this is</summary><p>${esc(d.checked)}</p>${d.florida ? "" : "<p>Fit on Florida's grid only; other places harden and restore their lines differently.</p>"}<p>${esc(d.source)}. `
+      + `<a href="/static/numbers.html?q=power" target="_blank" rel="noopener">Every number and its source</a></p></details></div>`;
+  };
   // one card per square: what this disaster would do
   const card = ([k, sq]) => {
     const st = sq.stats;
@@ -1251,6 +1265,7 @@ function sqPanel() {
           ${waterTile(st, sq.ev)}
           ${debrisTile(sq.ev)}
           ${displacedTile(sq.ev)}
+          ${powerTile(sq.ev)}
         </div>`;
     const ss = sq.ev.site;
     const ci = ["cat1", "cat2", "cat3", "cat4", "cat5"].indexOf(curC);

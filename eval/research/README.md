@@ -1215,3 +1215,12 @@ FEMA-verified uninsured homes), each home's own 2022 tree cover (USFS/NLCD canop
 Bar failed: the fit does worse than the shipped odds on Helene (x2.2 -> x4.9) and Ian (x1.9 -> x2.5). The same gust gives
 very different claims by storm (Orange County at about 60 mph: Helene ~300 homes paid, Ian ~16,000), because county
 claims mix rain, tornadoes and surge with wind and trees. Tree odds unchanged.
+
+## Homes losing power (Dec 19)
+
+`scripts/research_power.py` -> `power.json`, `power.md` and `landfall/history/power.json`: share of customers out
+(most out at once / customers) and hours out (customer-hours / most out at once) per Florida county for 11 hurricanes
+2016-2024 from Oak Ridge EAGLE-I (15-minute county counts; one-hour running median drops doubled snapshots), against
+Landfall's county gust. Logit share and log-linear hours, each storm held out in turn. Bar failed: 5 of 11 statewide
+counts within half to twice (high for weaker storms, about 3x; Irma 0.37x). Gust bands match within 11 points.
+Shipped as the "Homes losing power" tile, labeled rough.

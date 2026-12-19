@@ -36,7 +36,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import debris, displaced
+from . import debris, displaced, power
 from .structures import FOUNDATION, MATERIAL, STATE_FIPS, _inside, _query, code_era
 
 log = logging.getLogger(__name__)
@@ -562,6 +562,8 @@ def estimate(ring: list[list[float]], kind: str = "hurricane", label: str = "", 
                                           if index and classes[index[0]]["odds"][sid][4] is not None else None),
         "debris": (debris.square(rows, place["gusts"]) if t == "hurricane" and place and place.get("gusts") else None),
         "displaced": displaced.rule() if t == "hurricane" else None,
+        "power": (power.square(sum(r["households"] for r in rows), place["gusts"], state)
+                  if t == "hurricane" and place and place.get("gusts") else None),
         "water_repairs_means": {"what": "expected cost to replace what water above the first floor ruins (drywall, insulation, "
                                         "wood panels and floors); included in the repair total, not counted as damage",
                                 "source": hazards.WATER_REPAIR_SOURCE, "evidence": hazards.WATER_REPAIR_EVIDENCE},
