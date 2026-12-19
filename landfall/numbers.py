@@ -105,6 +105,10 @@ NUMBERS: N = [
        "Enhanced Fujita scale, DI 2 (one- and two-family homes), DOD 4 and 6; NOAA SPC / Texas Tech (2006)", url="https://www.spc.noaa.gov/efscale/"),
     _n("hazards.EF_DAMAGE[manufactured]", {"damaged": [87, 72, 103], "severe": [105, 87, 123]}, "Tornado wind for manufactured-home damage", "published",
        "Enhanced Fujita scale, DI 3 (single-wide manufactured homes)", url="https://www.spc.noaa.gov/efscale/"),
+    _n("hazards.TREE_LEVEL_SHIFT", -0.5, "Fallen-tree odds level in Florida (log odds shift on the Valdosta fit)", "measured",
+       "Largest cut (steps of 0.5) that keeps FEMA's verified damage floor in every Idalia gust band (OpenFEMA IHP, DR-4734); "
+       "checked against OIR county claims + FEMA uninsured in Idalia, Helene, Ian, Milton: fewer low-wind counties over in each",
+       "scripts/research_low_wind_count.py"),
     _n("hazards.TREE_REPAIR_SHARE_FALLBACK", 0.087, "Repair for fallen-tree damage, share of rebuild value", "measured",
        "Mean FEMA-verified repair of 481 Florida homes inspected at 60-80 mph after Idalia that reached the FEMA floor (OpenFEMA IHP, DR-4734); "
        "IHP pays only to make a home safe, so this is low. Read from tree_risk.json", "scripts/research_tree_risk.py"),

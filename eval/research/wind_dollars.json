@@ -4,43 +4,44 @@
  "each_stands_for": 25.0,
  "storms": [
   {
+   "damaged_this_morning": 8287,
    "storm": "Idalia 2023",
    "oir_as_of": "2023-11-16",
-   "homes_50mph_plus": 473800,
-   "landfall_damaged": 7395,
-   "landfall_repairs": 192527196,
+   "homes_50mph_plus": 492911,
+   "landfall_damaged": 6368,
+   "landfall_repairs": 187190078,
    "real_low": 228955984,
-   "real_high": 689182889,
+   "real_high": 691611689,
    "insured_residential": [
     210147871,
     309530946
    ],
    "residential_claims": 17005,
    "fema_uninsured": 18808112,
-   "ratio_to_low": 0.84,
-   "ratio_to_high": 0.28,
+   "ratio_to_low": 0.82,
+   "ratio_to_high": 0.27,
    "in_bracket": false,
    "bands": [
     {
      "from": 50,
      "to": 70,
-     "homes": 414300,
-     "damaged": 2832,
-     "repairs": 47276354
+     "homes": 430308,
+     "damaged": 2413,
+     "repairs": 43080297
     },
     {
      "from": 70,
      "to": 90,
-     "homes": 42375,
-     "damaged": 1640,
-     "repairs": 54391233
+     "homes": 46822,
+     "damaged": 1588,
+     "repairs": 67446402
     },
     {
      "from": 90,
      "to": 110,
-     "homes": 17125,
-     "damaged": 2923,
-     "repairs": 90859608
+     "homes": 15781,
+     "damaged": 2368,
+     "repairs": 76663378
     },
     {
      "from": 110,
@@ -58,56 +59,58 @@
     }
    ],
    "forms": {
-    "landfall_now": 192527196,
-    "before_dec_18": 335081472,
-    "hazus_alone": 39918456,
-    "damage_states": 199171803,
-    "damage_states_hazus_severe": 199171803,
-    "hazus_or_damage_states": 199171803
+    "landfall_now": 187190078,
+    "this_morning": 349962756,
+    "pr_164": 217463969,
+    "hazus_alone": 41922607,
+    "damage_states": 190593412,
+    "damage_states_hazus_severe": 190593412,
+    "hazus_or_damage_states": 190615191
    }
   },
   {
+   "damaged_this_morning": 114167,
    "storm": "Helene 2024",
    "oir_as_of": "2025-06-10",
-   "homes_50mph_plus": 5076900,
-   "landfall_damaged": 111439,
-   "landfall_repairs": 3637116040,
+   "homes_50mph_plus": 5037730,
+   "landfall_damaged": 81823,
+   "landfall_repairs": 3157182295,
    "real_low": 614744573,
-   "real_high": 1854065720,
+   "real_high": 1888517700,
    "insured_residential": 567473233,
    "residential_claims": 72037,
    "fema_uninsured": 47271340,
-   "ratio_to_low": 5.92,
-   "ratio_to_high": 1.96,
+   "ratio_to_low": 5.14,
+   "ratio_to_high": 1.67,
    "in_bracket": false,
    "bands": [
     {
      "from": 50,
      "to": 70,
-     "homes": 4210000,
-     "damaged": 69060,
-     "repairs": 2110303737
+     "homes": 4196430,
+     "damaged": 42091,
+     "repairs": 1429036199
     },
     {
      "from": 70,
      "to": 90,
-     "homes": 804250,
-     "damaged": 22892,
-     "repairs": 809558204
+     "homes": 770111,
+     "damaged": 18870,
+     "repairs": 912914619
     },
     {
      "from": 90,
      "to": 110,
-     "homes": 43725,
-     "damaged": 10551,
-     "repairs": 402231024
+     "homes": 48510,
+     "damaged": 10265,
+     "repairs": 400739489
     },
     {
      "from": 110,
      "to": 130,
-     "homes": 18925,
-     "damaged": 8936,
-     "repairs": 315023075
+     "homes": 22679,
+     "damaged": 10598,
+     "repairs": 414491988
     },
     {
      "from": 130,
@@ -118,119 +121,123 @@
     }
    ],
    "forms": {
-    "landfall_now": 3637116040,
-    "before_dec_18": 4778321034,
-    "hazus_alone": 737457201,
-    "damage_states": 3682095173,
-    "damage_states_hazus_severe": 3791291590,
-    "hazus_or_damage_states": 3694817110
+    "landfall_now": 3157182295,
+    "this_morning": 5310657066,
+    "pr_164": 3996867224,
+    "hazus_alone": 839076566,
+    "damage_states": 3076857001,
+    "damage_states_hazus_severe": 3209221204,
+    "hazus_or_damage_states": 3095536287
    }
   },
   {
+   "damaged_this_morning": 449023,
    "storm": "Ian 2022",
    "oir_as_of": "2025-03-04",
-   "homes_50mph_plus": 5325475,
-   "landfall_damaged": 531163,
-   "landfall_repairs": 35087439576,
+   "homes_50mph_plus": 5544402,
+   "landfall_damaged": 418263,
+   "landfall_repairs": 28421499967,
    "real_low": 16102580448,
-   "real_high": 46429247644,
+   "real_high": 46936304912,
    "insured_residential": [
     15924608112,
     22235966358
    ],
    "residential_claims": 565101,
    "fema_uninsured": 177972335,
-   "ratio_to_low": 2.18,
-   "ratio_to_high": 0.76,
+   "ratio_to_low": 1.77,
+   "ratio_to_high": 0.61,
    "in_bracket": true,
    "bands": [
     {
      "from": 50,
      "to": 70,
-     "homes": 3639125,
-     "damaged": 61102,
-     "repairs": 2072894171
+     "homes": 4017980,
+     "damaged": 42199,
+     "repairs": 1722188824
     },
     {
      "from": 70,
      "to": 90,
-     "homes": 683450,
-     "damaged": 19026,
-     "repairs": 1134070183
+     "homes": 696361,
+     "damaged": 21165,
+     "repairs": 1898916661
     },
     {
      "from": 90,
      "to": 110,
-     "homes": 247400,
-     "damaged": 61357,
-     "repairs": 4404968781
+     "homes": 259540,
+     "damaged": 60553,
+     "repairs": 4104757087
     },
     {
      "from": 110,
      "to": 130,
-     "homes": 382075,
-     "damaged": 177187,
-     "repairs": 13236452100
+     "homes": 192974,
+     "damaged": 79225,
+     "repairs": 5884579796
     },
     {
      "from": 130,
      "to": null,
-     "homes": 373425,
-     "damaged": 212491,
-     "repairs": 14239054341
+     "homes": 377547,
+     "damaged": 215121,
+     "repairs": 14811057599
     }
    ],
    "forms": {
-    "landfall_now": 35087439576,
-    "before_dec_18": 55017654860,
-    "hazus_alone": 36365940173,
-    "damage_states": 35130609519,
-    "damage_states_hazus_severe": 44998144778,
-    "hazus_or_damage_states": 50594486100
+    "landfall_now": 28421499967,
+    "this_morning": 52322202950,
+    "pr_164": 29404343059,
+    "hazus_alone": 40126843616,
+    "damage_states": 28263512965,
+    "damage_states_hazus_severe": 39116290879,
+    "hazus_or_damage_states": 48647298743
    }
   },
   {
+   "damaged_this_morning": 187697,
    "storm": "Milton 2024",
    "oir_as_of": "2025-12-09",
-   "homes_50mph_plus": 4118450,
-   "landfall_damaged": 174167,
-   "landfall_repairs": 10200467395,
+   "homes_50mph_plus": 4092648,
+   "landfall_damaged": 168729,
+   "landfall_repairs": 12987794257,
    "real_low": 4186559282,
-   "real_high": 11152065408,
+   "real_high": 11281200032,
    "insured_residential": 4037291278,
    "residential_claims": 304408,
    "fema_uninsured": 149268004,
-   "ratio_to_low": 2.44,
-   "ratio_to_high": 0.91,
-   "in_bracket": true,
+   "ratio_to_low": 3.1,
+   "ratio_to_high": 1.15,
+   "in_bracket": false,
    "bands": [
     {
      "from": 50,
      "to": 70,
-     "homes": 1990175,
-     "damaged": 25327,
-     "repairs": 905043441
+     "homes": 2081217,
+     "damaged": 17084,
+     "repairs": 633123849
     },
     {
      "from": 70,
      "to": 90,
-     "homes": 1578450,
-     "damaged": 65451,
-     "repairs": 3551410998
+     "homes": 1385908,
+     "damaged": 41052,
+     "repairs": 2423064043
     },
     {
      "from": 90,
      "to": 110,
-     "homes": 549600,
-     "damaged": 83304,
-     "repairs": 5734479946
+     "homes": 624295,
+     "damaged": 110127,
+     "repairs": 9879550582
     },
     {
      "from": 110,
      "to": 130,
-     "homes": 225,
-     "damaged": 85,
-     "repairs": 9533009
+     "homes": 1229,
+     "damaged": 466,
+     "repairs": 52055784
     },
     {
      "from": 130,
@@ -241,12 +248,13 @@
     }
    ],
    "forms": {
-    "landfall_now": 10200467395,
-    "before_dec_18": 15830286571,
-    "hazus_alone": 2347365100,
-    "damage_states": 10270552928,
-    "damage_states_hazus_severe": 10270552928,
-    "hazus_or_damage_states": 10270552928
+    "landfall_now": 12987794257,
+    "this_morning": 21895781850,
+    "pr_164": 13533462088,
+    "hazus_alone": 3439603810,
+    "damage_states": 12977387623,
+    "damage_states_hazus_severe": 12977387623,
+    "hazus_or_damage_states": 12979649164
    }
   }
  ],

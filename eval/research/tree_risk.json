@@ -38,7 +38,7 @@
    "floor": 94,
    "asked": 2477,
    "landfall_now": 0.2,
-   "with_trees": 1537.9,
+   "with_trees": 942.4,
    "passes": true
   },
   {
@@ -48,7 +48,7 @@
    "floor": 649,
    "asked": 9891,
    "landfall_now": 337.5,
-   "with_trees": 1094.2,
+   "with_trees": 802.3,
    "passes": true
   },
   {
@@ -58,7 +58,7 @@
    "floor": 519,
    "asked": 8899,
    "landfall_now": 805.8,
-   "with_trees": 1011.7,
+   "with_trees": 932.3,
    "passes": true
   },
   {
@@ -68,7 +68,7 @@
    "floor": 148,
    "asked": 3155,
    "landfall_now": 561.9,
-   "with_trees": 587.8,
+   "with_trees": 577.8,
    "passes": true
   }
  ],
@@ -81,8 +81,8 @@
     "logloss": 1.8847
    },
    "with_trees": {
-    "expected": 1.0,
-    "logloss": 0.9831
+    "expected": 0.8,
+    "logloss": 1.0756
    },
    "canopy_damaged": 12.4,
    "canopy_undamaged": 9.3,
@@ -96,8 +96,8 @@
     "logloss": 0.5784
    },
    "with_trees": {
-    "expected": 1338.3,
-    "logloss": 0.5675
+    "expected": 1336.9,
+    "logloss": 0.5685
    },
    "auc_now": 0.729,
    "auc_with_trees": 0.729,
@@ -111,8 +111,8 @@
     "logloss": 0.1161
    },
    "with_trees": {
-    "expected": 22.1,
-    "logloss": 0.1201
+    "expected": 21.2,
+    "logloss": 0.1185
    }
   },
   "90-100 mph": {
@@ -123,8 +123,8 @@
     "logloss": 0.5277
    },
    "with_trees": {
-    "expected": 118.3,
-    "logloss": 0.5274
+    "expected": 118.2,
+    "logloss": 0.5275
    }
   }
  },

@@ -1,0 +1,2368 @@
+{
+ "made": "2026-12-18",
+ "train": [
+  "Idalia 2023",
+  "Milton 2024"
+ ],
+ "test": [
+  "Ian 2022",
+  "Helene 2024"
+ ],
+ "chosen_shift": -0.5,
+ "shipped_shift": -0.5,
+ "claims_only_shift": -1.5,
+ "grid": [
+  {
+   "shift": -0.0,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 2,
+    "low_over_from_trees": 2,
+    "over_all": 2
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 10,
+    "low_over_from_trees": 8,
+    "over_all": 15
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 6,
+    "low_over_from_trees": 6,
+    "over_all": 10
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -0.5,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 1,
+    "low_over_from_trees": 1,
+    "over_all": 1
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 9,
+    "low_over_from_trees": 7,
+    "over_all": 14
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 3,
+    "low_over_from_trees": 3,
+    "over_all": 7
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -1.0,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 1,
+    "low_over_from_trees": 1,
+    "over_all": 1
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 5,
+    "low_over_from_trees": 3,
+    "over_all": 10
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -1.5,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 0
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 4,
+    "low_over_from_trees": 2,
+    "over_all": 9
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -2.0,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 0
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 4,
+    "low_over_from_trees": 2,
+    "over_all": 9
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -2.5,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 0
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 3,
+    "low_over_from_trees": 1,
+    "over_all": 8
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -3.0,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 0
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 2,
+    "low_over_from_trees": 0,
+    "over_all": 7
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -3.5,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 0
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 2,
+    "low_over_from_trees": 0,
+    "over_all": 7
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -4.0,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 0
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 2,
+    "low_over_from_trees": 0,
+    "over_all": 7
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -4.5,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 0
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 2,
+    "low_over_from_trees": 0,
+    "over_all": 7
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  },
+  {
+   "shift": -5.0,
+   "Idalia 2023": {
+    "low_wind_counties": 17,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 0
+   },
+   "Helene 2024": {
+    "low_wind_counties": 15,
+    "low_over": 2,
+    "low_over_from_trees": 0,
+    "over_all": 7
+   },
+   "Ian 2022": {
+    "low_wind_counties": 14,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 4
+   },
+   "Milton 2024": {
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  }
+ ],
+ "storms": [
+  {
+   "storm": "Idalia 2023",
+   "before": {
+    "counties": [
+     {
+      "county": "Suwannee",
+      "median_gust": 73,
+      "homes": 18016,
+      "landfall_damaged": 1474,
+      "without_trees": 1181,
+      "ceiling": 2981,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Taylor",
+      "median_gust": 90,
+      "homes": 10576,
+      "landfall_damaged": 1150,
+      "without_trees": 1031,
+      "ceiling": 2830,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pinellas",
+      "median_gust": 49,
+      "homes": 323643,
+      "landfall_damaged": 275,
+      "without_trees": 0,
+      "ceiling": 1444,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Madison",
+      "median_gust": 74,
+      "homes": 7754,
+      "landfall_damaged": 255,
+      "without_trees": 100,
+      "ceiling": 1656,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hillsborough",
+      "median_gust": 45,
+      "homes": 429456,
+      "landfall_damaged": 38,
+      "without_trees": 2,
+      "ceiling": 1091,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pasco",
+      "median_gust": 49,
+      "homes": 225991,
+      "landfall_damaged": 502,
+      "without_trees": 0,
+      "ceiling": 966,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hamilton",
+      "median_gust": 80,
+      "homes": 5284,
+      "landfall_damaged": 232,
+      "without_trees": 150,
+      "ceiling": 1047,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Citrus",
+      "median_gust": 50,
+      "homes": 77029,
+      "landfall_damaged": 329,
+      "without_trees": 0,
+      "ceiling": 675,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Columbia",
+      "median_gust": 64,
+      "homes": 26383,
+      "landfall_damaged": 701,
+      "without_trees": 88,
+      "ceiling": 847,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Duval",
+      "median_gust": 47,
+      "homes": 301635,
+      "landfall_damaged": 21,
+      "without_trees": 0,
+      "ceiling": 554,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Leon",
+      "median_gust": 36,
+      "homes": 87955,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 418,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lafayette",
+      "median_gust": 90,
+      "homes": 3234,
+      "landfall_damaged": 357,
+      "without_trees": 331,
+      "ceiling": 589,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Dixie",
+      "median_gust": 82,
+      "homes": 8851,
+      "landfall_damaged": 580,
+      "without_trees": 438,
+      "ceiling": 817,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Sarasota",
+      "median_gust": 41,
+      "homes": 191571,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 384,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Charlotte",
+      "median_gust": 40,
+      "homes": 91099,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 340,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hernando",
+      "median_gust": 51,
+      "homes": 83064,
+      "landfall_damaged": 496,
+      "without_trees": 0,
+      "ceiling": 376,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Manatee",
+      "median_gust": 44,
+      "homes": 154671,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 323,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Orange",
+      "median_gust": 44,
+      "homes": 370294,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 279,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lee",
+      "median_gust": 37,
+      "homes": 296355,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 276,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Alachua",
+      "median_gust": 55,
+      "homes": 76378,
+      "landfall_damaged": 1059,
+      "without_trees": 0,
+      "ceiling": 256,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "All Other Counties",
+      "median_gust": 39,
+      "homes": 4087826,
+      "landfall_damaged": 1431,
+      "without_trees": 1,
+      "ceiling": 3258,
+      "over": false,
+      "over_without_trees": false
+     }
+    ],
+    "bands": [
+     {
+      "from": 40,
+      "to": 50,
+      "homes": 3663042,
+      "damaged": 613,
+      "without_trees": 4
+     },
+     {
+      "from": 50,
+      "to": 60,
+      "homes": 393241,
+      "damaged": 3020,
+      "without_trees": 0
+     },
+     {
+      "from": 60,
+      "to": 70,
+      "homes": 37067,
+      "damaged": 911,
+      "without_trees": 0
+     },
+     {
+      "from": 70,
+      "to": 90,
+      "homes": 46822,
+      "damaged": 1951,
+      "without_trees": 1010
+     },
+     {
+      "from": 90,
+      "to": null,
+      "homes": 15781,
+      "damaged": 2405,
+      "without_trees": 2309
+     }
+    ],
+    "low_wind_counties": 17,
+    "low_over": 2,
+    "low_over_from_trees": 2,
+    "over_all": 2
+   },
+   "after": {
+    "counties": [
+     {
+      "county": "Suwannee",
+      "median_gust": 73,
+      "homes": 18016,
+      "landfall_damaged": 1361,
+      "without_trees": 1181,
+      "ceiling": 2981,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Taylor",
+      "median_gust": 90,
+      "homes": 10576,
+      "landfall_damaged": 1104,
+      "without_trees": 1031,
+      "ceiling": 2830,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pinellas",
+      "median_gust": 49,
+      "homes": 323643,
+      "landfall_damaged": 168,
+      "without_trees": 0,
+      "ceiling": 1444,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Madison",
+      "median_gust": 74,
+      "homes": 7754,
+      "landfall_damaged": 195,
+      "without_trees": 100,
+      "ceiling": 1656,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hillsborough",
+      "median_gust": 45,
+      "homes": 429456,
+      "landfall_damaged": 24,
+      "without_trees": 2,
+      "ceiling": 1091,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pasco",
+      "median_gust": 49,
+      "homes": 225991,
+      "landfall_damaged": 308,
+      "without_trees": 0,
+      "ceiling": 966,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hamilton",
+      "median_gust": 80,
+      "homes": 5284,
+      "landfall_damaged": 200,
+      "without_trees": 150,
+      "ceiling": 1047,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Citrus",
+      "median_gust": 50,
+      "homes": 77029,
+      "landfall_damaged": 201,
+      "without_trees": 0,
+      "ceiling": 675,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Columbia",
+      "median_gust": 64,
+      "homes": 26383,
+      "landfall_damaged": 464,
+      "without_trees": 88,
+      "ceiling": 847,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Duval",
+      "median_gust": 47,
+      "homes": 301635,
+      "landfall_damaged": 13,
+      "without_trees": 0,
+      "ceiling": 554,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Leon",
+      "median_gust": 36,
+      "homes": 87955,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 418,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lafayette",
+      "median_gust": 90,
+      "homes": 3234,
+      "landfall_damaged": 347,
+      "without_trees": 331,
+      "ceiling": 589,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Dixie",
+      "median_gust": 82,
+      "homes": 8851,
+      "landfall_damaged": 525,
+      "without_trees": 438,
+      "ceiling": 817,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Sarasota",
+      "median_gust": 41,
+      "homes": 191571,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 384,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Charlotte",
+      "median_gust": 40,
+      "homes": 91099,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 340,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hernando",
+      "median_gust": 51,
+      "homes": 83064,
+      "landfall_damaged": 305,
+      "without_trees": 0,
+      "ceiling": 376,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Manatee",
+      "median_gust": 44,
+      "homes": 154671,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 323,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Orange",
+      "median_gust": 44,
+      "homes": 370294,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 279,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lee",
+      "median_gust": 37,
+      "homes": 296355,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 276,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Alachua",
+      "median_gust": 55,
+      "homes": 76378,
+      "landfall_damaged": 649,
+      "without_trees": 0,
+      "ceiling": 256,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "All Other Counties",
+      "median_gust": 39,
+      "homes": 4087826,
+      "landfall_damaged": 878,
+      "without_trees": 1,
+      "ceiling": 3258,
+      "over": false,
+      "over_without_trees": false
+     }
+    ],
+    "bands": [
+     {
+      "from": 40,
+      "to": 50,
+      "homes": 3663042,
+      "damaged": 376,
+      "without_trees": 4
+     },
+     {
+      "from": 50,
+      "to": 60,
+      "homes": 393241,
+      "damaged": 1853,
+      "without_trees": 0
+     },
+     {
+      "from": 60,
+      "to": 70,
+      "homes": 37067,
+      "damaged": 559,
+      "without_trees": 0
+     },
+     {
+      "from": 70,
+      "to": 90,
+      "homes": 46822,
+      "damaged": 1588,
+      "without_trees": 1010
+     },
+     {
+      "from": 90,
+      "to": null,
+      "homes": 15781,
+      "damaged": 2368,
+      "without_trees": 2309
+     }
+    ],
+    "low_wind_counties": 17,
+    "low_over": 1,
+    "low_over_from_trees": 1,
+    "over_all": 1
+   }
+  },
+  {
+   "storm": "Helene 2024",
+   "before": {
+    "counties": [
+     {
+      "county": "Pinellas",
+      "median_gust": 71,
+      "homes": 323643,
+      "landfall_damaged": 6214,
+      "without_trees": 639,
+      "ceiling": 25350,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hillsborough",
+      "median_gust": 65,
+      "homes": 429456,
+      "landfall_damaged": 8140,
+      "without_trees": 4,
+      "ceiling": 9180,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pasco",
+      "median_gust": 69,
+      "homes": 225991,
+      "landfall_damaged": 5111,
+      "without_trees": 193,
+      "ceiling": 5054,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Sarasota",
+      "median_gust": 60,
+      "homes": 191571,
+      "landfall_damaged": 3203,
+      "without_trees": 1,
+      "ceiling": 4717,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Manatee",
+      "median_gust": 66,
+      "homes": 154671,
+      "landfall_damaged": 2922,
+      "without_trees": 1,
+      "ceiling": 4715,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Charlotte",
+      "median_gust": 58,
+      "homes": 91099,
+      "landfall_damaged": 1482,
+      "without_trees": 0,
+      "ceiling": 2898,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Duval",
+      "median_gust": 67,
+      "homes": 301635,
+      "landfall_damaged": 5579,
+      "without_trees": 4,
+      "ceiling": 2789,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lee",
+      "median_gust": 55,
+      "homes": 296355,
+      "landfall_damaged": 3846,
+      "without_trees": 0,
+      "ceiling": 1804,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Suwannee",
+      "median_gust": 100,
+      "homes": 18016,
+      "landfall_damaged": 5470,
+      "without_trees": 5465,
+      "ceiling": 1874,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Alachua",
+      "median_gust": 83,
+      "homes": 76378,
+      "landfall_damaged": 4322,
+      "without_trees": 3307,
+      "ceiling": 1450,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Hernando",
+      "median_gust": 72,
+      "homes": 83064,
+      "landfall_damaged": 2630,
+      "without_trees": 316,
+      "ceiling": 1084,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Citrus",
+      "median_gust": 72,
+      "homes": 77029,
+      "landfall_damaged": 1805,
+      "without_trees": 451,
+      "ceiling": 985,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Taylor",
+      "median_gust": 120,
+      "homes": 10576,
+      "landfall_damaged": 5000,
+      "without_trees": 5000,
+      "ceiling": 1378,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Columbia",
+      "median_gust": 88,
+      "homes": 26383,
+      "landfall_damaged": 2469,
+      "without_trees": 2246,
+      "ceiling": 1380,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Madison",
+      "median_gust": 91,
+      "homes": 7754,
+      "landfall_damaged": 1129,
+      "without_trees": 1087,
+      "ceiling": 1305,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Orange",
+      "median_gust": 61,
+      "homes": 370294,
+      "landfall_damaged": 6396,
+      "without_trees": 0,
+      "ceiling": 637,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Leon",
+      "median_gust": 68,
+      "homes": 87955,
+      "landfall_damaged": 3488,
+      "without_trees": 1574,
+      "ceiling": 711,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Clay",
+      "median_gust": 69,
+      "homes": 76164,
+      "landfall_damaged": 1381,
+      "without_trees": 4,
+      "ceiling": 594,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Marion",
+      "median_gust": 70,
+      "homes": 158913,
+      "landfall_damaged": 3259,
+      "without_trees": 311,
+      "ceiling": 484,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hamilton",
+      "median_gust": 106,
+      "homes": 5284,
+      "landfall_damaged": 1739,
+      "without_trees": 1731,
+      "ceiling": 777,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "All Other Counties",
+      "median_gust": 53,
+      "homes": 3864834,
+      "landfall_damaged": 38749,
+      "without_trees": 8506,
+      "ceiling": 6886,
+      "over": true,
+      "over_without_trees": true
+     }
+    ],
+    "bands": [
+     {
+      "from": 40,
+      "to": 50,
+      "homes": 346669,
+      "damaged": 167,
+      "without_trees": 0
+     },
+     {
+      "from": 50,
+      "to": 60,
+      "homes": 1235147,
+      "damaged": 12968,
+      "without_trees": 1
+     },
+     {
+      "from": 60,
+      "to": 70,
+      "homes": 2961283,
+      "damaged": 55840,
+      "without_trees": 9
+     },
+     {
+      "from": 70,
+      "to": 90,
+      "homes": 770111,
+      "damaged": 24429,
+      "without_trees": 10074
+     },
+     {
+      "from": 90,
+      "to": null,
+      "homes": 71189,
+      "damaged": 20929,
+      "without_trees": 20755
+     }
+    ],
+    "low_wind_counties": 15,
+    "low_over": 10,
+    "low_over_from_trees": 8,
+    "over_all": 15
+   },
+   "after": {
+    "counties": [
+     {
+      "county": "Pinellas",
+      "median_gust": 71,
+      "homes": 323643,
+      "landfall_damaged": 4045,
+      "without_trees": 639,
+      "ceiling": 25350,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hillsborough",
+      "median_gust": 65,
+      "homes": 429456,
+      "landfall_damaged": 4979,
+      "without_trees": 4,
+      "ceiling": 9180,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pasco",
+      "median_gust": 69,
+      "homes": 225991,
+      "landfall_damaged": 3207,
+      "without_trees": 193,
+      "ceiling": 5054,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Sarasota",
+      "median_gust": 60,
+      "homes": 191571,
+      "landfall_damaged": 1957,
+      "without_trees": 1,
+      "ceiling": 4717,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Manatee",
+      "median_gust": 66,
+      "homes": 154671,
+      "landfall_damaged": 1787,
+      "without_trees": 1,
+      "ceiling": 4715,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Charlotte",
+      "median_gust": 58,
+      "homes": 91099,
+      "landfall_damaged": 907,
+      "without_trees": 0,
+      "ceiling": 2898,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Duval",
+      "median_gust": 67,
+      "homes": 301635,
+      "landfall_damaged": 3412,
+      "without_trees": 4,
+      "ceiling": 2789,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lee",
+      "median_gust": 55,
+      "homes": 296355,
+      "landfall_damaged": 2356,
+      "without_trees": 0,
+      "ceiling": 1804,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Suwannee",
+      "median_gust": 100,
+      "homes": 18016,
+      "landfall_damaged": 5468,
+      "without_trees": 5465,
+      "ceiling": 1874,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Alachua",
+      "median_gust": 83,
+      "homes": 76378,
+      "landfall_damaged": 3929,
+      "without_trees": 3307,
+      "ceiling": 1450,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Hernando",
+      "median_gust": 72,
+      "homes": 83064,
+      "landfall_damaged": 1738,
+      "without_trees": 316,
+      "ceiling": 1084,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Citrus",
+      "median_gust": 72,
+      "homes": 77029,
+      "landfall_damaged": 1279,
+      "without_trees": 451,
+      "ceiling": 985,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Taylor",
+      "median_gust": 120,
+      "homes": 10576,
+      "landfall_damaged": 5000,
+      "without_trees": 5000,
+      "ceiling": 1378,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Columbia",
+      "median_gust": 88,
+      "homes": 26383,
+      "landfall_damaged": 2383,
+      "without_trees": 2246,
+      "ceiling": 1380,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Madison",
+      "median_gust": 91,
+      "homes": 7754,
+      "landfall_damaged": 1113,
+      "without_trees": 1087,
+      "ceiling": 1305,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Orange",
+      "median_gust": 61,
+      "homes": 370294,
+      "landfall_damaged": 3907,
+      "without_trees": 0,
+      "ceiling": 637,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Leon",
+      "median_gust": 68,
+      "homes": 87955,
+      "landfall_damaged": 2750,
+      "without_trees": 1574,
+      "ceiling": 711,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Clay",
+      "median_gust": 69,
+      "homes": 76164,
+      "landfall_damaged": 845,
+      "without_trees": 4,
+      "ceiling": 594,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Marion",
+      "median_gust": 70,
+      "homes": 158913,
+      "landfall_damaged": 2114,
+      "without_trees": 311,
+      "ceiling": 484,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hamilton",
+      "median_gust": 106,
+      "homes": 5284,
+      "landfall_damaged": 1736,
+      "without_trees": 1731,
+      "ceiling": 777,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "All Other Counties",
+      "median_gust": 53,
+      "homes": 3864834,
+      "landfall_damaged": 27013,
+      "without_trees": 8506,
+      "ceiling": 6886,
+      "over": true,
+      "over_without_trees": true
+     }
+    ],
+    "bands": [
+     {
+      "from": 40,
+      "to": 50,
+      "homes": 346669,
+      "damaged": 102,
+      "without_trees": 0
+     },
+     {
+      "from": 50,
+      "to": 60,
+      "homes": 1235147,
+      "damaged": 7938,
+      "without_trees": 1
+     },
+     {
+      "from": 60,
+      "to": 70,
+      "homes": 2961283,
+      "damaged": 34153,
+      "without_trees": 9
+     },
+     {
+      "from": 70,
+      "to": 90,
+      "homes": 770111,
+      "damaged": 18870,
+      "without_trees": 10074
+     },
+     {
+      "from": 90,
+      "to": null,
+      "homes": 71189,
+      "damaged": 20862,
+      "without_trees": 20755
+     }
+    ],
+    "low_wind_counties": 15,
+    "low_over": 9,
+    "low_over_from_trees": 7,
+    "over_all": 14
+   }
+  },
+  {
+   "storm": "Ian 2022",
+   "before": {
+    "counties": [
+     {
+      "county": "Lee",
+      "median_gust": 140,
+      "homes": 296355,
+      "landfall_damaged": 176601,
+      "without_trees": 176601,
+      "ceiling": 207121,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Charlotte",
+      "median_gust": 128,
+      "homes": 91099,
+      "landfall_damaged": 48177,
+      "without_trees": 48177,
+      "ceiling": 79800,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Sarasota",
+      "median_gust": 127,
+      "homes": 191571,
+      "landfall_damaged": 52521,
+      "without_trees": 52396,
+      "ceiling": 60156,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Collier",
+      "median_gust": 105,
+      "homes": 123567,
+      "landfall_damaged": 36462,
+      "without_trees": 36459,
+      "ceiling": 35306,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Volusia",
+      "median_gust": 57,
+      "homes": 211475,
+      "landfall_damaged": 2790,
+      "without_trees": 0,
+      "ceiling": 31776,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Orange",
+      "median_gust": 59,
+      "homes": 370294,
+      "landfall_damaged": 5414,
+      "without_trees": 0,
+      "ceiling": 27346,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Polk",
+      "median_gust": 68,
+      "homes": 271924,
+      "landfall_damaged": 7792,
+      "without_trees": 2624,
+      "ceiling": 21851,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hillsborough",
+      "median_gust": 74,
+      "homes": 429456,
+      "landfall_damaged": 9246,
+      "without_trees": 1897,
+      "ceiling": 14403,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Manatee",
+      "median_gust": 87,
+      "homes": 154671,
+      "landfall_damaged": 16158,
+      "without_trees": 15180,
+      "ceiling": 11133,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Osceola",
+      "median_gust": 62,
+      "homes": 117010,
+      "landfall_damaged": 2051,
+      "without_trees": 1,
+      "ceiling": 9416,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Seminole",
+      "median_gust": 59,
+      "homes": 140873,
+      "landfall_damaged": 2074,
+      "without_trees": 0,
+      "ceiling": 9208,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Broward",
+      "median_gust": 65,
+      "homes": 442502,
+      "landfall_damaged": 7749,
+      "without_trees": 2,
+      "ceiling": 5480,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Miami-Dade",
+      "median_gust": 65,
+      "homes": 543389,
+      "landfall_damaged": 9510,
+      "without_trees": 2,
+      "ceiling": 5215,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Highlands",
+      "median_gust": 103,
+      "homes": 51262,
+      "landfall_damaged": 17414,
+      "without_trees": 17392,
+      "ceiling": 5391,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "DeSoto",
+      "median_gust": 133,
+      "homes": 13184,
+      "landfall_damaged": 6993,
+      "without_trees": 6993,
+      "ceiling": 5413,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Brevard",
+      "median_gust": 67,
+      "homes": 223870,
+      "landfall_damaged": 4367,
+      "without_trees": 1,
+      "ceiling": 4833,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Palm Beach",
+      "median_gust": 66,
+      "homes": 420637,
+      "landfall_damaged": 7381,
+      "without_trees": 14,
+      "ceiling": 4104,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pinellas",
+      "median_gust": 69,
+      "homes": 323643,
+      "landfall_damaged": 6801,
+      "without_trees": 1423,
+      "ceiling": 3987,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lake",
+      "median_gust": 59,
+      "homes": 154584,
+      "landfall_damaged": 2287,
+      "without_trees": 0,
+      "ceiling": 3766,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "St. Lucie",
+      "median_gust": 66,
+      "homes": 120563,
+      "landfall_damaged": 2478,
+      "without_trees": 0,
+      "ceiling": 2343,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "All Other Counties",
+      "median_gust": 46,
+      "homes": 2185136,
+      "landfall_damaged": 24855,
+      "without_trees": 10687,
+      "ceiling": 24799,
+      "over": true,
+      "over_without_trees": false
+     }
+    ],
+    "bands": [
+     {
+      "from": 40,
+      "to": 50,
+      "homes": 792347,
+      "damaged": 99,
+      "without_trees": 1
+     },
+     {
+      "from": 50,
+      "to": 60,
+      "homes": 1054298,
+      "damaged": 13772,
+      "without_trees": 0
+     },
+     {
+      "from": 60,
+      "to": 70,
+      "homes": 2963682,
+      "damaged": 55233,
+      "without_trees": 8
+     },
+     {
+      "from": 70,
+      "to": 90,
+      "homes": 696361,
+      "damaged": 25037,
+      "without_trees": 15072
+     },
+     {
+      "from": 90,
+      "to": null,
+      "homes": 830061,
+      "damaged": 354982,
+      "without_trees": 354769
+     }
+    ],
+    "low_wind_counties": 14,
+    "low_over": 6,
+    "low_over_from_trees": 6,
+    "over_all": 10
+   },
+   "after": {
+    "counties": [
+     {
+      "county": "Lee",
+      "median_gust": 140,
+      "homes": 296355,
+      "landfall_damaged": 176601,
+      "without_trees": 176601,
+      "ceiling": 207121,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Charlotte",
+      "median_gust": 128,
+      "homes": 91099,
+      "landfall_damaged": 48177,
+      "without_trees": 48177,
+      "ceiling": 79800,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Sarasota",
+      "median_gust": 127,
+      "homes": 191571,
+      "landfall_damaged": 52473,
+      "without_trees": 52396,
+      "ceiling": 60156,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Collier",
+      "median_gust": 105,
+      "homes": 123567,
+      "landfall_damaged": 36461,
+      "without_trees": 36459,
+      "ceiling": 35306,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Volusia",
+      "median_gust": 57,
+      "homes": 211475,
+      "landfall_damaged": 1705,
+      "without_trees": 0,
+      "ceiling": 31776,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Orange",
+      "median_gust": 59,
+      "homes": 370294,
+      "landfall_damaged": 3307,
+      "without_trees": 0,
+      "ceiling": 27346,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Polk",
+      "median_gust": 68,
+      "homes": 271924,
+      "landfall_damaged": 5790,
+      "without_trees": 2624,
+      "ceiling": 21851,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hillsborough",
+      "median_gust": 74,
+      "homes": 429456,
+      "landfall_damaged": 6391,
+      "without_trees": 1897,
+      "ceiling": 14403,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Manatee",
+      "median_gust": 87,
+      "homes": 154671,
+      "landfall_damaged": 15778,
+      "without_trees": 15180,
+      "ceiling": 11133,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Osceola",
+      "median_gust": 62,
+      "homes": 117010,
+      "landfall_damaged": 1253,
+      "without_trees": 1,
+      "ceiling": 9416,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Seminole",
+      "median_gust": 59,
+      "homes": 140873,
+      "landfall_damaged": 1267,
+      "without_trees": 0,
+      "ceiling": 9208,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Broward",
+      "median_gust": 65,
+      "homes": 442502,
+      "landfall_damaged": 4733,
+      "without_trees": 2,
+      "ceiling": 5480,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Miami-Dade",
+      "median_gust": 65,
+      "homes": 543389,
+      "landfall_damaged": 5809,
+      "without_trees": 2,
+      "ceiling": 5215,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Highlands",
+      "median_gust": 103,
+      "homes": 51262,
+      "landfall_damaged": 17405,
+      "without_trees": 17392,
+      "ceiling": 5391,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "DeSoto",
+      "median_gust": 133,
+      "homes": 13184,
+      "landfall_damaged": 6993,
+      "without_trees": 6993,
+      "ceiling": 5413,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Brevard",
+      "median_gust": 67,
+      "homes": 223870,
+      "landfall_damaged": 2672,
+      "without_trees": 1,
+      "ceiling": 4833,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Palm Beach",
+      "median_gust": 66,
+      "homes": 420637,
+      "landfall_damaged": 4513,
+      "without_trees": 14,
+      "ceiling": 4104,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pinellas",
+      "median_gust": 69,
+      "homes": 323643,
+      "landfall_damaged": 4709,
+      "without_trees": 1423,
+      "ceiling": 3987,
+      "over": true,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lake",
+      "median_gust": 59,
+      "homes": 154584,
+      "landfall_damaged": 1399,
+      "without_trees": 0,
+      "ceiling": 3766,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "St. Lucie",
+      "median_gust": 66,
+      "homes": 120563,
+      "landfall_damaged": 1517,
+      "without_trees": 0,
+      "ceiling": 2343,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "All Other Counties",
+      "median_gust": 46,
+      "homes": 2185136,
+      "landfall_damaged": 19371,
+      "without_trees": 10687,
+      "ceiling": 24799,
+      "over": false,
+      "over_without_trees": false
+     }
+    ],
+    "bands": [
+     {
+      "from": 40,
+      "to": 50,
+      "homes": 792347,
+      "damaged": 61,
+      "without_trees": 1
+     },
+     {
+      "from": 50,
+      "to": 60,
+      "homes": 1054298,
+      "damaged": 8427,
+      "without_trees": 0
+     },
+     {
+      "from": 60,
+      "to": 70,
+      "homes": 2963682,
+      "damaged": 33772,
+      "without_trees": 8
+     },
+     {
+      "from": 70,
+      "to": 90,
+      "homes": 696361,
+      "damaged": 21165,
+      "without_trees": 15072
+     },
+     {
+      "from": 90,
+      "to": null,
+      "homes": 830061,
+      "damaged": 354899,
+      "without_trees": 354769
+     }
+    ],
+    "low_wind_counties": 14,
+    "low_over": 3,
+    "low_over_from_trees": 3,
+    "over_all": 7
+   }
+  },
+  {
+   "storm": "Milton 2024",
+   "before": {
+    "counties": [
+     {
+      "county": "Hillsborough",
+      "median_gust": 84,
+      "homes": 429456,
+      "landfall_damaged": 22466,
+      "without_trees": 17897,
+      "ceiling": 62502,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pinellas",
+      "median_gust": 72,
+      "homes": 323643,
+      "landfall_damaged": 24290,
+      "without_trees": 20382,
+      "ceiling": 47200,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Manatee",
+      "median_gust": 102,
+      "homes": 154671,
+      "landfall_damaged": 41819,
+      "without_trees": 41778,
+      "ceiling": 33523,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Sarasota",
+      "median_gust": 102,
+      "homes": 191571,
+      "landfall_damaged": 29143,
+      "without_trees": 28987,
+      "ceiling": 26805,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Polk",
+      "median_gust": 82,
+      "homes": 271924,
+      "landfall_damaged": 12976,
+      "without_trees": 9728,
+      "ceiling": 20772,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pasco",
+      "median_gust": 65,
+      "homes": 225991,
+      "landfall_damaged": 4739,
+      "without_trees": 0,
+      "ceiling": 17710,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Volusia",
+      "median_gust": 50,
+      "homes": 211475,
+      "landfall_damaged": 610,
+      "without_trees": 0,
+      "ceiling": 14581,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lake",
+      "median_gust": 57,
+      "homes": 154584,
+      "landfall_damaged": 1600,
+      "without_trees": 3,
+      "ceiling": 11639,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Orange",
+      "median_gust": 66,
+      "homes": 370294,
+      "landfall_damaged": 5939,
+      "without_trees": 53,
+      "ceiling": 12560,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lee",
+      "median_gust": 69,
+      "homes": 296355,
+      "landfall_damaged": 8621,
+      "without_trees": 2817,
+      "ceiling": 10035,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Charlotte",
+      "median_gust": 88,
+      "homes": 91099,
+      "landfall_damaged": 10152,
+      "without_trees": 9446,
+      "ceiling": 8040,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Osceola",
+      "median_gust": 73,
+      "homes": 117010,
+      "landfall_damaged": 2451,
+      "without_trees": 668,
+      "ceiling": 6612,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "St. Lucie",
+      "median_gust": 62,
+      "homes": 120563,
+      "landfall_damaged": 2319,
+      "without_trees": 0,
+      "ceiling": 6351,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Brevard",
+      "median_gust": 69,
+      "homes": 223870,
+      "landfall_damaged": 4543,
+      "without_trees": 504,
+      "ceiling": 5072,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hernando",
+      "median_gust": 52,
+      "homes": 83064,
+      "landfall_damaged": 776,
+      "without_trees": 0,
+      "ceiling": 4172,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Seminole",
+      "median_gust": 57,
+      "homes": 140873,
+      "landfall_damaged": 1735,
+      "without_trees": 0,
+      "ceiling": 3657,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Indian River",
+      "median_gust": 74,
+      "homes": 64672,
+      "landfall_damaged": 1702,
+      "without_trees": 749,
+      "ceiling": 3458,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Palm Beach",
+      "median_gust": 50,
+      "homes": 420637,
+      "landfall_damaged": 1333,
+      "without_trees": 0,
+      "ceiling": 3751,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Sumter",
+      "median_gust": 51,
+      "homes": 72907,
+      "landfall_damaged": 543,
+      "without_trees": 0,
+      "ceiling": 3073,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Flagler",
+      "median_gust": 41,
+      "homes": 50289,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 2299,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "All Other Counties",
+      "median_gust": 41,
+      "homes": 2862117,
+      "landfall_damaged": 10781,
+      "without_trees": 5831,
+      "ceiling": 11870,
+      "over": false,
+      "over_without_trees": false
+     }
+    ],
+    "bands": [
+     {
+      "from": 40,
+      "to": 50,
+      "homes": 1466327,
+      "damaged": 839,
+      "without_trees": 1
+     },
+     {
+      "from": 50,
+      "to": 60,
+      "homes": 1184742,
+      "damaged": 10466,
+      "without_trees": 0
+     },
+     {
+      "from": 60,
+      "to": 70,
+      "homes": 896474,
+      "damaged": 17452,
+      "without_trees": 2
+     },
+     {
+      "from": 70,
+      "to": 90,
+      "homes": 1385908,
+      "damaged": 48661,
+      "without_trees": 29075
+     },
+     {
+      "from": 90,
+      "to": null,
+      "homes": 625524,
+      "damaged": 111119,
+      "without_trees": 109766
+     }
+    ],
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   },
+   "after": {
+    "counties": [
+     {
+      "county": "Hillsborough",
+      "median_gust": 84,
+      "homes": 429456,
+      "landfall_damaged": 20691,
+      "without_trees": 17897,
+      "ceiling": 62502,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pinellas",
+      "median_gust": 72,
+      "homes": 323643,
+      "landfall_damaged": 22769,
+      "without_trees": 20382,
+      "ceiling": 47200,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Manatee",
+      "median_gust": 102,
+      "homes": 154671,
+      "landfall_damaged": 41803,
+      "without_trees": 41778,
+      "ceiling": 33523,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Sarasota",
+      "median_gust": 102,
+      "homes": 191571,
+      "landfall_damaged": 29082,
+      "without_trees": 28987,
+      "ceiling": 26805,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Polk",
+      "median_gust": 82,
+      "homes": 271924,
+      "landfall_damaged": 11717,
+      "without_trees": 9728,
+      "ceiling": 20772,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Pasco",
+      "median_gust": 65,
+      "homes": 225991,
+      "landfall_damaged": 2903,
+      "without_trees": 0,
+      "ceiling": 17710,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Volusia",
+      "median_gust": 50,
+      "homes": 211475,
+      "landfall_damaged": 373,
+      "without_trees": 0,
+      "ceiling": 14581,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lake",
+      "median_gust": 57,
+      "homes": 154584,
+      "landfall_damaged": 979,
+      "without_trees": 3,
+      "ceiling": 11639,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Orange",
+      "median_gust": 66,
+      "homes": 370294,
+      "landfall_damaged": 3648,
+      "without_trees": 53,
+      "ceiling": 12560,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Lee",
+      "median_gust": 69,
+      "homes": 296355,
+      "landfall_damaged": 6374,
+      "without_trees": 2817,
+      "ceiling": 10035,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Charlotte",
+      "median_gust": 88,
+      "homes": 91099,
+      "landfall_damaged": 9879,
+      "without_trees": 9446,
+      "ceiling": 8040,
+      "over": true,
+      "over_without_trees": true
+     },
+     {
+      "county": "Osceola",
+      "median_gust": 73,
+      "homes": 117010,
+      "landfall_damaged": 1757,
+      "without_trees": 668,
+      "ceiling": 6612,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "St. Lucie",
+      "median_gust": 62,
+      "homes": 120563,
+      "landfall_damaged": 1419,
+      "without_trees": 0,
+      "ceiling": 6351,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Brevard",
+      "median_gust": 69,
+      "homes": 223870,
+      "landfall_damaged": 2974,
+      "without_trees": 504,
+      "ceiling": 5072,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Hernando",
+      "median_gust": 52,
+      "homes": 83064,
+      "landfall_damaged": 477,
+      "without_trees": 0,
+      "ceiling": 4172,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Seminole",
+      "median_gust": 57,
+      "homes": 140873,
+      "landfall_damaged": 1060,
+      "without_trees": 0,
+      "ceiling": 3657,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Indian River",
+      "median_gust": 74,
+      "homes": 64672,
+      "landfall_damaged": 1331,
+      "without_trees": 749,
+      "ceiling": 3458,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Palm Beach",
+      "median_gust": 50,
+      "homes": 420637,
+      "landfall_damaged": 814,
+      "without_trees": 0,
+      "ceiling": 3751,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Sumter",
+      "median_gust": 51,
+      "homes": 72907,
+      "landfall_damaged": 333,
+      "without_trees": 0,
+      "ceiling": 3073,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "Flagler",
+      "median_gust": 41,
+      "homes": 50289,
+      "landfall_damaged": 0,
+      "without_trees": 0,
+      "ceiling": 2299,
+      "over": false,
+      "over_without_trees": false
+     },
+     {
+      "county": "All Other Counties",
+      "median_gust": 41,
+      "homes": 2862117,
+      "landfall_damaged": 8858,
+      "without_trees": 5831,
+      "ceiling": 11870,
+      "over": false,
+      "over_without_trees": false
+     }
+    ],
+    "bands": [
+     {
+      "from": 40,
+      "to": 50,
+      "homes": 1466327,
+      "damaged": 513,
+      "without_trees": 1
+     },
+     {
+      "from": 50,
+      "to": 60,
+      "homes": 1184742,
+      "damaged": 6408,
+      "without_trees": 0
+     },
+     {
+      "from": 60,
+      "to": 70,
+      "homes": 896474,
+      "damaged": 10677,
+      "without_trees": 2
+     },
+     {
+      "from": 70,
+      "to": 90,
+      "homes": 1385908,
+      "damaged": 41052,
+      "without_trees": 29075
+     },
+     {
+      "from": 90,
+      "to": null,
+      "homes": 625524,
+      "damaged": 110593,
+      "without_trees": 109766
+     }
+    ],
+    "low_wind_counties": 16,
+    "low_over": 0,
+    "low_over_from_trees": 0,
+    "over_all": 3
+   }
+  }
+ ],
+ "test_passes": true
+}

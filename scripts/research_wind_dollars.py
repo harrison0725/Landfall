@@ -98,6 +98,23 @@ def sample() -> pd.DataFrame:
     return d
 
 
+def weights(d: pd.DataFrame) -> np.ndarray:
+    """How many homes each sampled home stands for. The random boxes over- or under-sample a county's
+    density, so each county's sampled homes are scaled to its houses and mobile homes in Census ACS
+    2022 5-year B25024 (1-unit detached + attached + mobile home)."""
+    import build_idalia_check as bic
+
+    p = RAW / "acs2022_B25024_fl_county.json"
+    if not p.exists():
+        p.write_bytes(bic.get("https://data.census.gov/api/access/data/table?id=ACSDT5Y2022.B25024&g=0400000US12$0500000"))
+    rows = json.loads(p.read_text())["response"]["data"]
+    h = rows[0]
+    homes = {r[h.index("GEO_ID")][-3:]: sum(float(r[h.index(k)]) for k in ("B25024_002E", "B25024_003E", "B25024_010E")) for r in rows[1:]}
+    cty = d["cbfips"].astype(str).str[2:5]
+    n = cty.value_counts()
+    return np.array([homes.get(c, 0) / n[c] if c in homes else WEIGHT for c in cty])
+
+
 def gusts(storm_id: str, lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
     from landfall import climate
 
@@ -132,14 +149,17 @@ def fema_uninsured(dr: int) -> float:
     return float(r.loc[m, "rpfvl"].sum())
 
 
-def _old_loss(gust: float, b: dict, d: float, s: float, loss: float) -> float:
+def _old_loss(gust: float, b: dict, d: float, s: float, loss: float, shift: float) -> float:
     """The repair share before Dec 18: Hazus's whole repair cost at the gust where Hazus gives the same
     chance of damage (plus the same fallen-tree repairs)."""
     from landfall import hazards
 
     xs = hazards._table("hazus_wind.json")["speeds_mph"]
     rows = hazards._wind_odds(hazards.wind_key(b, "FL"))
+    keep = hazards.TREE_LEVEL_SHIFT
+    hazards.TREE_LEVEL_SHIFT = shift
     t = hazards.tree_chance(gust, b)
+    hazards.TREE_LEVEL_SHIFT = keep
     d0 = 1 - (1 - d) / (1 - t) if t < 1 else d  # the wind-only chance, before trees
     if gust <= hazards.CAL_ZERO_MPH and abs(d0 - hazards._interp(xs, list(rows[0]), gust)) < 1e-12:
         return loss
@@ -179,6 +199,7 @@ def main() -> None:
     d = sample()
     d["mobile"] = d["occtype"].astype(str).str.startswith("RES2")
     d["rebuild"] = [hazards.rebuild_value(v) or 0 for v in d["val_struct"]]
+    d["w"] = weights(d)
     xs = hazards._table("hazus_wind.json")["speeds_mph"]
     insured_low = mortgage_share()
     out = {"made": "2026-12-18", "homes_sampled": len(d), "each_stands_for": WEIGHT, "storms": []}
@@ -194,23 +215,28 @@ def main() -> None:
                  "stories": r.num_story, "year_built": int(r.med_yr_blt) if r.med_yr_blt == r.med_yr_blt and r.med_yr_blt else None}
             dmg, sev, loss = hazards.wind(float(gu), b, "FL")
             hz = [hazards._interp(xs, list(row), float(gu)) for row in hazards._wind_odds(hazards.wind_key(b, "FL"))]
-            rows.append((gu, dmg, sev, loss, hz[0], hz[1], hz[2], _old_loss(float(gu), b, dmg, sev, loss)))
-        a = np.array(rows) if rows else np.zeros((0, 8))
+            shift = hazards.TREE_LEVEL_SHIFT
+            hazards.TREE_LEVEL_SHIFT = 0.0  # the tree odds as fit on Valdosta, before the Florida level shift
+            d0, s0, l0 = hazards.wind(float(gu), b, "FL")
+            hazards.TREE_LEVEL_SHIFT = shift
+            rows.append((gu, dmg, sev, loss, hz[0], hz[1], hz[2], _old_loss(float(gu), b, d0, s0, l0, 0.0), l0, d0))
+        a = np.array(rows) if rows else np.zeros((0, 10))
         v = d.loc[hit, "rebuild"].to_numpy()
-        lf = float((a[:, 3] * v).sum() * WEIGHT)
+        wt = d.loc[hit, "w"].to_numpy()
+        lf = float((a[:, 3] * v * wt).sum())
         fema = fema_uninsured(st["dr"])
         res_low = st["residential"] if st["residential"] else st["total"] * st["residential_claims"] / st["claims"]
         res_high = st["residential"] if st["residential"] else st["total"]
-        mean_rebuild = float(v.mean()) if len(v) else 0
+        mean_rebuild = float((v * wt).sum() / wt.sum()) if len(v) else 0
         low = res_low + fema
         high = (res_high + DEDUCTIBLE * mean_rebuild * st["residential_claims"]) / insured_low + fema
         bands = []
         for lo, hi in ((50, 70), (70, 90), (90, 110), (110, 130), (130, 999)):
             m = (a[:, 0] >= lo) & (a[:, 0] < hi)
-            bands.append({"from": lo, "to": hi if hi < 999 else None, "homes": round(float(m.sum()) * WEIGHT),
-                          "damaged": round(float(a[m, 1].sum()) * WEIGHT), "repairs": round(float((a[m, 3] * v[m]).sum()) * WEIGHT)})
-        one = {"storm": name, "oir_as_of": st["as_of"], "homes_50mph_plus": round(float(hit.sum()) * WEIGHT),
-               "landfall_damaged": round(float(a[:, 1].sum()) * WEIGHT), "landfall_repairs": round(lf),
+            bands.append({"from": lo, "to": hi if hi < 999 else None, "homes": round(float(wt[m].sum())),
+                          "damaged": round(float((a[m, 1] * wt[m]).sum())), "repairs": round(float((a[m, 3] * v[m] * wt[m]).sum()))})
+        one = {"damaged_this_morning": round(float((a[:, 9] * wt).sum())), "storm": name, "oir_as_of": st["as_of"], "homes_50mph_plus": round(float(wt.sum())),
+               "landfall_damaged": round(float((a[:, 1] * wt).sum())), "landfall_repairs": round(lf),
                "real_low": round(low), "real_high": round(high), "insured_residential": round(res_low) if st["residential"] else [round(res_low), round(res_high)],
                "residential_claims": st["residential_claims"], "fema_uninsured": round(fema),
                "ratio_to_low": round(lf / low, 2), "ratio_to_high": round(lf / high, 2), "in_bracket": bool(low <= lf <= high), "bands": bands}
@@ -220,10 +246,10 @@ def main() -> None:
             r2, r3 = cost.HAZUS_DS_RATIO[1], cost.HAZUS_DS_RATIO[2]
             # a severe home's cost where Hazus itself has severe damage: what Hazus's loss leaves after its moderate homes
             beff = np.where(hs >= 0.05, np.clip((hl - (hd - hs) * r2) / np.maximum(hs, 1e-9), r3, 1.0), r3)
-            fm = {"landfall_now": a[:, 3], "before_dec_18": a[:, 7], "hazus_alone": hl, "damage_states": (dm - sv) * r2 + sv * r3,
+            fm = {"landfall_now": a[:, 3], "this_morning": a[:, 7], "pr_164": a[:, 8], "hazus_alone": hl, "damage_states": (dm - sv) * r2 + sv * r3,
                   "damage_states_hazus_severe": (dm - sv) * r2 + sv * beff,
                   "hazus_or_damage_states": np.maximum(hl, (dm - sv) * r2 + sv * r3)}
-            one["forms"] = {k: round(float((x * v).sum() * WEIGHT)) for k, x in fm.items()}
+            one["forms"] = {k: round(float((x * v * wt).sum())) for k, x in fm.items()}
         out["storms"].append(one)
         print(json.dumps({k: one[k] for k in one if k != "bands"}), flush=True)
     out["insured_share_low"] = round(insured_low, 3)
@@ -237,28 +263,29 @@ def main() -> None:
     for o in out["storms"]:
         f = o.get("forms", {})
         rows.append(f"| {o['storm']} | {o['homes_50mph_plus']:,} | {o['landfall_damaged']:,} | {m(o['real_low'])} to {m(o['real_high'])} | "
-                    + " | ".join(f"{m(f[k])} ({f[k] / o['real_low']:.2f}x)" for k in ("before_dec_18", "landfall_now", "hazus_alone", "damage_states_hazus_severe") if k in f) + " |")
+                    + " | ".join(f"{m(f[k])} ({f[k] / o['real_low']:.2f}x)" for k in ("this_morning", "pr_164", "landfall_now", "hazus_alone") if k in f) + " |")
     (OUT / "wind_dollars.md").write_text(f"""# Wind repair dollars against what Florida storms really cost (Dec 18 2026)
 
 Made by `scripts/research_wind_dollars.py --forms`. {out['homes_sampled']:,} Florida houses and mobile homes sampled from the
-National Structure Inventory (each stands for {WEIGHT:.0f}); gusts from Landfall's storm model on the HURDAT2 track.
+National Structure Inventory (scaled to each county's houses and mobile homes, Census ACS B25024); gusts from Landfall's storm model on the HURDAT2 track.
 
 Real dollars, as a bracket: the low end is Florida OIR's insured residential property losses (Helene, Milton: as
 reported by line; Idalia, Ian: all lines x the residential share of claims) plus FEMA's verified repairs for
 uninsured owners. The high end adds a 2% hurricane deductible per residential claim and grosses up for homes with
 no homeowners insurance, counting only mortgaged homes ({100 * insured_low:.0f}%, Census ACS B25081) as surely insured.
 
-| Storm | Homes with 50+ mph gusts | Landfall damaged | Real | Before Dec 18 (x low) | Landfall now | Hazus alone | Damage states, Hazus's severe cost |
+| Storm | Homes with 50+ mph gusts | Landfall damaged | Real | This morning (x low) | After PR 164 | Now, with Florida tree level | Hazus alone |
 |---|---|---|---|---|---|---|---|
 """ + "\n".join(rows) + """
 
-"Landfall now" costs each home by damage state: damaged but not badly at Hazus's 10% of rebuild cost, badly
-damaged at 44.7% (cost.HAZUS_DS_RATIO), with the same fallen-tree repairs. Before Dec 18 each damaged home carried
-Hazus's whole repair cost at the gust where Hazus gives the same chance of damage, about 39% of its rebuild cost.
+"This morning": each damaged home carried Hazus's whole repair cost at the gust where Hazus gives the same chance of
+damage (about 39% of its rebuild cost), with the tree odds as fit on Valdosta. "After PR 164": costed by damage state,
+damaged but not badly at Hazus's 10% of rebuild cost, badly damaged at 44.7% (cost.HAZUS_DS_RATIO). "Now": that, with
+the tree odds at their Florida level (hazards.TREE_LEVEL_SHIFT, scripts/research_low_wind_count.py).
 The forms were compared on these same four storms, and none has a fitted number.
 
-Helene stays high: Landfall counts about 69,000 homes damaged at 50-70 mph gusts across the peninsula, and the real
-claims don't support that many; the damage count there (fallen trees, the storm model's gusts) is the next thing to check.
+What is left over is mostly high-wind counties where even the wind-only count tops the claims (eval/research/low_wind_count.md):
+Helene in Taylor, Suwannee and Hamilton, Milton in Manatee, Sarasota and Charlotte, Ian in Highlands and DeSoto.
 """)
 
 
