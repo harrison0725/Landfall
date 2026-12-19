@@ -1,0 +1,9 @@
+{
+ "source": "Oak Ridge National Laboratory EAGLE-I county outages (figshare 24237376), 11 Florida hurricanes 2016-2024, fit in scripts/research_power.py",
+ "share_a": -5.0651,
+ "share_b": 0.06631,
+ "hours_c": 2.0867,
+ "hours_d": 0.02246,
+ "min_share_for_hours": 0.05,
+ "checked": "Checked on 11 Florida hurricanes, 2016-2024, each left out of the fit in turn: the homes out across the state came within half to twice the real count for 5 of 11. It runs high for Hermine 2016 2.04x, Michael 2018 3.28x, Nicole 2022 3.86x, Idalia 2023 2.59x, Debby 2024 3.14x and low for Irma 2017 0.37x. Grouped by gust, the share out matches the real counties within 11 points. Real counts: Oak Ridge EAGLE-I, customers out every 15 minutes."
+}

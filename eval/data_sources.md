@@ -283,3 +283,14 @@ FEMA inspected and found unlivable (rental help or destroyed, no flood; OpenFEMA
 4.9x (Ian) and 2.8x (Milton) FEMA's count, which is a floor (only owners who applied), and under the homes damaged.
 Idalia fails: 176 vs FEMA's 2,064, mostly inland mobile homes where Landfall's winds run low (`station_gusts.md`).
 The panel labels it "Rough" and says so.
+
+## Homes losing power (Dec 19)
+
+For a hurricane, the square panel's "If it hits" tab gives the share of homes that lose power and how long they
+typically wait (`landfall/power.py`, `landfall/history/power.json`). Fit by `scripts/research_power.py` on Oak Ridge
+National Laboratory's EAGLE-I archive (customers out per county every 15 minutes, figshare 24237376) for 11 Florida
+hurricanes 2016-2024, against each county's median home gust from Landfall's storm model: share out = most customers
+out at once / customers (one-hour running median drops doubled snapshots); hours out = customer-hours / most out at once.
+Left out one storm at a time, the statewide count lands within half to twice the real one for 5 of 11 (bar was 9):
+high for the weaker storms (Michael, Nicole, Debby about 3x), low for Irma (0.37x). By gust band the share matches
+within 11 points (`eval/research/power.md`). Labeled "Rough"; outside Florida also "Florida fit".
