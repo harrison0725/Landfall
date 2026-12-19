@@ -1173,13 +1173,24 @@ cost), instead of Hazus's whole repair cost at the gust with the same chance of 
 mobile homes (NSI sample, each for 25), gusts from Landfall's storm model, against Florida OIR insured residential
 losses + FEMA uninsured repairs (low) and that + 2% deductibles + homes without insurance (high):
 
-| Storm | Real | Before | Now |
-|---|---|---|---|
-| Idalia 2023 | $229M-$689M | $335M | $193M (0.84x low) |
-| Helene 2024 | $615M-$1.85B | $4.78B | $3.64B (5.9x low, 2.0x high) |
-| Ian 2022 | $16.1B-$46.4B | $55.0B | $35.1B (inside) |
-| Milton 2024 | $4.19B-$11.2B | $15.8B | $10.2B (inside) |
+| Storm | Real | Before Dec 18 | Damage states | + Florida tree level |
+|---|---|---|---|---|
+| Idalia 2023 | $229M-$692M | $350M | $217M | $187M (0.82x low) |
+| Helene 2024 | $615M-$1.89B | $5.31B | $4.00B | $3.16B (5.1x low, 1.7x high) |
+| Ian 2022 | $16.1B-$46.9B | $52.3B | $29.4B | $28.4B (inside) |
+| Milton 2024 | $4.19B-$11.3B | $21.9B | $13.5B | $13.0B (1.15x high) |
+
+(Rerun Dec 18 with the sample scaled to Census ACS 2022 home counts by county, B25024; the first run's random tiles
+over-counted some counties, e.g. Charlotte.)
 
 The 7-county Idalia check (`idalia_dollars.json`, rerun) goes from 3.02x to **1.64x** the likely real total.
-Four forms were compared on these same storms; nothing is fitted. Helene stays high from its damage count at 50-70 mph
-(about 69,000 homes across the peninsula), which is the next thing to check.
+Four forms were compared on these same storms; nothing is fitted. Helene stays high from its damage count at 50-70 mph.
+
+`scripts/research_low_wind_count.py` -> `low_wind_count.json`, `low_wind_count.md`, `oir_county_claims.csv`: per
+Florida county, Landfall's damaged homes against OIR residential claims (county claims x the storm's residential
+share) plus FEMA-verified uninsured homes. Low-wind counties came out over mostly from fallen trees, whose Valdosta
+fit counted only homes near a rated home. The claims alone would cut the tree log odds by 1.5; FEMA's verified floor
+in Idalia's 70-80 mph block groups (`tree_risk.json`) fails at -1.0, so `hazards.TREE_LEVEL_SHIFT` = -0.5. Low-wind
+counties over: Idalia 2 -> 1 of 17, Helene 10 -> 9 of 15, Ian 6 -> 3 of 14, Milton 0 of 16; Helene homes damaged at
+50-70 mph 68,808 -> 42,091. Left: counties over even without trees (Helene Leon; Helene, Ian and Milton high-wind
+counties), a gust or survey-correction question, not trees.

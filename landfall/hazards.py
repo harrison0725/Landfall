@@ -607,6 +607,15 @@ def wind(gust: float, b: dict, state: str | None) -> tuple[float, float, float]:
 # 60-80 mph after Idalia whose repair reached the FEMA floor, as a share of rebuild value (8.7%;
 # tree_risk.json "repair"; IHP pays only to make a home safe and livable, so this is low).
 TREE_REPAIR_SHARE_FALLBACK = 0.087
+# Level of the tree odds in Florida: the Valdosta fit counted only homes near a rated home, which overstates
+# how often trees hit homes: Florida counties with gusts under 75 mph came out over their insurance-claim
+# ceiling (OIR residential claims + FEMA-verified uninsured homes). This is the largest cut of its log odds (in
+# steps of 0.5) that still keeps FEMA's verified damage floor in every Idalia gust band (tree_risk.json); the
+# claims alone would cut to -1.5, but -1.0 already drops Idalia's 70-80 mph homes under FEMA's floor. Low-wind
+# counties over their claims, no cut -> this cut: Idalia 2 -> 1 of 17, Helene 10 -> 9 of 15, Ian 6 -> 3 of 14,
+# Milton 0 of 16 (scripts/research_low_wind_count.py, eval/research/low_wind_count.md). The slope for tree cover
+# and the mobile-home term stay as fit.
+TREE_LEVEL_SHIFT = -0.5
 USE_TREES = True  # scripts/research_tree_risk.py turns it off to score the odds without trees
 
 
@@ -633,7 +642,7 @@ def tree_chance(gust: float, b: dict) -> float:
     cover = b.get("tree_cover")
     cover = t["typical_cover_pct"] if cover is None else min(max(float(cover), 0.0), 100.0)
     mobile = WIND_MATERIAL.get(b.get("material") or "") == "manufactured"
-    z = t["a"] + t["b"] * cover / 100 + t["c"] * mobile
+    z = t["a"] + TREE_LEVEL_SHIFT + t["b"] * cover / 100 + t["c"] * mobile
     return up * down / (1 + math.exp(-z))
 
 
@@ -686,9 +695,10 @@ def state_loss(d: float, s: float) -> float:
     of damage, which put each damaged home at about 39% of its rebuild cost (Hazus's own repair cost
     there includes rain getting in and contents of many homes it doesn't count as damaged). Checked
     against insured residential dollars of whole Florida storms (scripts/research_wind_dollars.py,
-    eval/research/wind_dollars.md): that ran 1.5 to 7.8 times the insured floor (Idalia, Helene, Ian,
-    Milton); this runs 0.84 to 5.9 times, inside the bracket for Ian and Milton, and Helene stays
-    high because of how many homes it counts damaged at 50-70 mph, not their cost."""
+    eval/research/wind_dollars.md, homes scaled to Census counts by county): that ran 1.5 to 8.6 times
+    the insured floor (Idalia, Helene, Ian, Milton); with this and the Florida tree level it runs 0.82
+    to 5.1 times, inside the bracket for Idalia and Ian. Helene stays high because of how many homes it
+    counts damaged at low winds, not their cost."""
     from .cost import HAZUS_DS_RATIO
 
     return max(d - s, 0.0) * HAZUS_DS_RATIO[1] + s * HAZUS_DS_RATIO[2]

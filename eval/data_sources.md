@@ -217,7 +217,13 @@ Check: `eval/timeline_check.md`.
   inspected at 60-80 mph after Idalia that reached the FEMA floor (OpenFEMA IHP; was 5%, an assumption). Fit on Lowndes County GA damage assessments after Idalia (ArcGIS "Lowndes
   Damage Assessments view": 257 rated of 11,770 nearby homes) with USFS/NLCD tree canopy 2022; tested
   on FEMA's Idalia inspections in Florida and the surveyed houses (`scripts/research_tree_risk.py`).
-  The 45-60 mph ramp is an assumption.
+- Florida level (Dec 18, `hazards.TREE_LEVEL_SHIFT` = -0.5 on the log odds, odds x 0.61): the Valdosta fit counted
+  only homes near a rated home, so it ran high in Florida. In each Florida county, Landfall's damaged homes should
+  stay under OIR residential claims plus FEMA-verified uninsured homes (`scripts/research_low_wind_count.py`,
+  `eval/research/low_wind_count.md`). The claims would cut to -1.5, but at -1.0 Idalia's 70-80 mph homes fall under
+  FEMA's verified floor, so the cut is -0.5, the largest that keeps every FEMA band. Low-wind counties (median gust
+  under 75 mph) over their claims: Idalia 2 -> 1 of 17, Helene 10 -> 9 of 15, Ian 6 -> 3 of 14, Milton 0 of 16.
+  Homes damaged at 50-70 mph in Helene: 68,808 -> 42,091.
 - Tree cover at each building (`landfall/trees.py`): percent of the 30 m cell under tree crowns,
   newest year, from the USFS/NLCD tree canopy map (imagery.geoplatform.gov ImageServer getSamples).
 
@@ -250,15 +256,15 @@ Now `hazards.state_loss` costs each home by damage state with Hazus's single-fam
 damaged but not badly 10%, badly damaged 44.7%), the same ratios the drafted FEMA categories use.
 
 Checked on whole storms (`scripts/research_wind_dollars.py`, `eval/research/wind_dollars.md`): 263,047 sampled
-Florida homes, Landfall's own storm model, against Florida OIR insured residential losses plus FEMA's repairs for
+Florida homes scaled to Census ACS 2022 home counts by county (B25024), Landfall's own storm model, against Florida OIR insured residential losses plus FEMA's repairs for
 uninsured owners (low) and that plus deductibles and uninsured homes (high).
 
-| Storm | Real | Before | Now |
-|---|---|---|---|
-| Idalia 2023 | $229M-$689M | $335M | $193M (0.84x low) |
-| Helene 2024 | $615M-$1.85B | $4.78B | $3.64B (5.9x low) |
-| Ian 2022 | $16.1B-$46.4B | $55.0B | $35.1B (in range) |
-| Milton 2024 | $4.19B-$11.2B | $15.8B | $10.2B (in range) |
+| Storm | Real | Before Dec 18 | Damage states | + Florida tree level |
+|---|---|---|---|---|
+| Idalia 2023 | $229M-$692M | $350M | $217M | $187M (0.82x low) |
+| Helene 2024 | $615M-$1.89B | $5.31B | $4.00B | $3.16B (5.1x low) |
+| Ian 2022 | $16.1B-$46.9B | $52.3B | $29.4B | $28.4B (in range) |
+| Milton 2024 | $4.19B-$11.3B | $21.9B | $13.5B | $13.0B (1.15x high) |
 
 Not fitted: four costing forms were compared on these same storms (Hazus alone, damage states, damage states with
 Hazus's severe cost), so this is a choice made on them, not a held-out test. **Helene stays high** because Landfall

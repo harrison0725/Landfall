@@ -91,8 +91,12 @@ def weight(g) -> np.ndarray:
 
 
 def p_tree(params: dict, cover_pct, mobile) -> np.ndarray:
+    """Tree odds as the app uses them: the Valdosta fit plus the Florida level shift (hazards.TREE_LEVEL_SHIFT,
+    scripts/research_low_wind_count.py)."""
+    from landfall import hazards
+
     c = np.nan_to_num(np.asarray(cover_pct, float), nan=params["typical_cover_pct"]) / 100
-    z = params["a"] + params["b"] * c + params["c"] * np.asarray(mobile, float)
+    z = params["a"] + hazards.TREE_LEVEL_SHIFT + params["b"] * c + params["c"] * np.asarray(mobile, float)
     return 1 / (1 + np.exp(-z))
 
 
