@@ -1,85 +1,85 @@
-storm,county,claims
-Idalia 2023,Suwannee,3024
-Idalia 2023,Taylor,2898
-Idalia 2023,Pinellas,1975
-Idalia 2023,Madison,1727
-Idalia 2023,Hillsborough,1534
-Idalia 2023,Pasco,1340
-Idalia 2023,Hamilton,962
-Idalia 2023,Citrus,921
-Idalia 2023,Columbia,832
-Idalia 2023,Duval,816
-Idalia 2023,Leon,615
-Idalia 2023,Lafayette,611
-Idalia 2023,Dixie,601
-Idalia 2023,Sarasota,514
-Idalia 2023,Charlotte,481
-Idalia 2023,Hernando,469
-Idalia 2023,Manatee,443
-Idalia 2023,Orange,411
-Idalia 2023,Lee,407
-Idalia 2023,Alachua,377
-Idalia 2023,All Other Counties,4466
-Ian 2022,Lee,283003
-Ian 2022,Charlotte,107303
-Ian 2022,Sarasota,80977
-Ian 2022,Collier,49048
-Ian 2022,Volusia,43023
-Ian 2022,Orange,37064
-Ian 2022,Polk,28594
-Ian 2022,Hillsborough,19148
-Ian 2022,Manatee,14701
-Ian 2022,Osceola,12918
-Ian 2022,Seminole,12544
-Ian 2022,Broward,7654
-Ian 2022,Miami-Dade,7281
-Ian 2022,Highlands,6970
-Ian 2022,DeSoto,6530
-Ian 2022,Brevard,6299
-Ian 2022,Palm Beach,5631
-Ian 2022,Pinellas,5301
-Ian 2022,Lake,5014
-Ian 2022,St. Lucie,3273
-Ian 2022,All Other Counties,33480
-Helene 2024,Pinellas,53460
-Helene 2024,Hillsborough,18881
-Helene 2024,Pasco,10411
-Helene 2024,Sarasota,9775
-Helene 2024,Manatee,9712
-Helene 2024,Charlotte,6153
-Helene 2024,Duval,5470
-Helene 2024,Lee,3686
-Helene 2024,Suwannee,2654
-Helene 2024,Alachua,2571
-Helene 2024,Hernando,2146
-Helene 2024,Citrus,1935
-Helene 2024,Taylor,1789
-Helene 2024,Columbia,1824
-Helene 2024,Madison,1759
-Helene 2024,Orange,1372
-Helene 2024,Leon,1343
-Helene 2024,Clay,1281
-Helene 2024,Marion,1043
-Helene 2024,Hamilton,1010
-Helene 2024,All Other Counties,12366
-Milton 2024,Hillsborough,74851
-Milton 2024,Pinellas,55848
-Milton 2024,Manatee,38535
-Milton 2024,Sarasota,31786
-Milton 2024,Polk,24203
-Milton 2024,Pasco,20573
-Milton 2024,Volusia,17482
-Milton 2024,Lake,13875
-Milton 2024,Orange,15024
-Milton 2024,Lee,12223
-Milton 2024,Charlotte,9931
-Milton 2024,Osceola,8091
-Milton 2024,St. Lucie,7340
-Milton 2024,Brevard,6043
-Milton 2024,Hernando,4768
-Milton 2024,Seminole,4478
-Milton 2024,Indian River,4189
-Milton 2024,Palm Beach,4559
-Milton 2024,Sumter,3642
-Milton 2024,Flagler,2841
-Milton 2024,All Other Counties,12793
+storm,county,claims,open_paid,open_unpaid,closed_paid,closed_unpaid
+Idalia 2023,Suwannee,3024,623,187,1739,475
+Idalia 2023,Taylor,2898,602,287,1555,454
+Idalia 2023,Pinellas,1975,135,176,788,876
+Idalia 2023,Madison,1727,354,156,957,260
+Idalia 2023,Hillsborough,1534,99,299,547,589
+Idalia 2023,Pasco,1340,118,131,516,575
+Idalia 2023,Hamilton,962,170,70,593,129
+Idalia 2023,Citrus,921,94,113,322,392
+Idalia 2023,Columbia,832,118,64,451,199
+Idalia 2023,Duval,816,58,86,350,322
+Idalia 2023,Leon,615,52,52,258,253
+Idalia 2023,Lafayette,611,167,56,322,66
+Idalia 2023,Dixie,601,56,70,320,155
+Idalia 2023,Sarasota,514,21,86,185,222
+Idalia 2023,Charlotte,481,48,51,232,150
+Idalia 2023,Hernando,469,44,88,154,183
+Idalia 2023,Manatee,443,33,61,136,213
+Idalia 2023,Orange,411,21,63,134,193
+Idalia 2023,Lee,407,17,55,169,166
+Idalia 2023,Alachua,377,38,45,171,123
+Idalia 2023,All Other Counties,4466,326,731,1644,1388
+Ian 2022,Lee,283003,9571,2478,213849,57105
+Ian 2022,Charlotte,107303,4023,610,88379,14291
+Ian 2022,Sarasota,80977,2042,764,56990,21181
+Ian 2022,Collier,49048,706,655,31874,15813
+Ian 2022,Volusia,43023,784,431,26905,14903
+Ian 2022,Orange,37064,922,731,20398,15013
+Ian 2022,Polk,28594,599,336,18794,8865
+Ian 2022,Hillsborough,19148,462,362,10703,7621
+Ian 2022,Manatee,14701,251,210,8723,5517
+Ian 2022,Osceola,12918,417,325,7316,4890
+Ian 2022,Seminole,12544,199,143,6720,5482
+Ian 2022,Broward,7654,458,1105,4010,2081
+Ian 2022,Miami-Dade,7281,490,1347,3526,1918
+Ian 2022,Highlands,6970,111,103,4891,1865
+Ian 2022,DeSoto,6530,165,38,5339,988
+Ian 2022,Brevard,6299,110,133,3560,2496
+Ian 2022,Palm Beach,5631,239,527,3165,1700
+Ian 2022,Pinellas,5301,98,89,2724,2390
+Ian 2022,Lake,5014,83,81,2852,1998
+Ian 2022,St. Lucie,3273,81,127,2070,995
+Ian 2022,All Other Counties,33480,702,508,22949,9321
+Helene 2024,Pinellas,53460,950,1428,33012,18070
+Helene 2024,Hillsborough,18881,458,1069,11366,5988
+Helene 2024,Pasco,10411,159,370,6055,3827
+Helene 2024,Sarasota,9775,165,345,6247,3018
+Helene 2024,Manatee,9712,224,351,5899,3238
+Helene 2024,Charlotte,6153,55,152,4163,1783
+Helene 2024,Duval,5470,244,621,2675,1930
+Helene 2024,Lee,3686,87,195,2216,1188
+Helene 2024,Suwannee,2654,252,31,1922,449
+Helene 2024,Alachua,2571,142,66,1470,893
+Helene 2024,Hernando,2146,51,120,1203,772
+Helene 2024,Citrus,1935,39,72,1027,797
+Helene 2024,Taylor,1789,138,59,1195,397
+Helene 2024,Columbia,1824,126,31,1212,455
+Helene 2024,Madison,1759,178,21,1291,269
+Helene 2024,Orange,1372,54,247,594,477
+Helene 2024,Leon,1343,68,47,731,497
+Helene 2024,Clay,1281,62,353,475,391
+Helene 2024,Marion,1043,47,45,539,412
+Helene 2024,Hamilton,1010,88,18,743,161
+Helene 2024,All Other Counties,12366,591,1077,7201,3497
+Milton 2024,Hillsborough,74851,4338,3079,41563,25871
+Milton 2024,Pinellas,55848,1900,1120,32675,20153
+Milton 2024,Manatee,38535,1868,1011,25442,10214
+Milton 2024,Sarasota,31786,953,847,20552,9434
+Milton 2024,Polk,24203,882,723,14362,8236
+Milton 2024,Pasco,20573,878,662,11473,7596
+Milton 2024,Volusia,17482,593,410,9676,6803
+Milton 2024,Lake,13875,627,487,7259,5502
+Milton 2024,Orange,15024,841,1115,6451,6617
+Milton 2024,Lee,12223,305,438,6713,4767
+Milton 2024,Charlotte,9931,182,203,5831,3715
+Milton 2024,Osceola,8091,534,644,4045,2868
+Milton 2024,St. Lucie,7340,363,381,4395,2201
+Milton 2024,Brevard,6043,156,225,3309,2353
+Milton 2024,Hernando,4768,216,258,2476,1818
+Milton 2024,Seminole,4478,187,383,1859,2049
+Milton 2024,Indian River,4189,108,138,2805,1138
+Milton 2024,Palm Beach,4559,268,451,2467,1373
+Milton 2024,Sumter,3642,92,73,2137,1340
+Milton 2024,Flagler,2841,80,89,1468,1204
+Milton 2024,All Other Counties,12793,736,1127,6327,4603

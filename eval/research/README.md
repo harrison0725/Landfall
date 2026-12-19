@@ -1206,3 +1206,12 @@ fit on three and tested on the fourth, cuts the miss in three but makes Milton w
 to the winds. In Helene's counties over their claims, the measured gusts match or beat Landfall's in Duval, Lee,
 Orange and Leon (the excess there is the damage odds, mostly fallen trees); Citrus, Marion and Columbia read 15-26 mph
 too high.
+
+## Refitting the fallen-tree odds on Florida claims (Dec 18)
+
+`scripts/research_tree_florida.py` -> `tree_florida.json`, `tree_florida.md`: the tree odds' level and tree-cover slope
+fit on Florida counties (OIR residential claims paid, now in `oir_county_claims.csv` with paid/unpaid columns, plus
+FEMA-verified uninsured homes), each home's own 2022 tree cover (USFS/NLCD canopy), four storms, each held out in turn.
+Bar failed: the fit does worse than the shipped odds on Helene (x2.2 -> x4.9) and Ian (x1.9 -> x2.5). The same gust gives
+very different claims by storm (Orange County at about 60 mph: Helene ~300 homes paid, Ian ~16,000), because county
+claims mix rain, tornadoes and surge with wind and trees. Tree odds unchanged.
