@@ -1,0 +1,1524 @@
+{
+ "made": "2026-12-18",
+ "gust_band": [
+  45,
+  80
+ ],
+ "shipped": {
+  "shift": -0.5,
+  "slope": 1.6364
+ },
+ "fit_all": {
+  "shift": 0.5,
+  "slope": -0.5
+ },
+ "held_out": [
+  {
+   "held_out": "Idalia 2023",
+   "shift": 0.5,
+   "slope": -1.0,
+   "counties": 10,
+   "miss_shipped": 1.067,
+   "miss_fitted": 0.999,
+   "miss_no_trees": 5.377
+  },
+  {
+   "held_out": "Helene 2024",
+   "shift": 0.75,
+   "slope": 1.0,
+   "counties": 14,
+   "miss_shipped": 0.777,
+   "miss_fitted": 1.598,
+   "miss_no_trees": 4.919
+  },
+  {
+   "held_out": "Ian 2022",
+   "shift": 0.5,
+   "slope": -0.5,
+   "counties": 13,
+   "miss_shipped": 0.651,
+   "miss_fitted": 0.933,
+   "miss_no_trees": 7.378
+  },
+  {
+   "held_out": "Milton 2024",
+   "shift": 0.25,
+   "slope": -1.0,
+   "counties": 14,
+   "miss_shipped": 1.063,
+   "miss_fitted": 0.758,
+   "miss_no_trees": 7.52
+  }
+ ],
+ "passes": false,
+ "storms": [
+  {
+   "storm": "Idalia 2023",
+   "shipped": [
+    {
+     "county": "Suwannee",
+     "median_gust": 73,
+     "real": 2532,
+     "landfall": 1353,
+     "without_trees": 1181,
+     "in_band": true,
+     "cover": 15.4
+    },
+    {
+     "county": "Taylor",
+     "median_gust": 90,
+     "real": 2326,
+     "landfall": 1097,
+     "without_trees": 1031,
+     "in_band": false,
+     "cover": 13.5
+    },
+    {
+     "county": "Pinellas",
+     "median_gust": 49,
+     "real": 730,
+     "landfall": 147,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 16.1
+    },
+    {
+     "county": "Madison",
+     "median_gust": 74,
+     "real": 1373,
+     "landfall": 196,
+     "without_trees": 100,
+     "in_band": true,
+     "cover": 18.9
+    },
+    {
+     "county": "Hillsborough",
+     "median_gust": 45,
+     "real": 488,
+     "landfall": 22,
+     "without_trees": 2,
+     "in_band": true,
+     "cover": 15.9
+    },
+    {
+     "county": "Pasco",
+     "median_gust": 49,
+     "real": 486,
+     "landfall": 293,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 18.1
+    },
+    {
+     "county": "Hamilton",
+     "median_gust": 80,
+     "real": 912,
+     "landfall": 191,
+     "without_trees": 150,
+     "in_band": false,
+     "cover": 10.5
+    },
+    {
+     "county": "Citrus",
+     "median_gust": 50,
+     "real": 332,
+     "landfall": 190,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 21.4
+    },
+    {
+     "county": "Columbia",
+     "median_gust": 64,
+     "real": 668,
+     "landfall": 414,
+     "without_trees": 88,
+     "in_band": true,
+     "cover": 13.4
+    },
+    {
+     "county": "Duval",
+     "median_gust": 47,
+     "real": 277,
+     "landfall": 11,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 20.0
+    },
+    {
+     "county": "Leon",
+     "median_gust": 36,
+     "real": 210,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 34.0
+    },
+    {
+     "county": "Lafayette",
+     "median_gust": 90,
+     "real": 506,
+     "landfall": 348,
+     "without_trees": 331,
+     "in_band": false,
+     "cover": 23.3
+    },
+    {
+     "county": "Dixie",
+     "median_gust": 82,
+     "real": 664,
+     "landfall": 542,
+     "without_trees": 438,
+     "in_band": false,
+     "cover": 23.2
+    },
+    {
+     "county": "Sarasota",
+     "median_gust": 41,
+     "real": 175,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 15.9
+    },
+    {
+     "county": "Charlotte",
+     "median_gust": 40,
+     "real": 203,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 14.9
+    },
+    {
+     "county": "Hernando",
+     "median_gust": 51,
+     "real": 192,
+     "landfall": 240,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 12.9
+    },
+    {
+     "county": "Manatee",
+     "median_gust": 44,
+     "real": 137,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 11.6
+    },
+    {
+     "county": "Orange",
+     "median_gust": 44,
+     "real": 105,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 14.0
+    },
+    {
+     "county": "Lee",
+     "median_gust": 37,
+     "real": 126,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 13.1
+    },
+    {
+     "county": "Alachua",
+     "median_gust": 55,
+     "real": 142,
+     "landfall": 641,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 17.6
+    }
+   ],
+   "fitted": [
+    {
+     "county": "Suwannee",
+     "median_gust": 73,
+     "real": 2532,
+     "landfall": 1473,
+     "without_trees": 1181,
+     "in_band": true,
+     "cover": 15.4
+    },
+    {
+     "county": "Taylor",
+     "median_gust": 90,
+     "real": 2326,
+     "landfall": 1150,
+     "without_trees": 1031,
+     "in_band": false,
+     "cover": 13.5
+    },
+    {
+     "county": "Pinellas",
+     "median_gust": 49,
+     "real": 730,
+     "landfall": 272,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 16.1
+    },
+    {
+     "county": "Madison",
+     "median_gust": 74,
+     "real": 1373,
+     "landfall": 252,
+     "without_trees": 100,
+     "in_band": true,
+     "cover": 18.9
+    },
+    {
+     "county": "Hillsborough",
+     "median_gust": 45,
+     "real": 488,
+     "landfall": 38,
+     "without_trees": 2,
+     "in_band": true,
+     "cover": 15.9
+    },
+    {
+     "county": "Pasco",
+     "median_gust": 49,
+     "real": 486,
+     "landfall": 488,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 18.1
+    },
+    {
+     "county": "Hamilton",
+     "median_gust": 80,
+     "real": 912,
+     "landfall": 234,
+     "without_trees": 150,
+     "in_band": false,
+     "cover": 10.5
+    },
+    {
+     "county": "Citrus",
+     "median_gust": 50,
+     "real": 332,
+     "landfall": 320,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 21.4
+    },
+    {
+     "county": "Columbia",
+     "median_gust": 64,
+     "real": 668,
+     "landfall": 707,
+     "without_trees": 88,
+     "in_band": true,
+     "cover": 13.4
+    },
+    {
+     "county": "Duval",
+     "median_gust": 47,
+     "real": 277,
+     "landfall": 22,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 20.0
+    },
+    {
+     "county": "Leon",
+     "median_gust": 36,
+     "real": 210,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 34.0
+    },
+    {
+     "county": "Lafayette",
+     "median_gust": 90,
+     "real": 506,
+     "landfall": 356,
+     "without_trees": 331,
+     "in_band": false,
+     "cover": 23.3
+    },
+    {
+     "county": "Dixie",
+     "median_gust": 82,
+     "real": 664,
+     "landfall": 573,
+     "without_trees": 438,
+     "in_band": false,
+     "cover": 23.2
+    },
+    {
+     "county": "Sarasota",
+     "median_gust": 41,
+     "real": 175,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 15.9
+    },
+    {
+     "county": "Charlotte",
+     "median_gust": 40,
+     "real": 203,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 14.9
+    },
+    {
+     "county": "Hernando",
+     "median_gust": 51,
+     "real": 192,
+     "landfall": 508,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 12.9
+    },
+    {
+     "county": "Manatee",
+     "median_gust": 44,
+     "real": 137,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 11.6
+    },
+    {
+     "county": "Orange",
+     "median_gust": 44,
+     "real": 105,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 14.0
+    },
+    {
+     "county": "Lee",
+     "median_gust": 37,
+     "real": 126,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 13.1
+    },
+    {
+     "county": "Alachua",
+     "median_gust": 55,
+     "real": 142,
+     "landfall": 1046,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 17.6
+    }
+   ]
+  },
+  {
+   "storm": "Helene 2024",
+   "shipped": [
+    {
+     "county": "Pinellas",
+     "median_gust": 71,
+     "real": 16310,
+     "landfall": 3548,
+     "without_trees": 639,
+     "in_band": true,
+     "cover": 16.1
+    },
+    {
+     "county": "Hillsborough",
+     "median_gust": 65,
+     "real": 5908,
+     "landfall": 4320,
+     "without_trees": 4,
+     "in_band": true,
+     "cover": 15.9
+    },
+    {
+     "county": "Pasco",
+     "median_gust": 69,
+     "real": 3108,
+     "landfall": 2906,
+     "without_trees": 193,
+     "in_band": true,
+     "cover": 18.1
+    },
+    {
+     "county": "Sarasota",
+     "median_gust": 60,
+     "real": 3158,
+     "landfall": 1685,
+     "without_trees": 1,
+     "in_band": true,
+     "cover": 15.9
+    },
+    {
+     "county": "Manatee",
+     "median_gust": 66,
+     "real": 3051,
+     "landfall": 1433,
+     "without_trees": 1,
+     "in_band": true,
+     "cover": 11.6
+    },
+    {
+     "county": "Charlotte",
+     "median_gust": 58,
+     "real": 2001,
+     "landfall": 756,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 14.9
+    },
+    {
+     "county": "Duval",
+     "median_gust": 67,
+     "real": 1606,
+     "landfall": 3161,
+     "without_trees": 4,
+     "in_band": true,
+     "cover": 20.0
+    },
+    {
+     "county": "Lee",
+     "median_gust": 55,
+     "real": 1163,
+     "landfall": 1924,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 13.1
+    },
+    {
+     "county": "Suwannee",
+     "median_gust": 100,
+     "real": 1652,
+     "landfall": 5468,
+     "without_trees": 5465,
+     "in_band": false,
+     "cover": 15.4
+    },
+    {
+     "county": "Alachua",
+     "median_gust": 83,
+     "real": 1005,
+     "landfall": 3912,
+     "without_trees": 3307,
+     "in_band": false,
+     "cover": 17.6
+    },
+    {
+     "county": "Hernando",
+     "median_gust": 72,
+     "real": 670,
+     "landfall": 1477,
+     "without_trees": 316,
+     "in_band": true,
+     "cover": 12.9
+    },
+    {
+     "county": "Citrus",
+     "median_gust": 72,
+     "real": 582,
+     "landfall": 1250,
+     "without_trees": 451,
+     "in_band": true,
+     "cover": 21.4
+    },
+    {
+     "county": "Taylor",
+     "median_gust": 120,
+     "real": 1167,
+     "landfall": 5000,
+     "without_trees": 5000,
+     "in_band": false,
+     "cover": 13.5
+    },
+    {
+     "county": "Columbia",
+     "median_gust": 88,
+     "real": 1155,
+     "landfall": 2364,
+     "without_trees": 2246,
+     "in_band": false,
+     "cover": 13.4
+    },
+    {
+     "county": "Madison",
+     "median_gust": 91,
+     "real": 1171,
+     "landfall": 1114,
+     "without_trees": 1087,
+     "in_band": false,
+     "cover": 18.9
+    },
+    {
+     "county": "Orange",
+     "median_gust": 61,
+     "real": 301,
+     "landfall": 3270,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 14.0
+    },
+    {
+     "county": "Leon",
+     "median_gust": 68,
+     "real": 459,
+     "landfall": 2927,
+     "without_trees": 1574,
+     "in_band": true,
+     "cover": 34.0
+    },
+    {
+     "county": "Clay",
+     "median_gust": 69,
+     "real": 249,
+     "landfall": 791,
+     "without_trees": 4,
+     "in_band": true,
+     "cover": 20.8
+    },
+    {
+     "county": "Marion",
+     "median_gust": 70,
+     "real": 272,
+     "landfall": 2031,
+     "without_trees": 311,
+     "in_band": true,
+     "cover": 20.8
+    },
+    {
+     "county": "Hamilton",
+     "median_gust": 106,
+     "real": 694,
+     "landfall": 1735,
+     "without_trees": 1731,
+     "in_band": false,
+     "cover": 10.5
+    }
+   ],
+   "fitted": [
+    {
+     "county": "Pinellas",
+     "median_gust": 71,
+     "real": 16310,
+     "landfall": 6194,
+     "without_trees": 639,
+     "in_band": true,
+     "cover": 16.1
+    },
+    {
+     "county": "Hillsborough",
+     "median_gust": 65,
+     "real": 5908,
+     "landfall": 8105,
+     "without_trees": 4,
+     "in_band": true,
+     "cover": 15.9
+    },
+    {
+     "county": "Pasco",
+     "median_gust": 69,
+     "real": 3108,
+     "landfall": 5043,
+     "without_trees": 193,
+     "in_band": true,
+     "cover": 18.1
+    },
+    {
+     "county": "Sarasota",
+     "median_gust": 60,
+     "real": 3158,
+     "landfall": 3195,
+     "without_trees": 1,
+     "in_band": true,
+     "cover": 15.9
+    },
+    {
+     "county": "Manatee",
+     "median_gust": 66,
+     "real": 3051,
+     "landfall": 2972,
+     "without_trees": 1,
+     "in_band": true,
+     "cover": 11.6
+    },
+    {
+     "county": "Charlotte",
+     "median_gust": 58,
+     "real": 2001,
+     "landfall": 1485,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 14.9
+    },
+    {
+     "county": "Duval",
+     "median_gust": 67,
+     "real": 1606,
+     "landfall": 5447,
+     "without_trees": 4,
+     "in_band": true,
+     "cover": 20.0
+    },
+    {
+     "county": "Lee",
+     "median_gust": 55,
+     "real": 1163,
+     "landfall": 3889,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 13.1
+    },
+    {
+     "county": "Suwannee",
+     "median_gust": 100,
+     "real": 1652,
+     "landfall": 5471,
+     "without_trees": 5465,
+     "in_band": false,
+     "cover": 15.4
+    },
+    {
+     "county": "Alachua",
+     "median_gust": 83,
+     "real": 1005,
+     "landfall": 4312,
+     "without_trees": 3307,
+     "in_band": false,
+     "cover": 17.6
+    },
+    {
+     "county": "Hernando",
+     "median_gust": 72,
+     "real": 670,
+     "landfall": 2667,
+     "without_trees": 316,
+     "in_band": true,
+     "cover": 12.9
+    },
+    {
+     "county": "Citrus",
+     "median_gust": 72,
+     "real": 582,
+     "landfall": 1765,
+     "without_trees": 451,
+     "in_band": true,
+     "cover": 21.4
+    },
+    {
+     "county": "Taylor",
+     "median_gust": 120,
+     "real": 1167,
+     "landfall": 5000,
+     "without_trees": 5000,
+     "in_band": false,
+     "cover": 13.5
+    },
+    {
+     "county": "Columbia",
+     "median_gust": 88,
+     "real": 1155,
+     "landfall": 2471,
+     "without_trees": 2246,
+     "in_band": false,
+     "cover": 13.4
+    },
+    {
+     "county": "Madison",
+     "median_gust": 91,
+     "real": 1171,
+     "landfall": 1128,
+     "without_trees": 1087,
+     "in_band": false,
+     "cover": 18.9
+    },
+    {
+     "county": "Orange",
+     "median_gust": 61,
+     "real": 301,
+     "landfall": 6430,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 14.0
+    },
+    {
+     "county": "Leon",
+     "median_gust": 68,
+     "real": 459,
+     "landfall": 3372,
+     "without_trees": 1574,
+     "in_band": true,
+     "cover": 34.0
+    },
+    {
+     "county": "Clay",
+     "median_gust": 69,
+     "real": 249,
+     "landfall": 1343,
+     "without_trees": 4,
+     "in_band": true,
+     "cover": 20.8
+    },
+    {
+     "county": "Marion",
+     "median_gust": 70,
+     "real": 272,
+     "landfall": 3183,
+     "without_trees": 311,
+     "in_band": true,
+     "cover": 20.8
+    },
+    {
+     "county": "Hamilton",
+     "median_gust": 106,
+     "real": 694,
+     "landfall": 1739,
+     "without_trees": 1731,
+     "in_band": false,
+     "cover": 10.5
+    }
+   ]
+  },
+  {
+   "storm": "Ian 2022",
+   "shipped": [
+    {
+     "county": "Lee",
+     "median_gust": 140,
+     "real": 164496,
+     "landfall": 176601,
+     "without_trees": 176601,
+     "in_band": false,
+     "cover": 13.1
+    },
+    {
+     "county": "Charlotte",
+     "median_gust": 128,
+     "real": 69146,
+     "landfall": 48177,
+     "without_trees": 48177,
+     "in_band": false,
+     "cover": 14.9
+    },
+    {
+     "county": "Sarasota",
+     "median_gust": 127,
+     "real": 44453,
+     "landfall": 52457,
+     "without_trees": 52396,
+     "in_band": false,
+     "cover": 15.9
+    },
+    {
+     "county": "Collier",
+     "median_gust": 105,
+     "real": 23521,
+     "landfall": 36461,
+     "without_trees": 36459,
+     "in_band": false,
+     "cover": 16.6
+    },
+    {
+     "county": "Volusia",
+     "median_gust": 57,
+     "real": 20802,
+     "landfall": 1472,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 16.8
+    },
+    {
+     "county": "Orange",
+     "median_gust": 59,
+     "real": 16077,
+     "landfall": 2759,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 14.0
+    },
+    {
+     "county": "Polk",
+     "median_gust": 68,
+     "real": 15267,
+     "landfall": 5104,
+     "without_trees": 2624,
+     "in_band": true,
+     "cover": 11.2
+    },
+    {
+     "county": "Hillsborough",
+     "median_gust": 74,
+     "real": 8689,
+     "landfall": 5812,
+     "without_trees": 1897,
+     "in_band": true,
+     "cover": 15.9
+    },
+    {
+     "county": "Manatee",
+     "median_gust": 87,
+     "real": 7034,
+     "landfall": 15667,
+     "without_trees": 15180,
+     "in_band": false,
+     "cover": 11.6
+    },
+    {
+     "county": "Osceola",
+     "median_gust": 62,
+     "real": 5705,
+     "landfall": 1010,
+     "without_trees": 1,
+     "in_band": true,
+     "cover": 11.6
+    },
+    {
+     "county": "Seminole",
+     "median_gust": 59,
+     "real": 5181,
+     "landfall": 1168,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 18.5
+    },
+    {
+     "county": "Broward",
+     "median_gust": 65,
+     "real": 3200,
+     "landfall": 4140,
+     "without_trees": 2,
+     "in_band": true,
+     "cover": 17.5
+    },
+    {
+     "county": "Miami-Dade",
+     "median_gust": 65,
+     "real": 2878,
+     "landfall": 4773,
+     "without_trees": 2,
+     "in_band": true,
+     "cover": 13.7
+    },
+    {
+     "county": "Highlands",
+     "median_gust": 103,
+     "real": 3982,
+     "landfall": 17401,
+     "without_trees": 17392,
+     "in_band": false,
+     "cover": 9.6
+    },
+    {
+     "county": "DeSoto",
+     "median_gust": 133,
+     "real": 4680,
+     "landfall": 6993,
+     "without_trees": 6993,
+     "in_band": false,
+     "cover": 12.8
+    },
+    {
+     "county": "Brevard",
+     "median_gust": 67,
+     "real": 2951,
+     "landfall": 2148,
+     "without_trees": 1,
+     "in_band": true,
+     "cover": 12.5
+    },
+    {
+     "county": "Palm Beach",
+     "median_gust": 66,
+     "real": 2510,
+     "landfall": 3818,
+     "without_trees": 14,
+     "in_band": true,
+     "cover": 15.3
+    },
+    {
+     "county": "Pinellas",
+     "median_gust": 69,
+     "real": 2212,
+     "landfall": 4241,
+     "without_trees": 1423,
+     "in_band": true,
+     "cover": 16.1
+    },
+    {
+     "county": "Lake",
+     "median_gust": 59,
+     "real": 2278,
+     "landfall": 1127,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 11.1
+    },
+    {
+     "county": "St. Lucie",
+     "median_gust": 66,
+     "real": 1540,
+     "landfall": 1158,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 9.0
+    }
+   ],
+   "fitted": [
+    {
+     "county": "Lee",
+     "median_gust": 140,
+     "real": 164496,
+     "landfall": 176601,
+     "without_trees": 176601,
+     "in_band": false,
+     "cover": 13.1
+    },
+    {
+     "county": "Charlotte",
+     "median_gust": 128,
+     "real": 69146,
+     "landfall": 48177,
+     "without_trees": 48177,
+     "in_band": false,
+     "cover": 14.9
+    },
+    {
+     "county": "Sarasota",
+     "median_gust": 127,
+     "real": 44453,
+     "landfall": 52524,
+     "without_trees": 52396,
+     "in_band": false,
+     "cover": 15.9
+    },
+    {
+     "county": "Collier",
+     "median_gust": 105,
+     "real": 23521,
+     "landfall": 36462,
+     "without_trees": 36459,
+     "in_band": false,
+     "cover": 16.6
+    },
+    {
+     "county": "Volusia",
+     "median_gust": 57,
+     "real": 20802,
+     "landfall": 2783,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 16.8
+    },
+    {
+     "county": "Orange",
+     "median_gust": 59,
+     "real": 16077,
+     "landfall": 5446,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 14.0
+    },
+    {
+     "county": "Polk",
+     "median_gust": 68,
+     "real": 15267,
+     "landfall": 7920,
+     "without_trees": 2624,
+     "in_band": true,
+     "cover": 11.2
+    },
+    {
+     "county": "Hillsborough",
+     "median_gust": 74,
+     "real": 8689,
+     "landfall": 9206,
+     "without_trees": 1897,
+     "in_band": true,
+     "cover": 15.9
+    },
+    {
+     "county": "Manatee",
+     "median_gust": 87,
+     "real": 7034,
+     "landfall": 16169,
+     "without_trees": 15180,
+     "in_band": false,
+     "cover": 11.6
+    },
+    {
+     "county": "Osceola",
+     "median_gust": 62,
+     "real": 5705,
+     "landfall": 2087,
+     "without_trees": 1,
+     "in_band": true,
+     "cover": 11.6
+    },
+    {
+     "county": "Seminole",
+     "median_gust": 59,
+     "real": 5181,
+     "landfall": 2038,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 18.5
+    },
+    {
+     "county": "Broward",
+     "median_gust": 65,
+     "real": 3200,
+     "landfall": 7654,
+     "without_trees": 2,
+     "in_band": true,
+     "cover": 17.5
+    },
+    {
+     "county": "Miami-Dade",
+     "median_gust": 65,
+     "real": 2878,
+     "landfall": 9571,
+     "without_trees": 2,
+     "in_band": true,
+     "cover": 13.7
+    },
+    {
+     "county": "Highlands",
+     "median_gust": 103,
+     "real": 3982,
+     "landfall": 17415,
+     "without_trees": 17392,
+     "in_band": false,
+     "cover": 9.6
+    },
+    {
+     "county": "DeSoto",
+     "median_gust": 133,
+     "real": 4680,
+     "landfall": 6993,
+     "without_trees": 6993,
+     "in_band": false,
+     "cover": 12.8
+    },
+    {
+     "county": "Brevard",
+     "median_gust": 67,
+     "real": 2951,
+     "landfall": 4433,
+     "without_trees": 1,
+     "in_band": true,
+     "cover": 12.5
+    },
+    {
+     "county": "Palm Beach",
+     "median_gust": 66,
+     "real": 2510,
+     "landfall": 7370,
+     "without_trees": 14,
+     "in_band": true,
+     "cover": 15.3
+    },
+    {
+     "county": "Pinellas",
+     "median_gust": 69,
+     "real": 2212,
+     "landfall": 6775,
+     "without_trees": 1423,
+     "in_band": true,
+     "cover": 16.1
+    },
+    {
+     "county": "Lake",
+     "median_gust": 59,
+     "real": 2278,
+     "landfall": 2332,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 11.1
+    },
+    {
+     "county": "St. Lucie",
+     "median_gust": 66,
+     "real": 1540,
+     "landfall": 2556,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 9.0
+    }
+   ]
+  },
+  {
+   "storm": "Milton 2024",
+   "shipped": [
+    {
+     "county": "Hillsborough",
+     "median_gust": 84,
+     "real": 39649,
+     "landfall": 20328,
+     "without_trees": 17897,
+     "in_band": false,
+     "cover": 15.9
+    },
+    {
+     "county": "Pinellas",
+     "median_gust": 72,
+     "real": 30407,
+     "landfall": 22461,
+     "without_trees": 20382,
+     "in_band": true,
+     "cover": 16.1
+    },
+    {
+     "county": "Manatee",
+     "median_gust": 102,
+     "real": 24665,
+     "landfall": 41797,
+     "without_trees": 41778,
+     "in_band": false,
+     "cover": 11.6
+    },
+    {
+     "county": "Sarasota",
+     "median_gust": 102,
+     "real": 18691,
+     "landfall": 29066,
+     "without_trees": 28987,
+     "in_band": false,
+     "cover": 15.9
+    },
+    {
+     "county": "Polk",
+     "median_gust": 82,
+     "real": 13700,
+     "landfall": 11288,
+     "without_trees": 9728,
+     "in_band": false,
+     "cover": 11.2
+    },
+    {
+     "county": "Pasco",
+     "median_gust": 65,
+     "real": 11219,
+     "landfall": 2603,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 18.1
+    },
+    {
+     "county": "Volusia",
+     "median_gust": 50,
+     "real": 8886,
+     "landfall": 322,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 16.8
+    },
+    {
+     "county": "Lake",
+     "median_gust": 57,
+     "real": 6911,
+     "landfall": 790,
+     "without_trees": 3,
+     "in_band": true,
+     "cover": 11.1
+    },
+    {
+     "county": "Orange",
+     "median_gust": 66,
+     "real": 6454,
+     "landfall": 3054,
+     "without_trees": 53,
+     "in_band": true,
+     "cover": 14.0
+    },
+    {
+     "county": "Lee",
+     "median_gust": 69,
+     "real": 5926,
+     "landfall": 5727,
+     "without_trees": 2817,
+     "in_band": true,
+     "cover": 13.1
+    },
+    {
+     "county": "Charlotte",
+     "median_gust": 88,
+     "real": 4947,
+     "landfall": 9804,
+     "without_trees": 9446,
+     "in_band": false,
+     "cover": 14.9
+    },
+    {
+     "county": "Osceola",
+     "median_gust": 73,
+     "real": 3839,
+     "landfall": 1542,
+     "without_trees": 668,
+     "in_band": true,
+     "cover": 11.6
+    },
+    {
+     "county": "St. Lucie",
+     "median_gust": 62,
+     "real": 4313,
+     "landfall": 1083,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 9.0
+    },
+    {
+     "county": "Brevard",
+     "median_gust": 69,
+     "real": 3037,
+     "landfall": 2496,
+     "without_trees": 504,
+     "in_band": true,
+     "cover": 12.5
+    },
+    {
+     "county": "Hernando",
+     "median_gust": 52,
+     "real": 2533,
+     "landfall": 391,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 12.9
+    },
+    {
+     "county": "Seminole",
+     "median_gust": 57,
+     "real": 1736,
+     "landfall": 976,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 18.5
+    },
+    {
+     "county": "Indian River",
+     "median_gust": 74,
+     "real": 2451,
+     "landfall": 1232,
+     "without_trees": 749,
+     "in_band": true,
+     "cover": 13.8
+    },
+    {
+     "county": "Palm Beach",
+     "median_gust": 50,
+     "real": 2311,
+     "landfall": 687,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 15.3
+    },
+    {
+     "county": "Sumter",
+     "median_gust": 51,
+     "real": 1958,
+     "landfall": 274,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 12.4
+    },
+    {
+     "county": "Flagler",
+     "median_gust": 41,
+     "real": 1278,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 18.6
+    }
+   ],
+   "fitted": [
+    {
+     "county": "Hillsborough",
+     "median_gust": 84,
+     "real": 39649,
+     "landfall": 22441,
+     "without_trees": 17897,
+     "in_band": false,
+     "cover": 15.9
+    },
+    {
+     "county": "Pinellas",
+     "median_gust": 72,
+     "real": 30407,
+     "landfall": 24253,
+     "without_trees": 20382,
+     "in_band": true,
+     "cover": 16.1
+    },
+    {
+     "county": "Manatee",
+     "median_gust": 102,
+     "real": 24665,
+     "landfall": 41820,
+     "without_trees": 41778,
+     "in_band": false,
+     "cover": 11.6
+    },
+    {
+     "county": "Sarasota",
+     "median_gust": 102,
+     "real": 18691,
+     "landfall": 29144,
+     "without_trees": 28987,
+     "in_band": false,
+     "cover": 15.9
+    },
+    {
+     "county": "Polk",
+     "median_gust": 82,
+     "real": 13700,
+     "landfall": 13055,
+     "without_trees": 9728,
+     "in_band": false,
+     "cover": 11.2
+    },
+    {
+     "county": "Pasco",
+     "median_gust": 65,
+     "real": 11219,
+     "landfall": 4678,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 18.1
+    },
+    {
+     "county": "Volusia",
+     "median_gust": 50,
+     "real": 8886,
+     "landfall": 611,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 16.8
+    },
+    {
+     "county": "Lake",
+     "median_gust": 57,
+     "real": 6911,
+     "landfall": 1631,
+     "without_trees": 3,
+     "in_band": true,
+     "cover": 11.1
+    },
+    {
+     "county": "Orange",
+     "median_gust": 66,
+     "real": 6454,
+     "landfall": 5974,
+     "without_trees": 53,
+     "in_band": true,
+     "cover": 14.0
+    },
+    {
+     "county": "Lee",
+     "median_gust": 69,
+     "real": 5926,
+     "landfall": 8681,
+     "without_trees": 2817,
+     "in_band": true,
+     "cover": 13.1
+    },
+    {
+     "county": "Charlotte",
+     "median_gust": 88,
+     "real": 4947,
+     "landfall": 10155,
+     "without_trees": 9446,
+     "in_band": false,
+     "cover": 14.9
+    },
+    {
+     "county": "Osceola",
+     "median_gust": 73,
+     "real": 3839,
+     "landfall": 2484,
+     "without_trees": 668,
+     "in_band": true,
+     "cover": 11.6
+    },
+    {
+     "county": "St. Lucie",
+     "median_gust": 62,
+     "real": 4313,
+     "landfall": 2392,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 9.0
+    },
+    {
+     "county": "Brevard",
+     "median_gust": 69,
+     "real": 3037,
+     "landfall": 4599,
+     "without_trees": 504,
+     "in_band": true,
+     "cover": 12.5
+    },
+    {
+     "county": "Hernando",
+     "median_gust": 52,
+     "real": 2533,
+     "landfall": 788,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 12.9
+    },
+    {
+     "county": "Seminole",
+     "median_gust": 57,
+     "real": 1736,
+     "landfall": 1705,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 18.5
+    },
+    {
+     "county": "Indian River",
+     "median_gust": 74,
+     "real": 2451,
+     "landfall": 1708,
+     "without_trees": 749,
+     "in_band": true,
+     "cover": 13.8
+    },
+    {
+     "county": "Palm Beach",
+     "median_gust": 50,
+     "real": 2311,
+     "landfall": 1331,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 15.3
+    },
+    {
+     "county": "Sumter",
+     "median_gust": 51,
+     "real": 1958,
+     "landfall": 554,
+     "without_trees": 0,
+     "in_band": true,
+     "cover": 12.4
+    },
+    {
+     "county": "Flagler",
+     "median_gust": 41,
+     "real": 1278,
+     "landfall": 0,
+     "without_trees": 0,
+     "in_band": false,
+     "cover": 18.6
+    }
+   ]
+  }
+ ]
+}
