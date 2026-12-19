@@ -10,7 +10,7 @@ from landfall import numbers
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ["hazards", "climate", "simulate", "cost", "parcels", "odds", "drainage", "rain", "river", "trees", "tornadoes",
-           "upkeep", "strengthen", "flood", "priority", "structures", "occupancy", "timeline", "survey", "debris"]
+           "upkeep", "strengthen", "flood", "priority", "structures", "occupancy", "timeline", "survey", "debris", "displaced"]
 
 
 def _value(name: str):
