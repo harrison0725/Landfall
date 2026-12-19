@@ -271,3 +271,15 @@ Hazus's severe cost), so this is a choice made on them, not a held-out test. **H
 counts about 69,000 homes damaged at 50-70 mph gusts across the peninsula; that count, not the cost per home, is
 the next thing to check. Badly damaged homes at Category 5 winds are costed at 44.7%, not 100% for those destroyed;
 no storm here reached that wind over many homes.
+
+## Homes people can't live in (Dec 18)
+
+The square panel's "If it hits" tab gives, for a hurricane, how many homes would be too damaged to live in
+(`landfall/displaced.py`): Hazus's uninhabitable-unit function as fit by Shakya, Bhowmik, Pang et al. (Clemson University,
+"A Framework for Estimating Hurricane-Induced Housing Demand", eq. 5; par.nsf.gov/servlets/purl/10648061):
+share = 2x^1.6 / (1 + x^2.6) for houses and 2x^1.3 / (1 + x^2.2) for apartments, x = the square's mean repair share.
+Checked on four Florida storms (`scripts/research_uninhabitable.py`, `eval/research/uninhabitable.md`) against homeowners
+FEMA inspected and found unlivable (rental help or destroyed, no flood; OpenFEMA IHP): Landfall gives 2.3x (Helene),
+4.9x (Ian) and 2.8x (Milton) FEMA's count, which is a floor (only owners who applied), and under the homes damaged.
+Idalia fails: 176 vs FEMA's 2,064, mostly inland mobile homes where Landfall's winds run low (`station_gusts.md`).
+The panel labels it "Rough" and says so.

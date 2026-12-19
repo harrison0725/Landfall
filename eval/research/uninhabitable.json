@@ -1,0 +1,203 @@
+{
+ "made": "2026-12-18",
+ "rule": "Hazus uninhabitable-unit function for single-family homes, as fit by Shakya, Bhowmik, Pang et al., Clemson University (NSF Public Access Repository, par.nsf.gov/servlets/purl/10648061), eq. 5",
+ "storms": [
+  {
+   "storm": "Idalia 2023",
+   "landfall": 176,
+   "fema_floor": 2064,
+   "ceiling": 14197,
+   "passes": false,
+   "counties": [
+    {
+     "county": "Taylor",
+     "landfall": 48,
+     "fema_floor": 444
+    },
+    {
+     "county": "Suwannee",
+     "landfall": 72,
+     "fema_floor": 358
+    },
+    {
+     "county": "Madison",
+     "landfall": 4,
+     "fema_floor": 300
+    },
+    {
+     "county": "Hamilton",
+     "landfall": 7,
+     "fema_floor": 195
+    },
+    {
+     "county": "Dixie",
+     "landfall": 20,
+     "fema_floor": 188
+    },
+    {
+     "county": "Columbia",
+     "landfall": 4,
+     "fema_floor": 120
+    },
+    {
+     "county": "Lafayette",
+     "landfall": 16,
+     "fema_floor": 89
+    },
+    {
+     "county": "Pinellas",
+     "landfall": 0,
+     "fema_floor": 65
+    }
+   ]
+  },
+  {
+   "storm": "Helene 2024",
+   "landfall": 2696,
+   "fema_floor": 1186,
+   "ceiling": 50518,
+   "passes": true,
+   "counties": [
+    {
+     "county": "Taylor",
+     "landfall": 658,
+     "fema_floor": 121
+    },
+    {
+     "county": "Hillsborough",
+     "landfall": 23,
+     "fema_floor": 100
+    },
+    {
+     "county": "Suwannee",
+     "landfall": 481,
+     "fema_floor": 97
+    },
+    {
+     "county": "Madison",
+     "landfall": 76,
+     "fema_floor": 89
+    },
+    {
+     "county": "Pinellas",
+     "landfall": 29,
+     "fema_floor": 81
+    },
+    {
+     "county": "Columbia",
+     "landfall": 105,
+     "fema_floor": 78
+    },
+    {
+     "county": "Duval",
+     "landfall": 18,
+     "fema_floor": 66
+    },
+    {
+     "county": "Alachua",
+     "landfall": 139,
+     "fema_floor": 63
+    }
+   ]
+  },
+  {
+   "storm": "Ian 2022",
+   "landfall": 46669,
+   "fema_floor": 9610,
+   "ceiling": 424456,
+   "passes": true,
+   "counties": [
+    {
+     "county": "Lee",
+     "landfall": 27904,
+     "fema_floor": 2261
+    },
+    {
+     "county": "Charlotte",
+     "landfall": 7785,
+     "fema_floor": 1955
+    },
+    {
+     "county": "Sarasota",
+     "landfall": 3025,
+     "fema_floor": 1483
+    },
+    {
+     "county": "Polk",
+     "landfall": 128,
+     "fema_floor": 632
+    },
+    {
+     "county": "Volusia",
+     "landfall": 4,
+     "fema_floor": 492
+    },
+    {
+     "county": "Orange",
+     "landfall": 9,
+     "fema_floor": 478
+    },
+    {
+     "county": "DeSoto",
+     "landfall": 1045,
+     "fema_floor": 377
+    },
+    {
+     "county": "Hillsborough",
+     "landfall": 54,
+     "fema_floor": 336
+    }
+   ]
+  },
+  {
+   "storm": "Milton 2024",
+   "landfall": 9025,
+   "fema_floor": 3178,
+   "ceiling": 202760,
+   "passes": true,
+   "counties": [
+    {
+     "county": "Hillsborough",
+     "landfall": 605,
+     "fema_floor": 471
+    },
+    {
+     "county": "Pinellas",
+     "landfall": 1475,
+     "fema_floor": 471
+    },
+    {
+     "county": "Manatee",
+     "landfall": 4457,
+     "fema_floor": 318
+    },
+    {
+     "county": "Polk",
+     "landfall": 441,
+     "fema_floor": 223
+    },
+    {
+     "county": "Sarasota",
+     "landfall": 1060,
+     "fema_floor": 221
+    },
+    {
+     "county": "Pasco",
+     "landfall": 11,
+     "fema_floor": 205
+    },
+    {
+     "county": "St. Lucie",
+     "landfall": 4,
+     "fema_floor": 148
+    },
+    {
+     "county": "Volusia",
+     "landfall": 1,
+     "fema_floor": 131
+    }
+   ]
+  }
+ ],
+ "passes": false
+}

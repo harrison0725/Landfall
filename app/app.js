@@ -1209,6 +1209,33 @@ function sqPanel() {
       <div class="lab">Downed trees, building pieces and ruined belongings from ${esc(homes)} for crews to haul away, with Category ${c.category_here} winds here. Likely ${cy(c.low)} to ${cy(c.high)} cu yd: after three past Florida storms, the debris reported came to 0.3 to 3.3 times what this model gives.</div>
       ${why}</div>`;
   };
+  // homes people can't live in: Hazus's uninhabitable-unit function on the square's mean repair share (hurricanes only)
+  const unlivable = (ev) => {
+    const r = ev.displaced;
+    if (!r || curT !== "hurricane") return null;
+    const F = (x, [a, b]) => { x = Math.min(Math.max(x, 0), 1); return (2 * Math.pow(x, a)) / (1 + Math.pow(x, b)); };
+    const part = (apts) => {
+      const ps = ev.points.filter((p) => p.households > 0 && p.value && p.dollars != null && /^RES3/i.test(p.occtype || "") === apts);
+      const v = ps.reduce((t, p) => t + p.value, 0), n = ps.reduce((t, p) => t + p.households, 0);
+      return { n, x: v ? ps.reduce((t, p) => t + p.dollars, 0) / v : 0 };
+    };
+    const h = part(false), a = part(true);
+    const homes = h.n + a.n;
+    if (!homes) return null;
+    return { homes, out: h.n * F(h.x, r.houses) + a.n * F(a.x, r.apartments), x: (h.x * h.n + a.x * a.n) / homes, r };
+  };
+  const displacedTile = (ev) => {
+    const u = unlivable(ev);
+    if (!u) return "";
+    const n = u.out < 0.5 ? "None likely" : u.out < 1 ? "Under 1" : Math.round(u.out).toLocaleString();
+    const homes = `${Math.round(u.homes).toLocaleString()} home${Math.round(u.homes) === 1 ? "" : "s"}`;
+    return `<div class="tile wr-tile db-tile">
+      <div class="wr-top"><span class="wr-name">Homes people can't live in</span><span class="wr-flag" title="${esc(u.r.checked)}">Rough</span></div>
+      <div class="wr-big"><b>${n}</b><span>of ${esc(homes)} here</span></div>
+      <div class="lab">Homes too damaged to stay in until they're repaired, so the people in them need somewhere else to live. From how much repair the homes here need on average, wind and water inside together (${Math.round(100 * u.x)}% of their rebuild cost).</div>
+      <details class="wr-why"><summary>How rough this is</summary><p>${esc(u.r.checked)}</p><p>${esc(u.r.source)}. `
+      + `<a href="/static/numbers.html?q=displaced" target="_blank" rel="noopener">Every number and its source</a></p></details></div>`;
+  };
   // one card per square: what this disaster would do
   const card = ([k, sq]) => {
     const st = sq.stats;
@@ -1223,6 +1250,7 @@ function sqPanel() {
           ${st.wet != null ? tile(ofN(st.wet), "get water inside", "flooding, not counted as damage", st.wet / N, "wet") : ""}
           ${waterTile(st, sq.ev)}
           ${debrisTile(sq.ev)}
+          ${displacedTile(sq.ev)}
         </div>`;
     const ss = sq.ev.site;
     const ci = ["cat1", "cat2", "cat3", "cat4", "cat5"].indexOf(curC);

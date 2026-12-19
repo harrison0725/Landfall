@@ -35,6 +35,9 @@ WISPD = "Wind-damaged single-family home surveys (WiSPD, DesignSafe PRJ-4186: Ha
 N = list[dict]
 
 
+DISPLACED_URL = "https://par.nsf.gov/servlets/purl/10648061"
+
+
 def _n(name, value, what, kind, source, script=None, url=None):
     d = {"name": name, "value": value, "what": what, "kind": kind, "source": source}
     if script:
@@ -199,6 +202,15 @@ NUMBERS: N = [
     _n("timeline.BACK_SHARE", 0.2, "Back = within this share of the outage", "setting", "80% recovered"),
     _n("timeline.STAY_SHARE", 0.35, "...and still back at the next look", "setting", "Stops one clear night counting as recovery"),
     # ------------------------------------------------------------ storm debris (debris.py)
+    _n("displaced.POWER", 1.6, "Homes people can't live in: power of the repair share in F(x) = 2x^a / (1 + x^b), houses", "published",
+       "Hazus uninhabitable-unit function as fit by Shakya, Bhowmik, Pang et al. (Clemson), eq. 5; checked on four Florida hurricanes "
+       "against FEMA-inspected unlivable owners' homes", "scripts/research_uninhabitable.py", url=DISPLACED_URL),
+    _n("displaced.POWER_DEN", 2.6, "Homes people can't live in: power in the denominator, houses", "published",
+       "Same paper, eq. 5", url=DISPLACED_URL),
+    _n("displaced.MULTI_POWER", 1.3, "Homes people can't live in: power of the repair share, apartments", "published",
+       "Same paper, eq. 5", url=DISPLACED_URL),
+    _n("displaced.MULTI_POWER_DEN", 2.2, "Homes people can't live in: power in the denominator, apartments", "published",
+       "Same paper, eq. 5", url=DISPLACED_URL),
     _n("debris.CY_PER_HOUSEHOLD", {1: 2, 2: 8, 3: 26, 4: 50, 5: 80}, "Debris per household by hurricane category (cubic yards)", "published",
        USACE_DEBRIS, url=USACE_URL),
     _n("debris.VEGETATION", {"light": 1.1, "medium": 1.3, "heavy": 1.5}, "Debris multiplier for tree cover", "published", USACE_DEBRIS, url=USACE_URL),
