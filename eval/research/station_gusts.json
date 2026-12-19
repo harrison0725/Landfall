@@ -1,0 +1,112 @@
+{
+ "made": "2026-12-18",
+ "stations": 383,
+ "used": 241,
+ "by_storm": {
+  "Helene 2024": {
+   "stations": 63,
+   "median_ratio": 0.98,
+   "median_miss_mph": 1.3,
+   "mean_abs_miss_mph": 8.0
+  },
+  "Ian 2022": {
+   "stations": 58,
+   "median_ratio": 0.883,
+   "median_miss_mph": 5.9,
+   "mean_abs_miss_mph": 11.0
+  },
+  "Idalia 2023": {
+   "stations": 68,
+   "median_ratio": 1.178,
+   "median_miss_mph": -7.4,
+   "mean_abs_miss_mph": 9.9
+  },
+  "Milton 2024": {
+   "stations": 52,
+   "median_ratio": 1.151,
+   "median_miss_mph": -7.7,
+   "mean_abs_miss_mph": 10.8
+  }
+ },
+ "by_band": [
+  {
+   "from": 0,
+   "to": 40,
+   "stations": 51,
+   "landfall_median": 32.0,
+   "measured_median": 42.6,
+   "median_ratio": 1.3
+  },
+  {
+   "from": 40,
+   "to": 50,
+   "stations": 75,
+   "landfall_median": 45.0,
+   "measured_median": 47.2,
+   "median_ratio": 1.07
+  },
+  {
+   "from": 50,
+   "to": 60,
+   "stations": 31,
+   "landfall_median": 54.0,
+   "measured_median": 52.9,
+   "median_ratio": 0.952
+  },
+  {
+   "from": 60,
+   "to": 70,
+   "stations": 54,
+   "landfall_median": 65.0,
+   "measured_median": 59.8,
+   "median_ratio": 0.931
+  },
+  {
+   "from": 70,
+   "to": 90,
+   "stations": 25,
+   "landfall_median": 73.0,
+   "measured_median": 69.0,
+   "median_ratio": 0.918
+  },
+  {
+   "from": 90,
+   "to": null,
+   "stations": 5,
+   "landfall_median": 98.0,
+   "measured_median": 99.0,
+   "median_ratio": 1.01
+  }
+ ],
+ "one_scale_held_out": [
+  {
+   "held_out": "Helene 2024",
+   "stations": 48,
+   "scale": 0.952,
+   "mean_miss_now": 8.5,
+   "mean_miss_scaled": 7.9
+  },
+  {
+   "held_out": "Ian 2022",
+   "stations": 41,
+   "scale": 0.98,
+   "mean_miss_now": 12.0,
+   "mean_miss_scaled": 11.4
+  },
+  {
+   "held_out": "Idalia 2023",
+   "stations": 5,
+   "scale": 0.943,
+   "mean_miss_now": 8.2,
+   "mean_miss_scaled": 7.9
+  },
+  {
+   "held_out": "Milton 2024",
+   "stations": 21,
+   "scale": 0.893,
+   "mean_miss_now": 11.0,
+   "mean_miss_scaled": 14.6
+  }
+ ],
+ "one_scale_passes": false
+}
